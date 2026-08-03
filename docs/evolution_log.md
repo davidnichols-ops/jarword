@@ -1287,3 +1287,93 @@ will verify that all 20 iterations of work actually compose into a working syste
 6. No batch operations on filtered nodes
 7. No virtual scrolling for document with very long content
 8. No ARIA labels on React Flow Controls/MiniMap (third-party)
+
+---
+
+## Iteration 36 — Megabyte-Scale Text Processing
+
+**Goal:** Add capability to process megabytes of text files with streaming
+ingestion, progress tracking, and a file upload UI.
+
+### What was built
+
+**Streaming file parser** (`packages/jarvis-ingest/src/jarvis_ingest/parsers.py`):
+- `stream_parse_file()`: returns `(Document, Iterator[Chunk])` — the document
+  shell is returned immediately, chunks are yielded incrementally
+- `_stream_parse_txt()`: reads in 64KB blocks, yields paragraph chunks as
+  double-newline boundaries are found
+- `_stream_parse_md()`: reads line-by-line, yields structural chunks
+  (headings, code blocks, lists, quotes, references, paragraphs)
+- Small files (<64KB) fall back to the regular parser automatically
+- Span tracking verified accurate on 100KB+ files
+
+**Streaming ingestion pipeline** (`packages/jarvis-ingest/src/jarvis_ingest/pipeline.py`):
+- `ingest_file_streaming()`: stream-parse → batch extract → batch persist
+- Processes chunks in batches of 100 with progress callback
+- Uses `save_graph_batched()` for graphs with >500 nodes
+- Progress callback reports: phase, chunks_processed, nodes_extracted,
+  edges_extracted, bytes_processed, progress_pct
+
+**Batched SQLite writes** (`packages/jarvis-core/src/jarvis_core/graph/store.py`):
+- `save_graph_batched()`: uses `executemany` instead of individual `execute`
+  calls, commits in batches of 500
+- Significantly faster for large graphs (thousands of nodes)
+
+**Ingestion job manager** (`server/src/jarvis_server/jobs.py`):
+- `JobManager`: tracks ingestion jobs with status (pending/running/completed/
+  failed/cancelled), progress %, chunks/nodes/edges counts
+- Progress callback integration with cancel support
+- SSE queue per job for real-time streaming
+
+**SSE progress endpoint** (`server/src/jarvis_server/app.py`):
+- `POST /documents/upload-async`: starts async ingestion, returns job_id
+- `GET /jobs/{job_id}`: poll job status
+- `GET /jobs/{job_id}/stream`: SSE real-time progress stream
+- `DELETE /jobs/{job_id}`: cancel running ingestion
+- `GET /jobs`: list all jobs for a project
+
+**File upload UI** (`apps/web/src/components/FileUpload.tsx`):
+- Drag-and-drop zone with click-to-browse fallback
+- Real-time progress bar with phase, %, chunks, nodes, edges, bytes
+- Cancel button during ingestion
+- Completion/error/cancelled status display
+- SSE connection with polling fallback
+
+**Store integration** (`apps/web/src/store/index.ts`):
+- `uploadFile` action: starts async upload, connects SSE, updates job state
+- `cancelIngestion` action: cancels running job
+- `ingestionJob` state: current job progress
+
+**Extractor optimization** (`packages/jarvis-ingest/src/jarvis_ingest/extractor.py`):
+- `_link_headings_to_entities()`: pre-builds section→chunks index and edge
+  dedup set, reducing from O(headings × all_chunks × all_edges) to O(n)
+- Performance: 5MB markdown in 13s (was effectively untractable before)
+
+### Test results
+
+- 477 Python tests (14 new large file stress tests)
+- 42 web tests
+- 519 total, all passing
+
+### Performance benchmarks
+
+| File size | Chunks | Nodes | Edges | Time |
+|-----------|--------|-------|-------|------|
+| 1MB md    | 24,691 | 5,500 | 19,208 | 2.1s |
+| 2MB md    | 49,332 | 10,975 | 38,371 | 4.3s |
+| 5MB md    | 123,079 | 27,363 | 95,732 | 12.9s |
+
+### Files modified
+
+- `packages/jarvis-ingest/src/jarvis_ingest/parsers.py` — streaming parsers
+- `packages/jarvis-ingest/src/jarvis_ingest/pipeline.py` — streaming ingestion
+- `packages/jarvis-ingest/src/jarvis_ingest/extractor.py` — optimized linking
+- `packages/jarvis-core/src/jarvis_core/graph/store.py` — batched writes
+- `server/src/jarvis_server/app.py` — async upload + SSE endpoints
+- `server/src/jarvis_server/jobs.py` — NEW: job manager
+- `apps/web/src/components/FileUpload.tsx` — NEW: file upload + progress
+- `apps/web/src/components/IngestPanel.tsx` — integrated FileUpload
+- `apps/web/src/api/client.ts` — job API methods
+- `apps/web/src/store/index.ts` — upload/cancel actions
+- `apps/web/src/App.css` — file upload + progress bar styles
+- `tests/test_large_file.py` — NEW: 14 stress tests
