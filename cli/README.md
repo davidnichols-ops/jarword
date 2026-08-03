@@ -1,3 +1,3 @@
-# jarvis-cli
+# wordis-cli
 
-Command-line interface for Jarvis Word.
+Command-line interface for Wordis.

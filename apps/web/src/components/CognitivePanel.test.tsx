@@ -78,8 +78,8 @@ async function expandSection(user: ReturnType<typeof userEvent.setup>, title: st
 describe('CognitivePanel', () => {
   it('shows empty state when no project', () => {
     render(<CognitivePanel projectId={null} graphId={null} selectedNodeId={null} />)
-    expect(screen.getByText('Cognitive Dashboard')).toBeInTheDocument()
-    expect(screen.getByText('Select a project to use cognitive features.')).toBeInTheDocument()
+    expect(screen.getByText('Start a conversation')).toBeInTheDocument()
+    expect(screen.getByText('Ask about your documents or the graph.')).toBeInTheDocument()
   })
 
   it('shows Think section (open by default)', () => {

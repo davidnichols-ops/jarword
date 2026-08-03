@@ -54,8 +54,16 @@ describe('GraphPane', () => {
 
   it('shows empty state when no graph loaded', () => {
     render(<GraphPane />)
-    expect(screen.getByText('No graph loaded')).toBeInTheDocument()
-    expect(screen.getByText('Select a project and ingest text to see the cognitive graph.')).toBeInTheDocument()
+    expect(screen.getByText('No graph yet')).toBeInTheDocument()
+    expect(screen.getByText('Ingest a document to extract its cognitive graph.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ingest Document' })).toBeInTheDocument()
+  })
+
+  it('shows empty state when graph has no nodes', () => {
+    const graph = makeGraph([])
+    useStore.setState({ currentGraph: graph })
+    render(<GraphPane />)
+    expect(screen.getByText('No graph yet')).toBeInTheDocument()
   })
 
   it('shows loading state', () => {

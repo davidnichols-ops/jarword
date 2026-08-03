@@ -1,10 +1,10 @@
-# Jarvis Word — Competitive Analysis
+# Wordis — Competitive Analysis
 
 ## Method
 
 Surveyed tools that overlap with at least one of: local-first knowledge
 management, automatic graph extraction, AI-assisted reading, or cognitive
-visualization. Scored against the six capabilities that define Jarvis
+visualization. Scored against the six capabilities that define Wordis
 Word's wedge.
 
 ## Capability matrix
@@ -22,7 +22,7 @@ Word's wedge.
 | **Mem.ai** | no | partial | no | no | no | no |
 | **Heptabase** | no | no (manual cards) | partial | no | no | no |
 | **Fabric / Granola** | no | partial (notes) | no | no | no | no |
-| **Jarvis Word (target)** | **yes** | **yes (any text)** | **yes** | **yes** | **yes** | **yes** |
+| **Wordis (target)** | **yes** | **yes (any text)** | **yes** | **yes** | **yes** | **yes** |
 
 ## Closest neighbors and why they don't occupy the wedge
 
@@ -32,13 +32,13 @@ notes; Dataview queries them. **Limitation:** the graph is *manual* — you
 create links by typing `[[wikilinks]]`. Obsidian optimizes *organization*
 of what you already understand. It does not extract understanding from
 prose you don't yet understand. No cognitive widgets, no agents, no
-measurement. Jarvis Word's extraction is the missing step.
+measurement. Wordis's extraction is the missing step.
 
 ### Khoj
 Closest in *stack* (Python, local models, search+chat over notes). Closest
 in *philosophy* (local-first AI assistant). **Limitation:** it's a Q&A
 assistant — chat over a corpus. There is no graph IR, no visualization, no
-editable understanding, no widgets. Khoj answers questions; Jarvis Word
+editable understanding, no widgets. Khoj answers questions; Wordis
 restructures what the questions are about.
 
 ### SciSpace / Elicit / Consensus
@@ -59,19 +59,19 @@ first-class editable structure. Cloud, closed, no graph IR. They optimize
 
 ## What this means for positioning
 
-Jarvis Word is **not** competing with Obsidian on note organization, with
+Wordis is **not** competing with Obsidian on note organization, with
 Notion on document creation, or with Khoj on chat search. It occupies the
 empty cell where **automatic extraction + editable IR + local-first +
 composable widgets + agents + measurement** meet.
 
 The honest risk: each incumbent could add extraction as a feature. The
 defense is the **IR as platform** — incumbents bolt extraction onto a
-document model; Jarvis Word builds the document model *on top of* the
+document model; Wordis builds the document model *on top of* the
 graph. That inversion is hard to retrofit.
 
 ## Adjacent tech we build on, not against
 
-| Tech | Role in Jarvis Word |
+| Tech | Role in Wordis |
 |---|---|
 | NetworkX | In-memory graph algorithms |
 | SQLite + FTS5 + sqlite-vec | Local persistence + search |

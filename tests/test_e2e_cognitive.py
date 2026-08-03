@@ -19,8 +19,8 @@ component works together.
 """
 
 import pytest
-from jarvis_core.events import EventBus
-from jarvis_core.graph.models import (
+from wordis_core.events import EventBus
+from wordis_core.graph.models import (
     CogGraph,
     Edge,
     EdgeKind,
@@ -30,15 +30,15 @@ from jarvis_core.graph.models import (
     NodeKind,
     Provenance,
 )
-from jarvis_core.graph.patch import apply_patch
-from jarvis_core.orchestrator import CognitiveOrchestrator
-from jarvis_core.explanation import ExplanationEngine
-from jarvis_core.query import Query
-from jarvis_core.temporal import TemporalIndex, TemporalQuery, diff_graphs_temporal
-from jarvis_core.lessons import LessonStore
-from jarvis_core.lesson_application import LessonAdvisor
-from jarvis_core.project import create_project
-from jarvis_ingest.pipeline import ingest_text
+from wordis_core.graph.patch import apply_patch
+from wordis_core.orchestrator import CognitiveOrchestrator
+from wordis_core.explanation import ExplanationEngine
+from wordis_core.query import Query
+from wordis_core.temporal import TemporalIndex, TemporalQuery, diff_graphs_temporal
+from wordis_core.lessons import LessonStore
+from wordis_core.lesson_application import LessonAdvisor
+from wordis_core.project import create_project
+from wordis_ingest.pipeline import ingest_text
 
 
 @pytest.fixture

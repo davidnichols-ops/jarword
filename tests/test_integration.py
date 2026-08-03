@@ -13,14 +13,14 @@ These tests exercise the full stack:
 import json
 
 import pytest
-from jarvis_cli.main import app as cli_app
-from jarvis_core.events import EventBus, EventKind
-from jarvis_core.graph.models import EdgeKind, GraphPatch, NodeKind, Provenance
-from jarvis_core.graph.patch import apply_patch
-from jarvis_core.project import create_project
-from jarvis_gauntlet import generate_gauntlet, run_gauntlet
-from jarvis_ingest.pipeline import ingest_text
-from jarvis_widgets import default_registry
+from wordis_cli.main import app as cli_app
+from wordis_core.events import EventBus, EventKind
+from wordis_core.graph.models import EdgeKind, GraphPatch, NodeKind, Provenance
+from wordis_core.graph.patch import apply_patch
+from wordis_core.project import create_project
+from wordis_gauntlet import generate_gauntlet, run_gauntlet
+from wordis_ingest.pipeline import ingest_text
+from wordis_widgets import default_registry
 from typer.testing import CliRunner
 
 
@@ -194,7 +194,7 @@ class TestServerIntegration:
     def test_server_full_workflow(self, tmp_path):
         """Test the full server workflow: create -> ingest -> query."""
         from fastapi.testclient import TestClient
-        from jarvis_server.app import _projects_by_id, app
+        from wordis_server.app import _projects_by_id, app
 
         _projects_by_id.clear()
         client = TestClient(app)

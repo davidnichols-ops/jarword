@@ -1,8 +1,8 @@
-# Jarvis Word
+# Wordis
 
 > A local-first cognitive computing environment. Optimizes **understanding**, not creation.
 
-Jarvis Word transforms raw information into an interactive cognitive
+Wordis transforms raw information into an interactive cognitive
 environment. Paste a document, get a graph of its concepts, claims, and
 dependencies — with provenance on every node. Explore, query, and extend
 understanding, all locally.
@@ -21,24 +21,24 @@ See `docs/status.md` and `docs/roadmap.md`.
 uv sync --all-packages
 
 # Create a project
-uv run jarvis init my-project
+uv run wordis init my-project
 
 # Ingest a document
-uv run jarvis ingest my-project docs/vision.md
+uv run wordis ingest my-project docs/vision.md
 
 # View the graph
-uv run jarvis graph my-project
+uv run wordis graph my-project
 
 # Query the graph
-uv run jarvis query my-project "search:YOLO11"
-uv run jarvis query my-project "kind:tool"
-uv run jarvis query my-project "depends_on:YOLO11"
+uv run wordis query my-project "search:YOLO11"
+uv run wordis query my-project "kind:tool"
+uv run wordis query my-project "depends_on:YOLO11"
 
 # Export the graph
-uv run jarvis export my-project graph.json
+uv run wordis export my-project graph.json
 
 # Start the server + web UI
-uv run jarvis serve my-project
+uv run wordis serve my-project
 cd apps/web && npm install && npm run dev
 # Open http://localhost:5173
 ```
@@ -47,10 +47,10 @@ cd apps/web && npm install && npm run dev
 
 | Package | Description |
 |---------|-------------|
-| `jarvis-core` | CogGraph IR, SQLite store, NetworkX view, GraphPatch system |
-| `jarvis-ingest` | Deterministic ingestion: parsers, chunker, entity/relation extraction |
-| `jarvis-widgets` | Cognitive widget framework: Decision, Timeline, Architecture, Puzzle |
-| `jarvis-gauntlet` | Operator Gauntlet: evaluation rubric, scenario generator, runner |
+| `wordis-core` | CogGraph IR, SQLite store, NetworkX view, GraphPatch system |
+| `wordis-ingest` | Deterministic ingestion: parsers, chunker, entity/relation extraction |
+| `wordis-widgets` | Cognitive widget framework: Decision, Timeline, Architecture, Puzzle |
+| `wordis-gauntlet` | Operator Gauntlet: evaluation rubric, scenario generator, runner |
 | `server` | FastAPI server: projects, documents, graphs, nodes, patches, events |
 | `cli` | Typer CLI: init, ingest, graph, query, export, nodes, patches, serve |
 | `apps/web` | React + TypeScript + Vite + React Flow: two-pane document + graph UI |
@@ -84,7 +84,7 @@ uv run pytest
 cd apps/web && npx vitest run
 
 # Run the Operator Gauntlet
-uv run python -c "from jarvis_gauntlet import generate_gauntlet, run_gauntlet; print(run_gauntlet(generate_gauntlet()).to_dict())"
+uv run python -c "from wordis_gauntlet import generate_gauntlet, run_gauntlet; print(run_gauntlet(generate_gauntlet()).to_dict())"
 ```
 
 ## License

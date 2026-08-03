@@ -20,7 +20,7 @@ export function ProjectBar() {
   return (
     <div className="project-bar" role="banner">
       <div className="project-bar-left">
-        <span className="logo">Jarvis Word</span>
+        <span className="logo">Wordis</span>
         {currentProject ? (
           <span className="current-project" aria-label={`Current project: ${currentProject.name}`}>
             {currentProject.name}

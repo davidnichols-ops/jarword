@@ -1,5 +1,10 @@
 import '@testing-library/jest-dom'
 
+// Polyfill Element.scrollIntoView for jsdom (required by cmdk command palette)
+if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = function () {}
+}
+
 // Polyfill ResizeObserver for jsdom (required by React Flow)
 class ResizeObserverMock {
   observe() {}

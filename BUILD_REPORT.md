@@ -1,4 +1,4 @@
-# Jarvis Word — Build Report
+# Wordis — Build Report
 
 ## Summary
 
@@ -13,10 +13,10 @@ extensible visualization.
 
 | Component | Lines | Tests | Status |
 |-----------|-------|-------|--------|
-| jarvis-core | ~2000 | 101 | Complete |
-| jarvis-ingest | ~600 | 45 | Complete |
-| jarvis-widgets | ~400 | 14 | Complete |
-| jarvis-gauntlet | ~500 | 18 | Complete |
+| wordis-core | ~2000 | 101 | Complete |
+| wordis-ingest | ~600 | 45 | Complete |
+| wordis-widgets | ~400 | 14 | Complete |
+| wordis-gauntlet | ~500 | 18 | Complete |
 | server | ~400 | 28 | Complete |
 | cli | ~300 | 20 | Complete |
 | apps/web | ~600 | 5 (vitest) | Builds clean |
@@ -75,23 +75,23 @@ extensible visualization.
 
 ### Demo 1: CLI Pipeline
 ```bash
-uv run jarvis init demo
-uv run jarvis ingest demo docs/vision.md
-uv run jarvis graph demo --detail
-uv run jarvis query demo "search:YOLO11"
-uv run jarvis export demo graph.json
+uv run wordis init demo
+uv run wordis ingest demo docs/vision.md
+uv run wordis graph demo --detail
+uv run wordis query demo "search:YOLO11"
+uv run wordis export demo graph.json
 ```
 
 ### Demo 2: Server + API
 ```bash
-uv run jarvis serve demo
+uv run wordis serve demo
 # Open http://localhost:8000/docs
 # Create project, ingest text, query graph
 ```
 
 ### Demo 3: Web UI
 ```bash
-uv run jarvis serve demo
+uv run wordis serve demo
 cd apps/web && npm run dev
 # Open http://localhost:5173
 # Paste text, see graph, click nodes, see provenance
@@ -100,7 +100,7 @@ cd apps/web && npm run dev
 ### Demo 4: Gauntlet
 ```bash
 uv run python -c "
-from jarvis_gauntlet import generate_gauntlet, run_gauntlet
+from wordis_gauntlet import generate_gauntlet, run_gauntlet
 report = run_gauntlet(generate_gauntlet())
 import json
 print(json.dumps(report.to_dict(), indent=2))

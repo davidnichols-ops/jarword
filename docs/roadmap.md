@@ -1,4 +1,4 @@
-# Jarvis Word — Roadmap
+# Wordis — Roadmap
 
 Each phase ends with: **working demo + tests + architecture review +
 lessons learned**. No phase is "done" until those four exist. After every
@@ -24,16 +24,16 @@ The IR (CogGraph) is the spine. Phases 2–8 are additive on top of it.
 
 **Goal:** the IR exists, persists, and is queryable. No UI, no LLM yet.
 
-- `jarvis-core/graph/models.py` — Pydantic CogGraph, Node, Edge,
+- `wordis-core/graph/models.py` — Pydantic CogGraph, Node, Edge,
   Provenance, GraphPatch, ExtractionMeta.
-- `jarvis-core/graph/store.py` — SQLite persistence (round-trip).
-- `jarvis-core/graph/view.py` — NetworkX view + algorithms.
-- `jarvis-core/graph/patch.py` — apply/diff GraphPatch; reject patches
+- `wordis-core/graph/store.py` — SQLite persistence (round-trip).
+- `wordis-core/graph/view.py` — NetworkX view + algorithms.
+- `wordis-core/graph/patch.py` — apply/diff GraphPatch; reject patches
   missing reason/verification/provenance.
-- `jarvis-core/events/` — typed async event bus.
-- `jarvis-core/project/` — Project model, open/create/list.
-- `jarvis-core/plugins/` — Plugin protocol + entry-point registry (stub).
-- `jarvis-core/config.py` — pydantic-settings + TOML.
+- `wordis-core/events/` — typed async event bus.
+- `wordis-core/project/` — Project model, open/create/list.
+- `wordis-core/plugins/` — Plugin protocol + entry-point registry (stub).
+- `wordis-core/config.py` — pydantic-settings + TOML.
 
 **Demo:** a Python script builds a CogGraph by hand, persists it, reloads
 it, runs a query, applies a patch, diffs.
@@ -46,17 +46,17 @@ apply/reject, event bus pub/sub, project lifecycle.
 
 **Goal:** ingest text → extract a CogGraph with provenance, locally.
 
-- `jarvis-ingest` — `.txt` + `.md` parsers, chunker with span tracking.
-- `jarvis-extract` — `Provider` protocol + `OllamaProvider` + versioned
+- `wordis-ingest` — `.txt` + `.md` parsers, chunker with span tracking.
+- `wordis-extract` — `Provider` protocol + `OllamaProvider` + versioned
   extraction prompt → validated CogGraph. Per-chunk extraction with
   provenance, then merge.
-- `jarvis-extract/providers/mlx.py` — MLX provider (macOS fast path).
-- `jarvis-extract/providers/openai_compat.py` — OpenAI-compatible endpoint.
+- `wordis-extract/providers/mlx.py` — MLX provider (macOS fast path).
+- `wordis-extract/providers/openai_compat.py` — OpenAI-compatible endpoint.
 - Merge strategy: node dedup by (label, kind) with confidence fusion.
 - PDF (pypdf) + DOCX (python-docx) parsers, marked `lossy=True`.
 
-**Demo:** `jarvis ingest paper.txt && jarvis extract` → a CogGraph JSON
-with nodes, edges, and provenance spans, viewable via `jarvis graph show`.
+**Demo:** `wordis ingest paper.txt && wordis extract` → a CogGraph JSON
+with nodes, edges, and provenance spans, viewable via `wordis graph show`.
 **Tests:** parser span correctness, extractor with a **mock provider**
 (deterministic, no model required), merge dedup, provenance attachment,
 lossy-flag on PDF.
@@ -87,7 +87,7 @@ widgets on?
 
 **Goal:** modular visual components, each a view over the CogGraph.
 
-- `jarvis-widgets` (FE) — widget registry; each widget declares the
+- `wordis-widgets` (FE) — widget registry; each widget declares the
   node/edge kinds it consumes.
 - Widgets (build graph view first, then one or two more):
   - **Concept/Dependency graph** (already the core viz — formalize as a widget)
@@ -107,7 +107,7 @@ on the same document.
 
 **Goal:** agents as constrained `GraphPatch` producers.
 
-- `jarvis-agents` — Agent protocol, runtime that enforces
+- `wordis-agents` — Agent protocol, runtime that enforces
   intent/reason/output/verification + provenance on every patch.
 - Agents (start with one or two, fleet emerges):
   - **Extractor** (already exists; formalize as an agent)
@@ -151,7 +151,7 @@ response; profile serialization.
 - Provider health checks, fallback, timeout, retry with backoff.
 - Model comparison view: same document, two models, diff the graphs.
 - Embedding-backed semantic search over nodes/edges (sqlite-vec).
-- `jarvis models list/check/benchmark`.
+- `wordis models list/check/benchmark`.
 
 **Demo:** switch provider mid-project; compare two models' graphs on one
 paper.
@@ -169,12 +169,12 @@ trust?
   subscriptions, manifest.
 - Example plugins: `plugins/research`, `plugins/coding`,
   `plugins/education`, `plugins/lifeos`.
-- `jarvis plugin install/list/enable` (from local path or git URL —
+- `wordis plugin install/list/enable` (from local path or git URL —
   **not** a marketplace yet).
 - Plugin sandboxing: a plugin runs in-process but its patch submissions go
   through the same verification gate as agents.
 
-**Demo:** `jarvis plugin install ./plugins/research` → research widget +
+**Demo:** `wordis plugin install ./plugins/research` → research widget +
 research agent available in the UI.
 **Tests:** plugin load/registry; a plugin's patch is verified; bad plugin
 with empty reason is rejected.
@@ -194,7 +194,7 @@ After each phase, the highest-leverage limitation likely is:
    on IR changes, the contract is wrong. (Freeze the JSON schema.)
 4. **After Phase 5:** agent verification — is the gate unavoidable, or
    can an agent route around it? (Wire it into every patch path.)
-5. **After Phase 8:** the round-trip (graph → prose) — without it, Jarvis
+5. **After Phase 8:** the round-trip (graph → prose) — without it, Wordis
    Word is read-only understanding. This is the capability that makes it a
    10-year platform. Design the IR now so it's possible; build it after
    Phase 8.

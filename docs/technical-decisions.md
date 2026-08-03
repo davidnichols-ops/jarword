@@ -1,4 +1,4 @@
-# Jarvis Word — Technical Decisions
+# Wordis — Technical Decisions
 
 Each decision states the choice, the alternatives considered, and the
 reasoning. Decisions are reversible only with an architecture review.
@@ -73,12 +73,12 @@ Until then, YAGNI.
 
 ## TD-06 — Monorepo with independently-importable packages
 
-**Choice:** One git repo, `packages/` holds `jarvis-core`, `jarvis-ingest`,
-`jarvis-extract`, `jarvis-agents`, `jarvis-widgets`, `jarvis-plugins`.
+**Choice:** One git repo, `packages/` holds `wordis-core`, `wordis-ingest`,
+`wordis-extract`, `wordis-agents`, `wordis-widgets`, `wordis-plugins`.
 `server/`, `cli/`, `apps/web/` at root. uv workspaces manage it.
 **Alternatives:** single flat package; multi-repo.
 **Reasoning:** "Every subsystem independently useful" requires each to be
-installable on its own (`pip install jarvis-core` should give you the IR
+installable on its own (`pip install wordis-core` should give you the IR
 with no server, no UI, no Ollama). A flat package couples them. Multi-repo
 adds cross-repo coordination overhead before there's a contributor base.
 uv workspaces give monorepo ergonomics with per-package publishability.
@@ -156,7 +156,7 @@ their output is structurally lossy and we say so. Unstructured is heavy
 and cloud-leaning.
 **Revisit if:** a real user's primary input is PDFs and lossy extraction
 hurts — then invest in pdfplumber + table extraction as a dedicated
-package (`jarvis-ingest-pdf`).
+package (`wordis-ingest-pdf`).
 
 ## TD-13 — No LangChain/LlamaIndex in the core
 
@@ -182,8 +182,8 @@ goal.
 
 ## TD-15 — Config via pydantic-settings + TOML, env override
 
-**Choice:** `pydantic-settings` reading `~/.config/jarvis/config.toml` and
-`<project>/.jarvis.toml`, with env var override (`JARVIS_*`).
+**Choice:** `pydantic-settings` reading `~/.config/wordis/config.toml` and
+`<project>/.wordis.toml`, with env var override (`JARVIS_*`).
 **Alternatives:** YAML, JSON, dynaconf.
 **Reasoning:** Typed config matches the codebase. TOML is the Python
 ecosystem default (pyproject). Env override is essential for CI and for

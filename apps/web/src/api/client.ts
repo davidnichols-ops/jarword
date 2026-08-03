@@ -1,4 +1,4 @@
-/** API client — talks to the Jarvis Word FastAPI server. */
+/** API client — talks to the Wordis FastAPI server. */
 
 import type { CogGraph, Document, IngestResponse, PatchResponse, ProjectInfo } from '../types'
 
@@ -146,6 +146,66 @@ export const api = {
   createJobProgressStream(projectId: string, jobId: string): EventSource {
     return new EventSource(`${API_BASE}/projects/${projectId}/jobs/${jobId}/stream`)
   },
+
+  // ─── Google Drive integration ────────────────────────────────────────
+
+  async getGoogleAuthUrl(redirectUri: string): Promise<{ auth_url: string }> {
+    return fetchJSON(`/auth/google/url?redirect_uri=${encodeURIComponent(redirectUri)}`)
+  },
+
+  async exchangeGoogleCode(
+    code: string,
+    redirectUri: string,
+    userId: string,
+  ): Promise<{ connected: boolean; email: string }> {
+    return fetchJSON('/auth/google/callback', {
+      method: 'POST',
+      body: JSON.stringify({ code, redirect_uri: redirectUri, user_id: userId }),
+    })
+  },
+
+  async getGoogleStatus(userId: string): Promise<{ connected: boolean; email: string | null }> {
+    return fetchJSON(`/auth/google/status/${userId}`)
+  },
+
+  async disconnectGoogle(userId: string): Promise<{ disconnected: boolean }> {
+    return fetchJSON(`/auth/google/disconnect/${userId}`, { method: 'POST' })
+  },
+
+  async listDriveFiles(
+    userId: string,
+    params?: { query?: string; folder_id?: string; file_type?: string; page_size?: number },
+  ): Promise<{ files: DriveFile[] }> {
+    const qs = new URLSearchParams()
+    if (params?.query) qs.set('query', params.query)
+    if (params?.folder_id) qs.set('folder_id', params.folder_id)
+    if (params?.file_type) qs.set('file_type', params.file_type)
+    if (params?.page_size) qs.set('page_size', String(params.page_size))
+    const suffix = qs.toString() ? `?${qs.toString()}` : ''
+    return fetchJSON(`/drive/files/${userId}${suffix}`)
+  },
+
+  async importDriveFile(
+    userId: string,
+    fileId: string,
+    projectId: string,
+  ): Promise<{ imported: boolean; document_id: string; graph_id: string }> {
+    return fetchJSON(`/drive/import/${userId}/${fileId}?project_id=${encodeURIComponent(projectId)}`, {
+      method: 'POST',
+    })
+  },
+}
+
+// ─── Google Drive types ────────────────────────────────────────────────
+
+export interface DriveFile {
+  id: string
+  name: string
+  mimeType: string
+  modifiedTime: string
+  iconLink?: string
+  thumbnailLink?: string
+  size?: string
 }
 
 // ─── Cognitive types ──────────────────────────────────────────────────

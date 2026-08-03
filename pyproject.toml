@@ -1,12 +1,14 @@
 [project]
-name = "jarvis-word"
+name = "wordis"
 version = "0.1.0"
-description = "Jarvis Word — a local-first cognitive computing environment. Optimizes understanding, not creation."
+description = "Wordis — a local-first cognitive computing environment. Optimizes understanding, not creation."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
 authors = [{ name = "David Nichols" }]
-dependencies = []
+dependencies = [
+    "pypdf>=6.14.2",
+]
 
 [dependency-groups]
 dev = [
@@ -18,19 +20,19 @@ dev = [
 
 [tool.uv.workspace]
 members = [
-    "packages/jarvis-core",
-    "packages/jarvis-ingest",
-    "packages/jarvis-widgets",
-    "packages/jarvis-gauntlet",
+    "packages/wordis-core",
+    "packages/wordis-ingest",
+    "packages/wordis-widgets",
+    "packages/wordis-gauntlet",
     "server",
     "cli",
 ]
 
 [tool.uv.sources]
-jarvis-core = { workspace = true }
-jarvis-ingest = { workspace = true }
-jarvis-widgets = { workspace = true }
-jarvis-gauntlet = { workspace = true }
+wordis-core = { workspace = true }
+wordis-ingest = { workspace = true }
+wordis-widgets = { workspace = true }
+wordis-gauntlet = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "packages", "server", "cli"]

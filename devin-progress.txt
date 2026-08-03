@@ -1,0 +1,48 @@
+# Wordis — Nonstop Agent Progress
+
+## Session 1 — 2026-08-03 (Initializer)
+
+### Analysis of existing project
+- 1012 Python tests passing (0 failures)
+- 129 frontend tests passing (10 test files)
+- Frontend builds clean (3s build time)
+- 115 ruff errors (90 auto-fixable — pre-existing StrEnum suggestions)
+- Deployed live at https://wordis.pages.dev (Cloudflare Pages, HTTPS)
+
+### Architecture
+- Backend: Python packages (wordis-core, wordis-ingest, wordis-widgets, wordis-gauntlet)
+- Frontend: React + Vite + TypeScript (apps/web)
+- Mobile: React Native stub (apps/mobile)
+- Server: FastAPI (server/)
+- CLI: wordis CLI (cli/)
+- Deploy: Cloudflare Pages with GitHub Actions CI
+
+### Existing surfaces
+- Document Surface (TipTap + KaTeX) — 23 tests
+- Grid Surface (Fortune-sheet) — 21 tests
+- Canvas Surface (React Flow, custom nodes/edges) — 10 tests
+- Progressive Disclosure UI — 15 tests
+- Undo/Redo — 10 tests
+- Graph view, Node inspector, Cognitive panel
+
+### Feature list created
+12 features for Google Drive intake + UI polish:
+1. gdrive-backend — Google Drive OAuth + API client
+2. gdrive-endpoints — FastAPI endpoints for Drive
+3. gdrive-frontend — Import UI (connect, picker, progress)
+4. command-palette — Cmd+K fuzzy search
+5. split-pane — Resizable three-pane layout
+6. empty-states — Icon + headline + CTA for all surfaces
+7. theme-toggle — Dark/light/system modes
+8. keyboard-shortcuts — ? overlay, grouped, searchable
+9. node-detail-panel — Click node → detail card
+10. slash-menu — / block insertion in TipTap
+11. onboarding-wizard — 3-step first-run overlay
+12. document-outline — Heading hierarchy sidebar
+
+### Next priority
+Feature 1: gdrive-backend — Google Drive OAuth + API client
+Starting implementation immediately.
+
+### Guards
+Will run guards verification before each commit.

@@ -1,10 +1,31 @@
-/** Zustand store — global state for the Jarvis Word UI. */
+/** Zustand store — global state for the Wordis UI. */
 
 import { create } from 'zustand'
 import type { CogGraph, Document, Node, ProjectInfo } from '../types'
 import { api, type IngestionJob, type TimelineVersion } from '../api/client'
 
-interface JarvisState {
+/** View modes for the main content area. */
+export type ViewMode = 'document' | 'graph' | 'grid' | 'canvas'
+
+/** Progressive disclosure user levels. */
+export type UserLevel = 'beginner' | 'intermediate' | 'advanced'
+
+/** Compute undo/redo availability from the current graph and version timeline. */
+function computeUndoRedo(
+  currentGraph: CogGraph | null,
+  graphVersions: TimelineVersion[]
+): { canUndo: boolean; canRedo: boolean } {
+  if (!currentGraph || graphVersions.length === 0) {
+    return { canUndo: false, canRedo: false }
+  }
+  const idx = graphVersions.findIndex((v) => v.graph_id === currentGraph.id)
+  return {
+    canUndo: idx > 0,
+    canRedo: idx >= 0 && idx < graphVersions.length - 1,
+  }
+}
+
+interface WordisState {
   // Project
   projects: ProjectInfo[]
   currentProject: ProjectInfo | null
@@ -13,6 +34,7 @@ interface JarvisState {
 
   // Document
   currentDocument: Document | null
+  documents: Document[]
 
   // Graph
   currentGraph: CogGraph | null
@@ -26,10 +48,15 @@ interface JarvisState {
   // Ingestion job
   ingestionJob: IngestionJob | null
 
+  // View + progressive disclosure
+  view: ViewMode
+  userLevel: UserLevel
+
   // Actions
   loadProjects: () => Promise<void>
   createProject: (path: string, name?: string) => Promise<void>
   selectProject: (project: ProjectInfo) => void
+  loadDocuments: () => Promise<void>
   ingestText: (content: string, filename: string, format: string) => Promise<void>
   uploadFile: (file: File) => Promise<void>
   cancelIngestion: () => Promise<void>
@@ -42,23 +69,35 @@ interface JarvisState {
   setSearchNodes: (ids: Set<string> | null) => void
   toggleTheme: () => void
   clearError: () => void
+  setError: (msg: string) => void
   refreshGraph: () => Promise<void>
+  setView: (view: ViewMode) => void
+  setUserLevel: (level: UserLevel) => void
+  undo: () => Promise<void>
+  redo: () => Promise<void>
+  canUndo: boolean
+  canRedo: boolean
 }
 
-export const useStore = create<JarvisState>((set, get) => ({
+export const useStore = create<WordisState>((set, get) => ({
   projects: [],
   currentProject: null,
   loading: false,
   error: null,
   currentDocument: null,
+  documents: [],
   currentGraph: null,
   graphVersions: [],
   selectedNode: null,
   highlightedSpans: [],
   focusedNodeId: null,
   searchNodeIds: null,
-  theme: (localStorage.getItem('jarvis-theme') as 'dark' | 'light') || 'dark',
+  theme: (localStorage.getItem('wordis-theme') as 'dark' | 'light') || 'dark',
   ingestionJob: null,
+  view: 'document',
+  userLevel: (localStorage.getItem('wordis-user-level') as UserLevel) || 'beginner',
+  canUndo: false,
+  canRedo: false,
 
   loadProjects: async () => {
     set({ loading: true, error: null })
@@ -82,7 +121,18 @@ export const useStore = create<JarvisState>((set, get) => ({
   },
 
   selectProject: (project: ProjectInfo) => {
-    set({ currentProject: project, currentGraph: null, currentDocument: null, selectedNode: null })
+    set({ currentProject: project, currentGraph: null, currentDocument: null, documents: [], selectedNode: null, graphVersions: [], canUndo: false, canRedo: false })
+  },
+
+  loadDocuments: async () => {
+    const project = get().currentProject
+    if (!project) return
+    try {
+      const result = await api.listDocuments(project.id)
+      set({ documents: (result.documents as Document[]) ?? [] })
+    } catch {
+      // Silent fail — documents are optional for the command palette
+    }
   },
 
   ingestText: async (content: string, filename: string, format: string) => {
@@ -100,6 +150,7 @@ export const useStore = create<JarvisState>((set, get) => ({
         loading: false,
         selectedNode: null,
         highlightedSpans: [],
+        ...computeUndoRedo(result.graph, get().graphVersions),
       })
     } catch (e) {
       set({ error: (e as Error).message, loading: false })
@@ -187,7 +238,7 @@ export const useStore = create<JarvisState>((set, get) => ({
     set({ loading: true, error: null })
     try {
       const graph = await api.getHeadGraph(project.id)
-      set({ currentGraph: graph, loading: false })
+      set({ currentGraph: graph, loading: false, ...computeUndoRedo(graph, get().graphVersions) })
       // Also load versions in the background
       get().loadGraphVersions()
     } catch (e) {
@@ -200,7 +251,7 @@ export const useStore = create<JarvisState>((set, get) => ({
     if (!project) return
     try {
       const tl = await api.getTimeline(project.id)
-      set({ graphVersions: tl.versions })
+      set({ graphVersions: tl.versions, ...computeUndoRedo(get().currentGraph, tl.versions) })
     } catch {
       // Silent fail — versions are optional
     }
@@ -212,7 +263,13 @@ export const useStore = create<JarvisState>((set, get) => ({
     set({ loading: true, error: null })
     try {
       const graph = await api.getGraph(project.id, graphId)
-      set({ currentGraph: graph, loading: false, selectedNode: null, highlightedSpans: [] })
+      set({
+        currentGraph: graph,
+        loading: false,
+        selectedNode: null,
+        highlightedSpans: [],
+        ...computeUndoRedo(graph, get().graphVersions),
+      })
     } catch (e) {
       set({ error: (e as Error).message, loading: false })
     }
@@ -240,21 +297,50 @@ export const useStore = create<JarvisState>((set, get) => ({
 
   toggleTheme: () => {
     const next = get().theme === 'dark' ? 'light' : 'dark'
-    localStorage.setItem('jarvis-theme', next)
+    localStorage.setItem('wordis-theme', next)
     document.documentElement.setAttribute('data-theme', next)
     set({ theme: next })
   },
 
   clearError: () => set({ error: null }),
 
+  setError: (msg: string) => set({ error: msg }),
+
   refreshGraph: async () => {
     const project = get().currentProject
     if (!project) return
     try {
       const graph = await api.getHeadGraph(project.id)
-      set({ currentGraph: graph })
+      set({ currentGraph: graph, ...computeUndoRedo(graph, get().graphVersions) })
     } catch (e) {
       set({ error: (e as Error).message })
     }
+  },
+
+  setView: (view: ViewMode) => {
+    set({ view })
+  },
+
+  setUserLevel: (level: UserLevel) => {
+    localStorage.setItem('wordis-user-level', level)
+    set({ userLevel: level })
+  },
+
+  undo: async () => {
+    const { currentGraph, graphVersions, loadGraphVersion } = get()
+    if (!currentGraph || graphVersions.length === 0) return
+    const idx = graphVersions.findIndex((v) => v.graph_id === currentGraph.id)
+    if (idx <= 0) return
+    const prev = graphVersions[idx - 1]
+    await loadGraphVersion(prev.graph_id)
+  },
+
+  redo: async () => {
+    const { currentGraph, graphVersions, loadGraphVersion } = get()
+    if (!currentGraph || graphVersions.length === 0) return
+    const idx = graphVersions.findIndex((v) => v.graph_id === currentGraph.id)
+    if (idx < 0 || idx >= graphVersions.length - 1) return
+    const next = graphVersions[idx + 1]
+    await loadGraphVersion(next.graph_id)
   },
 }))

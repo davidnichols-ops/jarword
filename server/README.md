@@ -1,3 +1,3 @@
-# jarvis-server
+# wordis-server
 
-Local FastAPI server for Jarvis Word.
+Local FastAPI server for Wordis.

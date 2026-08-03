@@ -23,6 +23,7 @@ import {
 import '@xyflow/react/dist/style.css'
 import { useStore } from '../store'
 import type { Node, NodeKind, EdgeKind } from '../types'
+import { EmptyGraph } from './empty-states/EmptyGraph'
 
 const NODE_COLORS: Record<NodeKind, string> = {
   concept: '#6366f1',
@@ -122,7 +123,7 @@ interface GraphPaneProps {
 }
 
 export function GraphPane({ loading }: GraphPaneProps) {
-  const { currentGraph, selectedNode, selectNode, graphVersions, loadGraphVersion, focusedNodeId, searchNodeIds } = useStore()
+  const { currentGraph, selectedNode, selectNode, graphVersions, loadGraphVersion, focusedNodeId, searchNodeIds, setView } = useStore()
 
   // Search/filter state
   const [searchText, setSearchText] = useState('')
@@ -347,40 +348,7 @@ export function GraphPane({ loading }: GraphPaneProps) {
     return () => window.removeEventListener('keydown', handler)
   }, [currentGraph, selectedNode, selectNode])
 
-  if (loading && !currentGraph) {
-    return (
-      <div className="pane graph-pane">
-        <div className="pane-header">
-          <h2>Cognitive Graph</h2>
-        </div>
-        <div className="pane-body loading">
-          <div className="spinner" />
-          <p>Loading graph…</p>
-        </div>
-      </div>
-    )
-  }
-
-  if (!currentGraph) {
-    return (
-      <div className="pane graph-pane">
-        <div className="pane-header">
-          <h2>Cognitive Graph</h2>
-        </div>
-        <div className="pane-body empty">
-          <div className="empty-icon">◯</div>
-          <div className="empty-title">No graph loaded</div>
-          <div className="empty-hint">
-            Select a project and ingest text to see the cognitive graph.
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  const matchCount = hasActiveFilter ? filteredNodeIds.size : currentGraph.node_count
-
-  // Collect kinds present in the graph for the legend
+  // Collect kinds present in the graph for the legend (must be before early returns)
   const kindsInGraph = useMemo(() => {
     const kinds = new Set<NodeKind>()
     if (currentGraph) {
@@ -391,7 +359,7 @@ export function GraphPane({ loading }: GraphPaneProps) {
     return kinds
   }, [currentGraph])
 
-  // Graph statistics
+  // Graph statistics (must be before early returns)
   const stats = useMemo(() => {
     if (!currentGraph) return null
     const kindCounts = new Map<string, number>()
@@ -418,6 +386,35 @@ export function GraphPane({ loading }: GraphPaneProps) {
       lowConf,
     }
   }, [currentGraph])
+
+  if (loading && !currentGraph) {
+    return (
+      <div className="pane graph-pane">
+        <div className="pane-header">
+          <h2>Cognitive Graph</h2>
+        </div>
+        <div className="pane-body loading">
+          <div className="spinner" />
+          <p>Loading graph…</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!currentGraph || currentGraph.nodes.length === 0) {
+    return (
+      <div className="pane graph-pane">
+        <div className="pane-header">
+          <h2>Cognitive Graph</h2>
+        </div>
+        <div className="pane-body empty">
+          <EmptyGraph onIngest={() => setView('document')} />
+        </div>
+      </div>
+    )
+  }
+
+  const matchCount = hasActiveFilter ? filteredNodeIds.size : currentGraph.node_count
 
   return (
     <div className="pane graph-pane">

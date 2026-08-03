@@ -1,8 +1,8 @@
-# Jarvis Word — Agent Guide
+# Wordis — Agent Guide
 
 ## Project
 
-Jarvis Word is a local-first cognitive computing environment. It optimizes
+Wordis is a local-first cognitive computing environment. It optimizes
 **understanding**, not creation. The core primitive is a provenance-bearing
 transformation pipeline: raw information → structured cognition → action
 surface. The current representation of "structured cognition" is the
@@ -43,9 +43,9 @@ uv run pytest
 uv run ruff check packages server cli tests
 
 # CLI demo
-uv run jarvis init my-project
-uv run jarvis ingest my-project file.md
-uv run jarvis graph my-project
+uv run wordis init my-project
+uv run wordis ingest my-project file.md
+uv run wordis graph my-project
 
 # Server
 uv run uvicorn server.app:app --reload --port 8000

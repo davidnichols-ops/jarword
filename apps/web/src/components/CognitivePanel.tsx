@@ -9,6 +9,7 @@
 import { useState, useCallback } from 'react'
 import { api, type CognitiveCycleResult, type TimelineResponse, type Explanation, type DiffResult, type QueryResult } from '../api/client'
 import { useStore } from '../store'
+import { EmptyChat } from './empty-states/EmptyChat'
 
 /** Collapsible section — wraps cognitive panel sections with a toggle header. */
 function CollapsibleSection({
@@ -161,9 +162,7 @@ export function CognitivePanel({ projectId, graphId, selectedNodeId, selectedNod
   if (!projectId) {
     return (
       <div className="cognitive-panel empty">
-        <div className="empty-icon">◇</div>
-        <div className="empty-title">Cognitive Dashboard</div>
-        <div className="empty-hint">Select a project to use cognitive features.</div>
+        <EmptyChat onSampleClick={(prompt) => setQueryText(prompt)} />
       </div>
     )
   }

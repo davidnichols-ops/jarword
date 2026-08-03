@@ -2,7 +2,7 @@
 
 import pytest
 from fastapi.testclient import TestClient
-from jarvis_server.app import _projects_by_id, app
+from wordis_server.app import _projects_by_id, app
 
 
 @pytest.fixture
@@ -37,7 +37,7 @@ class TestHealth:
     def test_root(self, client):
         resp = client.get("/")
         assert resp.status_code == 200
-        assert resp.json()["name"] == "Jarvis Word"
+        assert resp.json()["name"] == "Wordis"
 
 
 class TestProjects:

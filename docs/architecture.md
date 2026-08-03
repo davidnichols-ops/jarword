@@ -1,10 +1,10 @@
-# Jarvis Word — System Architecture
+# Wordis — System Architecture
 
 ## The one decision that matters most
 
 **The product is the intermediate representation, not the UI.**
 
-Jarvis Word's platform is a serializable, provenance-bearing, editable,
+Wordis's platform is a serializable, provenance-bearing, editable,
 versioned, model-attributed cognitive graph — the **CogGraph**. Every other
 subsystem (visualization, widgets, agents, plugins, the puzzle system) is a
 *consumer* or *producer* of CogGraphs. If the IR is right, the ecosystem is
@@ -16,7 +16,7 @@ This document defines the IR contract and how everything else hangs off it.
 
 A CogGraph is the structured understanding extracted from one or more
 source documents. It is the single source of truth for "what this text
-means" inside Jarvis Word.
+means" inside Wordis.
 
 ### Required properties (non-negotiable)
 
@@ -101,7 +101,7 @@ by the runtime — this is the concrete form of "no autonomous chaos").
 ### Persistence
 
 - **SQLite** is the canonical store. One file per project
-  (`<project>.jarvis/db.sqlite`).
+  (`<project>.wordis/db.sqlite`).
 - **NetworkX** is the in-memory analytical view, rebuilt from SQLite on
   load. We do not persist to NetworkX formats.
 - **sqlite-vec** for node/edge label embeddings (semantic search).
@@ -192,8 +192,8 @@ event kinds it subscribes to and which widget(s) it contributes.
 
 ```toml
 # in a plugin's pyproject.toml
-[project.entry-points."jarvis.plugins"]
-research = "jarvis_research.plugin:ResearchPlugin"
+[project.entry-points."wordis.plugins"]
+research = "wordis_research.plugin:ResearchPlugin"
 ```
 
 ```python

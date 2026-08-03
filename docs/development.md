@@ -1,11 +1,11 @@
-# Jarvis Word — Development Guide
+# Wordis — Development Guide
 
 ## Setup
 
 ```bash
 # Clone
 git clone <repo>
-cd jarvis-word
+cd wordis
 
 # Install all Python packages (uv workspace)
 uv sync --all-packages
@@ -21,13 +21,13 @@ cd apps/web && npx vitest run  # 5 tests
 ## Project Structure
 
 ```
-jarvis-word/
+wordis/
 ├── docs/                    # Architecture, vision, roadmap, decisions
 ├── packages/
-│   ├── jarvis-core/         # CogGraph IR, store, view, patch, events, project
-│   ├── jarvis-ingest/       # Parsers, chunker, deterministic extractor
-│   ├── jarvis-widgets/      # Widget framework + 4 built-in widgets
-│   └── jarvis-gauntlet/     # Evaluation rubric, scenarios, runner
+│   ├── wordis-core/         # CogGraph IR, store, view, patch, events, project
+│   ├── wordis-ingest/       # Parsers, chunker, deterministic extractor
+│   ├── wordis-widgets/      # Widget framework + 4 built-in widgets
+│   └── wordis-gauntlet/     # Evaluation rubric, scenarios, runner
 ├── server/                  # FastAPI server
 ├── cli/                     # Typer CLI
 ├── apps/
@@ -42,7 +42,7 @@ jarvis-word/
 ```bash
 # Python
 uv run pytest                                    # All tests
-uv run pytest packages/jarvis-core/tests/ -q     # Just core
+uv run pytest packages/wordis-core/tests/ -q     # Just core
 uv run pytest tests/test_integration.py -v       # Integration
 uv run ruff check .                              # Lint
 uv run ruff format .                             # Format
@@ -53,23 +53,23 @@ cd apps/web && npx vite build                    # Build
 cd apps/web && npx vitest run                    # Test
 
 # CLI
-uv run jarvis --help
-uv run jarvis init test-proj
-uv run jarvis ingest test-proj some-file.md
-uv run jarvis graph test-proj --detail
-uv run jarvis query test-proj "search:YOLO11"
+uv run wordis --help
+uv run wordis init test-proj
+uv run wordis ingest test-proj some-file.md
+uv run wordis graph test-proj --detail
+uv run wordis query test-proj "search:YOLO11"
 
 # Server
-uv run uvicorn jarvis_server.app:app --reload --port 8000
+uv run uvicorn wordis_server.app:app --reload --port 8000
 # Or via CLI:
-uv run jarvis serve test-proj
+uv run wordis serve test-proj
 ```
 
 ## Adding a New Widget
 
 ```python
-from jarvis_widgets.registry import Widget, WidgetResult
-from jarvis_core.graph.models import CogGraph, NodeKind, EdgeKind
+from wordis_widgets.registry import Widget, WidgetResult
+from wordis_core.graph.models import CogGraph, NodeKind, EdgeKind
 
 class MyWidget:
     name = "my_widget"
@@ -89,7 +89,7 @@ class MyWidget:
         )
 
 # Register
-from jarvis_widgets import default_registry
+from wordis_widgets import default_registry
 registry = default_registry()
 registry.register(MyWidget())
 ```
@@ -97,7 +97,7 @@ registry.register(MyWidget())
 ## Adding a Gauntlet Scenario
 
 ```python
-from jarvis_gauntlet import GauntletScenario, ExpectedProperty, generate_gauntlet
+from wordis_gauntlet import GauntletScenario, ExpectedProperty, generate_gauntlet
 
 scenario = GauntletScenario(
     id="scenario_04_custom",

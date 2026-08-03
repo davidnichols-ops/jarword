@@ -1,4 +1,4 @@
-# Jarvis Word — Evolution Log
+# Wordis — Evolution Log
 
 This document records every iteration of the architectural evolution.
 It is part of the system memory. Do not overwrite previous iterations.
@@ -109,7 +109,7 @@ Extractor is hardcoded as DeterministicExtractor.
 - Memory quality (distinguish certain from uncertain)
 
 **Changes:**
-- Added `EpistemicState` enum to `jarvis_core.graph.models`
+- Added `EpistemicState` enum to `wordis_core.graph.models`
 - Added `epistemic_state`, `valid_from`, `valid_until`, `superseded_by` fields to `Node`
 - Added `is_active` and `is_certain` properties to `Node`
 - Added `active_nodes()`, `nodes_by_epistemic_state()`, `contradictions()`, `detect_contradictions()`, `superseded_chain()`, `belief_history()` to `GraphView`
@@ -178,13 +178,13 @@ Extractor is hardcoded as DeterministicExtractor.
 - Provide deterministic baselines for evaluation
 
 **Changes:**
-- Created `jarvis_core.providers` module with 5 Protocol interfaces + ProviderRegistry
-- Created `jarvis_core.deterministic_providers` module with:
+- Created `wordis_core.providers` module with 5 Protocol interfaces + ProviderRegistry
+- Created `wordis_core.deterministic_providers` module with:
   - `DeterministicReasoningProvider`: transitive inference (A→B, B→C ⟹ A→C), sibling relationship detection
   - `DeterministicContradictionProvider`: explicit contradicts edges + same-label confidence conflict
   - `DeterministicVerificationProvider`: checks claim against provenance, content, labels, and edge support
   - `HashEmbeddingProvider`: character n-gram hashing for baseline embeddings
-- Exported all providers from `jarvis_core.__init__`
+- Exported all providers from `wordis_core.__init__`
 
 **Tests:** 25 new tests in `test_providers.py` (289 total, all passing)
 
@@ -214,7 +214,7 @@ Extractor is hardcoded as DeterministicExtractor.
 - Enable belief revision when verification refutes inferences
 
 **Changes:**
-- Created `jarvis_core.reasoning` module with `ReasoningEngine` and `ReasoningResult`
+- Created `wordis_core.reasoning` module with `ReasoningEngine` and `ReasoningResult`
 - Engine runs provider, marks inferred nodes with `epistemic_state=inferred`, creates GraphPatch, applies it
 - Engine publishes: `reasoning_completed`, `memory_created` (per node), `contradiction_detected` (per contradiction), `belief_revised` (per refuted inference), `patch_rejected` (on failure)
 - Engine handles patch rejection gracefully (returns rejection reasons)
@@ -248,7 +248,7 @@ Extractor is hardcoded as DeterministicExtractor.
 - Prevent weak beliefs from overriding strong ones
 
 **Changes:**
-- Created `jarvis_core.belief` module with `BeliefRevisionEngine` and `BeliefRevisionResult`
+- Created `wordis_core.belief` module with `BeliefRevisionEngine` and `BeliefRevisionResult`
 - Engine detects contradictions, determines winner (higher confidence), supersedes loser
 - Configurable thresholds: `min_confidence_gap` (default 0.2), `min_winner_confidence` (default 0.5)
 - Superseded nodes get `epistemic_state=superseded`, `valid_until=now`, `superseded_by=winner_id`
@@ -284,7 +284,7 @@ Extractor is hardcoded as DeterministicExtractor.
 - Enable the system to answer "What did we learn from this?"
 
 **Changes:**
-- Created `jarvis_core.lessons` module with:
+- Created `wordis_core.lessons` module with:
   - `Lesson` dataclass (slug, text, category, confidence, source, keywords, times_applied, success_rate)
   - `FailureRecord` dataclass (operation, input_summary, failure_type, details)
   - `LessonStore`: SQLite persistence for lessons and failures
@@ -322,7 +322,7 @@ Extractor is hardcoded as DeterministicExtractor.
 - Chain multiple cycles until diminishing returns
 
 **Changes:**
-- Created `jarvis_core.orchestrator` module with `CognitiveOrchestrator` and `CognitiveCycleResult`
+- Created `wordis_core.orchestrator` module with `CognitiveOrchestrator` and `CognitiveCycleResult`
 - Orchestrator runs: reasoning → belief revision, per cycle
 - Convergence detection: stops when neither reasoning nor revision produces changes
 - Configurable max_cycles (default 3)
@@ -357,7 +357,7 @@ Extractor is hardcoded as DeterministicExtractor.
 - Enable evidence-based decisions about what to build next
 
 **Changes:**
-- Created `jarvis_gauntlet.cognitive` module with:
+- Created `wordis_gauntlet.cognitive` module with:
   - `CognitiveScenario`: tests a specific capability (reasoning, contradiction, memory, recovery, planning)
   - `CognitiveCheck`: checks for cognitive properties (has_inferred_edges, has_contradictions_detected, has_superseded, etc.)
   - `run_cognitive_gauntlet()`: ingests document, runs cognitive orchestrator, checks cognitive properties
@@ -506,7 +506,7 @@ After: 10/10 checks passed (100.0%)
 - Epistemic change tracking: when did beliefs change state?
 
 **Changes:**
-- Created `jarvis_core.temporal` module with:
+- Created `wordis_core.temporal` module with:
   - `GraphVersion`: a point in time with a graph version (id, timestamp, parent_id, node/edge counts, author, intent)
   - `TemporalIndex`: indexes graph versions by timestamp, supports versions_before/after/at queries
   - `TemporalQuery`: reconstructs graph state at a timestamp, computes diffs, generates timelines
@@ -545,7 +545,7 @@ After: 10/10 checks passed (100.0%)
 - Generate human-readable summaries
 
 **Changes:**
-- Created `jarvis_core.explanation` module with:
+- Created `wordis_core.explanation` module with:
   - `EvidenceItem`: a single piece of evidence (provenance, supporting_edge, contradiction, corroboration)
   - `ReasoningStep`: a step in the reasoning chain (extraction, inference, verification, belief_revision)
   - `Explanation`: complete explanation with evidence, reasoning chain, supporting/contradicting nodes, supersession history, summary
@@ -583,7 +583,7 @@ After: 10/10 checks passed (100.0%)
 - Produce structured results with explanations
 
 **Changes:**
-- Created `jarvis_core.query` module with `Query` and `QueryResult`
+- Created `wordis_core.query` module with `Query` and `QueryResult`
 - Fluent API: `Query(graph).nodes(kind=NodeKind.tool).depends_on("CoreML").results()`
 - Node filters: kind, epistemic_state, min/max confidence, label_contains, label_equals, active_only
 - Edge filters: kind, min_confidence
@@ -656,7 +656,7 @@ After: 10/10 checks passed (100.0%)
 - Make the system genuinely self-improving (not just self-recording)
 
 **Changes:**
-- Created `jarvis_core.lesson_application` module with:
+- Created `wordis_core.lesson_application` module with:
   - `Recommendation`: actionable advice (action, description, confidence_delta, priority)
   - `AdvisoryResult`: collection of recommendations with context
   - `LessonAdvisor`: queries lesson store, generates recommendations
@@ -686,7 +686,7 @@ After: 10/10 checks passed (100.0%)
 
 ## Iteration 17/20 — API Integration: Exposing Cognitive Capabilities via Server
 
-**Problem discovered:** The cognitive architecture (reasoning, explanation, temporal, queries) exists in jarvis-core but the FastAPI server doesn't expose it. Users can ingest and query, but can't run cognitive cycles, get explanations, view timelines, or do temporal diffs via HTTP.
+**Problem discovered:** The cognitive architecture (reasoning, explanation, temporal, queries) exists in wordis-core but the FastAPI server doesn't expose it. Users can ingest and query, but can't run cognitive cycles, get explanations, view timelines, or do temporal diffs via HTTP.
 
 **Hypothesis:** Adding 5 new API endpoints will expose the full cognitive architecture:
 - POST /cognitive/cycle — run a complete cognitive cycle
@@ -726,10 +726,10 @@ After: 10/10 checks passed (100.0%)
 **Problem discovered:** The server exposes cognitive capabilities (iteration 17) but the CLI doesn't. Users can't run cognitive cycles, get explanations, view timelines, or diff graphs from the command line.
 
 **Hypothesis:** Adding 4 new CLI commands (think, explain, timeline, diff) will expose the full cognitive architecture to command-line users:
-- `jarvis think <path>` — run a cognitive cycle
-- `jarvis explain <path> <node_id>` — explain why a node exists
-- `jarvis timeline <path>` — show temporal timeline
-- `jarvis diff <path> <g1> <g2>` — diff two graphs
+- `wordis think <path>` — run a cognitive cycle
+- `wordis explain <path> <node_id>` — explain why a node exists
+- `wordis timeline <path>` — show temporal timeline
+- `wordis diff <path> <g1> <g2>` — diff two graphs
 
 **Changes:**
 - Added 4 new CLI commands with rich table/panel output:
@@ -1297,7 +1297,7 @@ ingestion, progress tracking, and a file upload UI.
 
 ### What was built
 
-**Streaming file parser** (`packages/jarvis-ingest/src/jarvis_ingest/parsers.py`):
+**Streaming file parser** (`packages/wordis-ingest/src/wordis_ingest/parsers.py`):
 - `stream_parse_file()`: returns `(Document, Iterator[Chunk])` — the document
   shell is returned immediately, chunks are yielded incrementally
 - `_stream_parse_txt()`: reads in 64KB blocks, yields paragraph chunks as
@@ -1307,25 +1307,25 @@ ingestion, progress tracking, and a file upload UI.
 - Small files (<64KB) fall back to the regular parser automatically
 - Span tracking verified accurate on 100KB+ files
 
-**Streaming ingestion pipeline** (`packages/jarvis-ingest/src/jarvis_ingest/pipeline.py`):
+**Streaming ingestion pipeline** (`packages/wordis-ingest/src/wordis_ingest/pipeline.py`):
 - `ingest_file_streaming()`: stream-parse → batch extract → batch persist
 - Processes chunks in batches of 100 with progress callback
 - Uses `save_graph_batched()` for graphs with >500 nodes
 - Progress callback reports: phase, chunks_processed, nodes_extracted,
   edges_extracted, bytes_processed, progress_pct
 
-**Batched SQLite writes** (`packages/jarvis-core/src/jarvis_core/graph/store.py`):
+**Batched SQLite writes** (`packages/wordis-core/src/wordis_core/graph/store.py`):
 - `save_graph_batched()`: uses `executemany` instead of individual `execute`
   calls, commits in batches of 500
 - Significantly faster for large graphs (thousands of nodes)
 
-**Ingestion job manager** (`server/src/jarvis_server/jobs.py`):
+**Ingestion job manager** (`server/src/wordis_server/jobs.py`):
 - `JobManager`: tracks ingestion jobs with status (pending/running/completed/
   failed/cancelled), progress %, chunks/nodes/edges counts
 - Progress callback integration with cancel support
 - SSE queue per job for real-time streaming
 
-**SSE progress endpoint** (`server/src/jarvis_server/app.py`):
+**SSE progress endpoint** (`server/src/wordis_server/app.py`):
 - `POST /documents/upload-async`: starts async ingestion, returns job_id
 - `GET /jobs/{job_id}`: poll job status
 - `GET /jobs/{job_id}/stream`: SSE real-time progress stream
@@ -1344,7 +1344,7 @@ ingestion, progress tracking, and a file upload UI.
 - `cancelIngestion` action: cancels running job
 - `ingestionJob` state: current job progress
 
-**Extractor optimization** (`packages/jarvis-ingest/src/jarvis_ingest/extractor.py`):
+**Extractor optimization** (`packages/wordis-ingest/src/wordis_ingest/extractor.py`):
 - `_link_headings_to_entities()`: pre-builds section→chunks index and edge
   dedup set, reducing from O(headings × all_chunks × all_edges) to O(n)
 - Performance: 5MB markdown in 13s (was effectively untractable before)
@@ -1365,12 +1365,12 @@ ingestion, progress tracking, and a file upload UI.
 
 ### Files modified
 
-- `packages/jarvis-ingest/src/jarvis_ingest/parsers.py` — streaming parsers
-- `packages/jarvis-ingest/src/jarvis_ingest/pipeline.py` — streaming ingestion
-- `packages/jarvis-ingest/src/jarvis_ingest/extractor.py` — optimized linking
-- `packages/jarvis-core/src/jarvis_core/graph/store.py` — batched writes
-- `server/src/jarvis_server/app.py` — async upload + SSE endpoints
-- `server/src/jarvis_server/jobs.py` — NEW: job manager
+- `packages/wordis-ingest/src/wordis_ingest/parsers.py` — streaming parsers
+- `packages/wordis-ingest/src/wordis_ingest/pipeline.py` — streaming ingestion
+- `packages/wordis-ingest/src/wordis_ingest/extractor.py` — optimized linking
+- `packages/wordis-core/src/wordis_core/graph/store.py` — batched writes
+- `server/src/wordis_server/app.py` — async upload + SSE endpoints
+- `server/src/wordis_server/jobs.py` — NEW: job manager
 - `apps/web/src/components/FileUpload.tsx` — NEW: file upload + progress
 - `apps/web/src/components/IngestPanel.tsx` — integrated FileUpload
 - `apps/web/src/api/client.ts` — job API methods

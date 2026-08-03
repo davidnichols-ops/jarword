@@ -1,0 +1,210 @@
+[
+  {
+    "id": "gdrive-backend",
+    "name": "Google Drive OAuth + API client (backend)",
+    "priority": 1,
+    "passes": true,
+    "steps": [
+      "Create packages/wordis-core/src/wordis_core/gdrive.py with GoogleDriveClient class",
+      "OAuth token exchange (auth code -> access_token + refresh_token)",
+      "Token storage in ~/.wordis/tokens.db (SQLite, encrypted with Fernet)",
+      "Automatic token refresh when access_token expires",
+      "List files (with query filters: folder, type, modified time)",
+      "Download regular files (PDF, TXT, DOCX) via files().get_media()",
+      "Export Google Docs to markdown via files().export_media(text/markdown)",
+      "is_gdrive_available() check",
+      "Write 30+ tests in tests/test_gdrive.py (mock all API calls)",
+      "All tests pass, ruff clean"
+    ]
+  },
+  {
+    "id": "gdrive-endpoints",
+    "name": "FastAPI endpoints for Google Drive (backend)",
+    "priority": 2,
+    "passes": true,
+    "steps": [
+      "Add /auth/google/callback endpoint (exchange auth code for tokens)",
+      "Add /auth/google/status endpoint (check if connected)",
+      "Add /auth/google/disconnect endpoint (revoke + delete tokens)",
+      "Add /drive/files endpoint (list files with optional query params)",
+      "Add /drive/download/{file_id} endpoint (download or export file)",
+      "Add /drive/import/{file_id} endpoint (download + ingest into graph)",
+      "CORS configured for wordis.pages.dev + localhost:5173",
+      "Write 15+ tests in tests/test_gdrive_api.py",
+      "All tests pass, ruff clean"
+    ]
+  },
+  {
+    "id": "gdrive-frontend",
+    "name": "Google Drive import UI (frontend)",
+    "priority": 3,
+    "passes": true,
+    "steps": [
+      "Create GoogleDriveConnect component (Connect button + OAuth popup)",
+      "Create GoogleDrivePicker component (file picker modal)",
+      "Create ImportProgress component (progress bar with steps)",
+      "Add 'Import from Google Drive' button to ProjectBar/sidebar",
+      "Wire OAuth flow: click -> popup -> auth code -> backend exchange -> connected state",
+      "Wire file picker: select files -> backend download -> ingest -> refresh graph",
+      "Show connected status (email) and disconnect option",
+      "Error handling: popup blocked, auth failed, file too large, unsupported format",
+      "Write 15+ tests for components",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "command-palette",
+    "name": "Command palette (Cmd+K)",
+    "priority": 4,
+    "passes": true,
+    "steps": [
+      "Install cmdk library",
+      "Create CommandPalette component with fuzzy search",
+      "Commands: New document, Open graph, Open grid, Open canvas, Toggle theme, Import from Drive, Open settings",
+      "Document search (fuzzy match on project documents)",
+      "Grouped results: Recent, Documents, Commands, Settings",
+      "Keyboard nav: arrows + Enter, Escape to close",
+      "Cmd+K / Ctrl+K global hotkey to open",
+      "Write 10+ tests",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "split-pane",
+    "name": "Resizable split pane layout",
+    "priority": 5,
+    "passes": true,
+    "steps": [
+      "Install react-resizable-panels",
+      "Three-pane layout: Sidebar | Main (document/graph/grid/canvas) | Right panel (chat/outline/details)",
+      "All panes horizontally resizable with drag handles",
+      "Collapsible sidebar and right panel",
+      "Min size constraints (200px)",
+      "Panel state persistence (localStorage)",
+      "Double-click resizer to reset to default",
+      "Write 8+ tests",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "empty-states",
+    "name": "Empty states for all surfaces",
+    "priority": 6,
+    "passes": true,
+    "steps": [
+      "Create EmptyState component (icon + headline + description + CTA)",
+      "No project open: 'Create your first project' + CTA + 'Or import from...'",
+      "No document: 'Create your first document' + CTA",
+      "Empty graph: 'No connections yet' + 'Ingest a document to see the graph'",
+      "Empty grid: 'No data' + 'Import a spreadsheet or ingest a document'",
+      "Empty canvas: 'Canvas is empty' + 'Add nodes from the graph'",
+      "No search results: 'No results for {query}' + 'Try different keywords'",
+      "Empty chat: 'Start a conversation' + sample prompts",
+      "Write 10+ tests",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "theme-toggle",
+    "name": "Dark/light/system theme toggle",
+    "priority": 7,
+    "passes": true,
+    "steps": [
+      "Create useTheme hook (light/dark/system modes)",
+      "Persist choice in localStorage",
+      "Apply theme before paint (inline script in index.html to prevent FOUC)",
+      "CSS custom properties for semantic tokens (bg, text, border, accent)",
+      "Update App.css to use semantic tokens instead of hardcoded colors",
+      "Graph colors adapt to theme (lighter edges in dark mode)",
+      "Theme toggle button in toolbar (sun/moon/auto icons)",
+      "WCAG AA contrast in both modes",
+      "Write 8+ tests",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "keyboard-shortcuts",
+    "name": "Keyboard shortcuts overlay",
+    "priority": 8,
+    "passes": false,
+    "steps": [
+      "Create KeyboardShortcuts component (modal overlay)",
+      "Press ? to open (not when in text input)",
+      "Grouped by category: Navigation, Editor, Graph, View, Actions",
+      "Platform-aware formatting (Cmd on Mac, Ctrl on Windows)",
+      "Search/filter shortcuts within overlay",
+      "Escape to close",
+      "Shortcuts: Cmd+K (palette), Cmd+Z (undo), Cmd+Shift+Z (redo), Cmd+G (graph), Cmd+B (bold), etc.",
+      "Write 8+ tests",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "node-detail-panel",
+    "name": "Graph node detail panel",
+    "priority": 9,
+    "passes": false,
+    "steps": [
+      "Create NodeDetailPanel component (renders in right panel when node selected)",
+      "Show: node label, kind (with color), confidence bar, epistemic state",
+      "Show: provenance (source document, span, excerpt)",
+      "Show: connection count (incoming/outgoing) with neighbor list",
+      "Actions: Open document, Focus here (re-root graph), Copy link, Delete",
+      "Collapsible sections for progressive disclosure",
+      "Empty state: 'Click a node to see details'",
+      "Close button to deselect",
+      "Write 10+ tests",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "slash-menu",
+    "name": "Slash menu in TipTap editor",
+    "priority": 10,
+    "passes": false,
+    "steps": [
+      "Create SlashMenu TipTap extension",
+      "Type / to open menu (positioned at cursor)",
+      "Options: Heading 1/2/3, Paragraph, Code block, Blockquote, Divider, Bullet list, Numbered list",
+      "Fuzzy filter as you type after /",
+      "Keyboard nav: arrows + Enter, Escape to close",
+      "Insert selected block type at cursor position",
+      "Write 10+ tests",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "onboarding-wizard",
+    "name": "First-run onboarding wizard",
+    "priority": 11,
+    "passes": false,
+    "steps": [
+      "Create OnboardingWizard component (full-screen overlay, 3 steps)",
+      "Step 1: Welcome + value prop ('Wordis turns documents into understanding')",
+      "Step 2: Create first document or import (guided action with sample text)",
+      "Step 3: Graph demo (show extracted graph from the sample document)",
+      "Skip onboarding button",
+      "Remember completion in localStorage (don't show again)",
+      "Add 'Show onboarding again' in settings",
+      "Write 8+ tests",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "document-outline",
+    "name": "Document outline sidebar",
+    "priority": 12,
+    "passes": false,
+    "steps": [
+      "Create DocumentOutline component (renders in right panel)",
+      "Extract heading hierarchy from TipTap document (H1, H2, H3)",
+      "Show with indentation reflecting hierarchy",
+      "Click heading to scroll to that section",
+      "Highlight current section based on scroll position (IntersectionObserver)",
+      "Live updates as you type (debounced 300ms)",
+      "Toggle button in toolbar (Cmd+Shift+O)",
+      "Write 8+ tests",
+      "Build passes, all tests pass"
+    ]
+  }
+]

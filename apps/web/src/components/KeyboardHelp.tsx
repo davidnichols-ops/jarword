@@ -24,6 +24,13 @@ export function KeyboardHelp() {
     return () => window.removeEventListener('keydown', handler)
   }, [open])
 
+  // Open via custom event (e.g. from the command palette)
+  useEffect(() => {
+    const handler = () => setOpen(true)
+    window.addEventListener('wordis:open-keyboard-help', handler)
+    return () => window.removeEventListener('wordis:open-keyboard-help', handler)
+  }, [])
+
   if (!open) return null
 
   return (
