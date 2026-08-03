@@ -1,0 +1,251 @@
+/** API client — talks to the Jarvis Word FastAPI server. */
+
+import type { CogGraph, Document, IngestResponse, PatchResponse, ProjectInfo } from '../types'
+
+const API_BASE = '/api'
+
+async function fetchJSON<T>(url: string, options?: RequestInit): Promise<T> {
+  const resp = await fetch(`${API_BASE}${url}`, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
+  })
+  if (!resp.ok) {
+    const error = await resp.json().catch(() => ({ detail: resp.statusText }))
+    throw new Error(error.detail || `HTTP ${resp.status}`)
+  }
+  return resp.json()
+}
+
+export const api = {
+  async createProject(path: string, name?: string): Promise<ProjectInfo> {
+    return fetchJSON('/projects', {
+      method: 'POST',
+      body: JSON.stringify({ path, name }),
+    })
+  },
+
+  async listProjects(): Promise<ProjectInfo[]> {
+    return fetchJSON('/projects')
+  },
+
+  async getProject(projectId: string): Promise<ProjectInfo> {
+    return fetchJSON(`/projects/${projectId}`)
+  },
+
+  async ingestText(projectId: string, content: string, filename: string, format: string): Promise<IngestResponse> {
+    return fetchJSON(`/projects/${projectId}/documents/text`, {
+      method: 'POST',
+      body: JSON.stringify({ content, filename, format }),
+    })
+  },
+
+  async listDocuments(projectId: string): Promise<{ documents: any[] }> {
+    return fetchJSON(`/projects/${projectId}/documents`)
+  },
+
+  async getDocument(projectId: string, docId: string): Promise<Document> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}`)
+  },
+
+  async getHeadGraph(projectId: string): Promise<CogGraph> {
+    return fetchJSON(`/projects/${projectId}/graphs/head`)
+  },
+
+  async getGraph(projectId: string, graphId: string): Promise<CogGraph> {
+    return fetchJSON(`/projects/${projectId}/graphs/${graphId}`)
+  },
+
+  async getGraphStats(projectId: string, graphId: string): Promise<Record<string, unknown>> {
+    return fetchJSON(`/projects/${projectId}/graphs/${graphId}/stats`)
+  },
+
+  async getNode(projectId: string, graphId: string, nodeId: string): Promise<any> {
+    return fetchJSON(`/projects/${projectId}/graphs/${graphId}/nodes/${nodeId}`)
+  },
+
+  async getNodeNeighborhood(projectId: string, graphId: string, nodeId: string, radius = 1): Promise<{ nodes: any[]; edges: any[] }> {
+    return fetchJSON(`/projects/${projectId}/graphs/${graphId}/nodes/${nodeId}/neighborhood?radius=${radius}`)
+  },
+
+  async query(projectId: string, q: string): Promise<{ results: any[]; query: string }> {
+    return fetchJSON(`/projects/${projectId}/query`, {
+      method: 'POST',
+      body: JSON.stringify({ q }),
+    })
+  },
+
+  async submitPatch(projectId: string, patch: Record<string, unknown>): Promise<PatchResponse> {
+    return fetchJSON(`/projects/${projectId}/patches`, {
+      method: 'POST',
+      body: JSON.stringify({ patch }),
+    })
+  },
+
+  async listPatches(projectId: string): Promise<{ patches: any[] }> {
+    return fetchJSON(`/projects/${projectId}/patches`)
+  },
+
+  async getEvents(kind?: string): Promise<{ events: any[] }> {
+    return fetchJSON(`/events${kind ? `?kind=${kind}` : ''}`)
+  },
+
+  // ─── Cognitive endpoints (iteration 19) ────────────────────────────
+
+  async runCognitiveCycle(projectId: string): Promise<CognitiveCycleResult> {
+    return fetchJSON(`/projects/${projectId}/cognitive/cycle`, { method: 'POST' })
+  },
+
+  async explainNode(projectId: string, graphId: string, nodeId: string): Promise<Explanation> {
+    return fetchJSON(`/projects/${projectId}/graphs/${graphId}/nodes/${nodeId}/explain`)
+  },
+
+  async structuredQuery(projectId: string, graphId: string, q: string): Promise<QueryResult> {
+    return fetchJSON(`/projects/${projectId}/graphs/${graphId}/query`, {
+      method: 'POST',
+      body: JSON.stringify({ q }),
+    })
+  },
+
+  async getTimeline(projectId: string): Promise<TimelineResponse> {
+    return fetchJSON(`/projects/${projectId}/timeline`)
+  },
+
+  async diffGraphs(projectId: string, graphId1: string, graphId2: string): Promise<DiffResult> {
+    return fetchJSON(`/projects/${projectId}/graphs/${graphId1}/diff/${graphId2}`)
+  },
+
+  // ─── Async ingestion with job tracking ──────────────────────────────
+
+  async uploadFileAsync(projectId: string, file: File): Promise<{ job_id: string; status: string; file_size: number }> {
+    const formData = new FormData()
+    formData.append('file', file)
+    const resp = await fetch(`${API_BASE}/projects/${projectId}/documents/upload-async`, {
+      method: 'POST',
+      body: formData,
+    })
+    if (!resp.ok) {
+      const error = await resp.json().catch(() => ({ detail: resp.statusText }))
+      throw new Error(error.detail || `HTTP ${resp.status}`)
+    }
+    return resp.json()
+  },
+
+  async getJob(projectId: string, jobId: string): Promise<IngestionJob> {
+    return fetchJSON(`/projects/${projectId}/jobs/${jobId}`)
+  },
+
+  async cancelJob(projectId: string, jobId: string): Promise<{ job_id: string; status: string }> {
+    return fetchJSON(`/projects/${projectId}/jobs/${jobId}`, { method: 'DELETE' })
+  },
+
+  async listJobs(projectId: string): Promise<{ jobs: IngestionJob[] }> {
+    return fetchJSON(`/projects/${projectId}/jobs`)
+  },
+
+  /** Create an SSE connection for real-time job progress. Returns the EventSource. */
+  createJobProgressStream(projectId: string, jobId: string): EventSource {
+    return new EventSource(`${API_BASE}/projects/${projectId}/jobs/${jobId}/stream`)
+  },
+}
+
+// ─── Cognitive types ──────────────────────────────────────────────────
+
+export interface CognitiveCycleResult {
+  input_graph_id: string
+  final_graph_id: string | null
+  cycles_completed: number
+  total_edges_added: number
+  total_beliefs_revised: number
+  total_contradictions_found: number
+  total_events_published: number
+  final_graph: CogGraph | null
+}
+
+export interface EvidenceItem {
+  source: string
+  description: string
+  document_id: string | null
+  snippet: string | null
+  confidence: number
+  supporting_node_id: string | null
+  supporting_node_label: string | null
+}
+
+export interface ReasoningStep {
+  step_type: string
+  description: string
+  inputs: string[]
+  outputs: string[]
+  confidence_before: number
+  confidence_after: number
+}
+
+export interface Explanation {
+  node_id: string
+  node_label: string
+  epistemic_state: string
+  confidence: number
+  evidence: EvidenceItem[]
+  reasoning_chain: ReasoningStep[]
+  supporting_nodes: string[]
+  contradicting_nodes: string[]
+  supersession_history: any[]
+  summary: string
+}
+
+export interface QueryResult {
+  node_count: number
+  edge_count: number
+  nodes: any[]
+  edges: any[]
+  explanation: string
+}
+
+export interface TimelineVersion {
+  graph_id: string
+  timestamp: string
+  node_count: number
+  edge_count: number
+  author: string
+}
+
+export interface TimelineEntry {
+  timestamp: string
+  event_type: string
+  description: string
+  graph_id: string | null
+  node_id: string | null
+}
+
+export interface TimelineResponse {
+  versions: TimelineVersion[]
+  timeline: TimelineEntry[]
+}
+
+export interface DiffResult {
+  from_graph_id: string
+  to_graph_id: string
+  summary: Record<string, number>
+  nodes_added: any[]
+  nodes_removed: any[]
+  edges_added: any[]
+  edges_removed: any[]
+  epistemic_changes: any[]
+}
+
+export interface IngestionJob {
+  job_id: string
+  project_id: string
+  filename: string
+  status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
+  progress_pct: number
+  phase: string
+  chunks_processed: number
+  nodes_extracted: number
+  edges_extracted: number
+  bytes_processed: number
+  file_size: number
+  error: string | null
+  created_at: string
+  updated_at: string
+}

@@ -1,0 +1,50 @@
+[project]
+name = "jarvis-word"
+version = "0.1.0"
+description = "Jarvis Word — a local-first cognitive computing environment. Optimizes understanding, not creation."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [{ name = "David Nichols" }]
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.6",
+    "httpx>=0.27",
+]
+
+[tool.uv.workspace]
+members = [
+    "packages/jarvis-core",
+    "packages/jarvis-ingest",
+    "packages/jarvis-widgets",
+    "packages/jarvis-gauntlet",
+    "server",
+    "cli",
+]
+
+[tool.uv.sources]
+jarvis-core = { workspace = true }
+jarvis-ingest = { workspace = true }
+jarvis-widgets = { workspace = true }
+jarvis-gauntlet = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "packages", "server", "cli"]
+python_files = ["test_*.py", "*_test.py"]
+addopts = "-ra --tb=short"
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP"]
+ignore = ["E501"]
+
+# Root is a workspace coordinator, not a buildable package.
+# Individual packages under packages/, server/, cli/ have their own build systems.
