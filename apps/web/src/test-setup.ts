@@ -13,6 +13,17 @@ class ResizeObserverMock {
 }
 ;(globalThis as any).ResizeObserver = ResizeObserverMock
 
+// Polyfill IntersectionObserver for jsdom (required by DocumentOutline)
+class IntersectionObserverMock {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return []
+  }
+}
+;(globalThis as any).IntersectionObserver = IntersectionObserverMock
+
 // Polyfill DOMMatrix for jsdom (required by React Flow)
 if (!(globalThis as any).DOMMatrix) {
   ;(globalThis as any).DOMMatrix = class {
@@ -21,4 +32,18 @@ if (!(globalThis as any).DOMMatrix) {
     translate() { return this }
     scale() { return this }
   }
+}
+
+// Polyfill window.matchMedia for jsdom (required by scroll/reduced-motion checks)
+if (typeof window !== 'undefined' && !window.matchMedia) {
+  window.matchMedia = ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia
 }

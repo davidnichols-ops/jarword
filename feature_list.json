@@ -126,7 +126,7 @@
     "id": "keyboard-shortcuts",
     "name": "Keyboard shortcuts overlay",
     "priority": 8,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create KeyboardShortcuts component (modal overlay)",
       "Press ? to open (not when in text input)",
@@ -143,7 +143,7 @@
     "id": "node-detail-panel",
     "name": "Graph node detail panel",
     "priority": 9,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create NodeDetailPanel component (renders in right panel when node selected)",
       "Show: node label, kind (with color), confidence bar, epistemic state",
@@ -161,7 +161,7 @@
     "id": "slash-menu",
     "name": "Slash menu in TipTap editor",
     "priority": 10,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create SlashMenu TipTap extension",
       "Type / to open menu (positioned at cursor)",
@@ -177,7 +177,7 @@
     "id": "onboarding-wizard",
     "name": "First-run onboarding wizard",
     "priority": 11,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create OnboardingWizard component (full-screen overlay, 3 steps)",
       "Step 1: Welcome + value prop ('Wordis turns documents into understanding')",
@@ -194,7 +194,7 @@
     "id": "document-outline",
     "name": "Document outline sidebar",
     "priority": 12,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create DocumentOutline component (renders in right panel)",
       "Extract heading hierarchy from TipTap document (H1, H2, H3)",

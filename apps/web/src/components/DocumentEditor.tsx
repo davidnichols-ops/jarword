@@ -30,6 +30,8 @@ import type { Document } from '../types'
 import { EditorToolbar } from './EditorToolbar'
 import { Math as MathInline, MathBlock } from '../extensions/math'
 import { contentToMarkdown, contentToText, countWords } from '../utils/markdown'
+import { SlashMenuExtension } from './document/SlashMenuExtension'
+import { SlashMenu } from './document/SlashMenu'
 
 const lowlight = createLowlight(common)
 
@@ -47,6 +49,7 @@ export function DocumentEditor({ readOnly = false }: DocumentEditorProps) {
     selectedNode,
     currentGraph,
     setSearchNodes,
+    setEditor,
   } = useStore()
 
   const [editMode, setEditMode] = useState(!readOnly)
@@ -77,6 +80,7 @@ export function DocumentEditor({ readOnly = false }: DocumentEditorProps) {
       TaskItem.configure({ nested: true }),
       MathInline,
       MathBlock,
+      SlashMenuExtension,
     ],
     content: '',
     editable: editMode,
@@ -105,6 +109,13 @@ export function DocumentEditor({ readOnly = false }: DocumentEditorProps) {
       editor.setEditable(editMode && !readOnly)
     }
   }, [editor, editMode, readOnly])
+
+  // Publish the editor instance to the global store so other components
+  // (e.g. DocumentOutline) can read heading structure and scroll position.
+  useEffect(() => {
+    setEditor(editor)
+    return () => setEditor(null)
+  }, [editor, setEditor])
 
   // Load document content into editor
   useEffect(() => {
@@ -350,6 +361,7 @@ export function DocumentEditor({ readOnly = false }: DocumentEditorProps) {
         )}
 
         <EditorContent editor={editor} className="document-editor-content" />
+        {isEditing && <SlashMenu editor={editor} />}
       </div>
 
       <div className="editor-status-bar">

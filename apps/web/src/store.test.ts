@@ -12,6 +12,7 @@ describe('Wordis Store', () => {
       error: null,
       currentDocument: null,
       currentGraph: null,
+      editor: null,
       graphVersions: [],
       selectedNode: null,
       highlightedSpans: [],

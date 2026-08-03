@@ -14,7 +14,12 @@ const LEVELS: { id: UserLevel; label: string; description: string }[] = [
   { id: 'advanced', label: 'Advanced', description: 'Everything: raw JSON, patch history, plugins' },
 ]
 
-export function UserLevel() {
+export interface UserLevelProps {
+  /** Optional callback to re-trigger the first-run onboarding wizard. */
+  onShowOnboarding?: () => void
+}
+
+export function UserLevel({ onShowOnboarding }: UserLevelProps = {}) {
   const userLevel = useStore((s) => s.userLevel)
   const setUserLevel = useStore((s) => s.setUserLevel)
   const [open, setOpen] = useState(false)
@@ -65,6 +70,19 @@ export function UserLevel() {
               <span className="user-level-option-desc">{level.description}</span>
             </button>
           ))}
+          {onShowOnboarding && (
+            <button
+              type="button"
+              className="user-level-option user-level-option-action"
+              onClick={() => {
+                onShowOnboarding()
+                setOpen(false)
+              }}
+            >
+              <span className="user-level-option-label">Show Onboarding Again</span>
+              <span className="user-level-option-desc">Replay the first-run wizard</span>
+            </button>
+          )}
         </div>
       )}
     </div>

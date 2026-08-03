@@ -1,6 +1,7 @@
 /** Zustand store — global state for the Wordis UI. */
 
 import { create } from 'zustand'
+import type { Editor } from '@tiptap/react'
 import type { CogGraph, Document, Node, ProjectInfo } from '../types'
 import { api, type IngestionJob, type TimelineVersion } from '../api/client'
 
@@ -35,6 +36,8 @@ interface WordisState {
   // Document
   currentDocument: Document | null
   documents: Document[]
+  /** Active TipTap editor instance (published by DocumentEditor). */
+  editor: Editor | null
 
   // Graph
   currentGraph: CogGraph | null
@@ -57,6 +60,7 @@ interface WordisState {
   createProject: (path: string, name?: string) => Promise<void>
   selectProject: (project: ProjectInfo) => void
   loadDocuments: () => Promise<void>
+  loadDocument: (docId: string) => Promise<void>
   ingestText: (content: string, filename: string, format: string) => Promise<void>
   uploadFile: (file: File) => Promise<void>
   cancelIngestion: () => Promise<void>
@@ -73,6 +77,7 @@ interface WordisState {
   refreshGraph: () => Promise<void>
   setView: (view: ViewMode) => void
   setUserLevel: (level: UserLevel) => void
+  setEditor: (editor: Editor | null) => void
   undo: () => Promise<void>
   redo: () => Promise<void>
   canUndo: boolean
@@ -86,6 +91,7 @@ export const useStore = create<WordisState>((set, get) => ({
   error: null,
   currentDocument: null,
   documents: [],
+  editor: null,
   currentGraph: null,
   graphVersions: [],
   selectedNode: null,
@@ -132,6 +138,21 @@ export const useStore = create<WordisState>((set, get) => ({
       set({ documents: (result.documents as Document[]) ?? [] })
     } catch {
       // Silent fail — documents are optional for the command palette
+    }
+  },
+
+  loadDocument: async (docId: string) => {
+    const project = get().currentProject
+    if (!project) {
+      set({ error: 'No project selected' })
+      return
+    }
+    set({ loading: true, error: null })
+    try {
+      const doc = await api.getDocument(project.id, docId)
+      set({ currentDocument: doc, view: 'document', loading: false })
+    } catch (e) {
+      set({ error: (e as Error).message, loading: false })
     }
   },
 
@@ -324,6 +345,10 @@ export const useStore = create<WordisState>((set, get) => ({
   setUserLevel: (level: UserLevel) => {
     localStorage.setItem('wordis-user-level', level)
     set({ userLevel: level })
+  },
+
+  setEditor: (editor: Editor | null) => {
+    set({ editor })
   },
 
   undo: async () => {

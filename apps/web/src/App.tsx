@@ -14,9 +14,10 @@ import { IngestPanel } from './components/IngestPanel'
 import { DocumentEditor } from './components/DocumentEditor'
 import { GraphPane } from './components/GraphPane'
 import { NodeInspector } from './components/NodeInspector'
+import { NodeDetailPanel } from './components/NodeDetailPanel'
 import { CognitivePanel } from './components/CognitivePanel'
 import { DocumentOutline } from './components/DocumentOutline'
-import { KeyboardHelp } from './components/KeyboardHelp'
+import { KeyboardShortcuts } from './components/KeyboardShortcuts'
 import { CommandPalette } from './components/CommandPalette'
 import { ViewSwitcher } from './components/ViewSwitcher'
 import { UndoRedoBar } from './components/UndoRedoBar'
@@ -27,6 +28,7 @@ import { GridSurface } from './components/GridSurface'
 import { CanvasSurface } from './components/CanvasSurface'
 import { SplitLayout } from './components/SplitLayout'
 import { GoogleDriveImport } from './components/GoogleDriveImport'
+import { OnboardingWizard, isOnboarded, resetOnboarding } from './components/OnboardingWizard'
 import './App.css'
 
 export default function App() {
@@ -41,13 +43,25 @@ export default function App() {
     refreshGraph,
     loading,
     view,
+    editor,
   } = useStore()
 
   const [showGdriveImport, setShowGdriveImport] = useState(false)
+  const [showOnboarding, setShowOnboarding] = useState(false)
 
   useEffect(() => {
     loadProjects()
+    // Show the first-run onboarding wizard unless already completed.
+    if (!isOnboarded()) {
+      setShowOnboarding(true)
+    }
   }, [loadProjects])
+
+  /** Re-trigger the onboarding wizard (used by the settings/UserLevel menu). */
+  const showOnboardingAgain = () => {
+    resetOnboarding()
+    setShowOnboarding(true)
+  }
 
   // ── Sidebar pane: project bar + document navigation + import ──
   const sidebar = (
@@ -88,7 +102,7 @@ export default function App() {
         <div className="app-toolbar-right">
           <UndoRedoBar />
           <ThemeToggle />
-          <UserLevel />
+          <UserLevel onShowOnboarding={showOnboardingAgain} />
         </div>
       </div>
       {error && (
@@ -115,21 +129,31 @@ export default function App() {
   )
 
   // ── Right pane: node detail (when selected) → outline (document view) → cognitive ──
+  const selectedNodeId = selectedNode?.id ?? null
+  const selectedNodeLabel = selectedNode?.label ?? null
   const right = (
     <>
-      {selectedNode && <NodeInspector />}
-      {!selectedNode && view === 'document' && <DocumentOutline />}
-      <ProgressiveDisclosure level="intermediate">
-        {currentProject && (
-          <CognitivePanel
-            projectId={currentProject.id}
-            graphId={currentGraph?.id ?? null}
-            selectedNodeId={selectedNode?.id ?? null}
-            selectedNodeLabel={selectedNode?.label ?? null}
-            onGraphUpdated={refreshGraph}
-          />
-        )}
-      </ProgressiveDisclosure>
+      {selectedNode ? (
+        <NodeDetailPanel
+          nodeId={selectedNode.id}
+          onClose={() => useStore.getState().selectNode(null)}
+        />
+      ) : (
+        <>
+          {view === 'document' && <DocumentOutline editor={editor} />}
+          <ProgressiveDisclosure level="intermediate">
+            {currentProject && (
+              <CognitivePanel
+                projectId={currentProject.id}
+                graphId={currentGraph?.id ?? null}
+                selectedNodeId={selectedNodeId}
+                selectedNodeLabel={selectedNodeLabel}
+                onGraphUpdated={refreshGraph}
+              />
+            )}
+          </ProgressiveDisclosure>
+        </>
+      )}
     </>
   )
 
@@ -138,13 +162,19 @@ export default function App() {
     <div className="app" role="main">
       <a href="#main-content" className="skip-link">Skip to main content</a>
       <SplitLayout sidebar={sidebar} main={main} right={right} />
-      <KeyboardHelp />
+      <KeyboardShortcuts />
       <CommandPalette />
       {showGdriveImport && currentProject && (
         <GoogleDriveImport
           projectId={currentProject.id}
           onClose={() => setShowGdriveImport(false)}
           onImported={() => refreshGraph()}
+        />
+      )}
+      {showOnboarding && (
+        <OnboardingWizard
+          onComplete={() => setShowOnboarding(false)}
+          onImportDrive={() => setShowGdriveImport(true)}
         />
       )}
     </div>

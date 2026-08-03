@@ -25,7 +25,7 @@ import { useStore } from '../store'
 import type { Node, NodeKind, EdgeKind } from '../types'
 import { EmptyGraph } from './empty-states/EmptyGraph'
 
-const NODE_COLORS: Record<NodeKind, string> = {
+export const NODE_COLORS: Record<NodeKind, string> = {
   concept: '#6366f1',
   claim: '#ec4899',
   entity: '#14b8a6',
