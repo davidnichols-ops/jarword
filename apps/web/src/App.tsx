@@ -6,30 +6,43 @@
  * Undo/redo navigates the graph version timeline.
  */
 
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useStore } from './store'
 import { ThemeProvider } from './hooks/useTheme'
-import { ProjectBar } from './components/ProjectBar'
+import { Sidebar } from './components/Sidebar'
 import { IngestPanel } from './components/IngestPanel'
 import { DocumentEditor } from './components/DocumentEditor'
 import { GraphPane } from './components/GraphPane'
-import { NodeInspector } from './components/NodeInspector'
-import { NodeDetailPanel } from './components/NodeDetailPanel'
-import { CognitivePanel } from './components/CognitivePanel'
-import { DocumentOutline } from './components/DocumentOutline'
-import { KeyboardShortcuts } from './components/KeyboardShortcuts'
+import { RightPanel } from './components/RightPanel'
 import { CommandPalette } from './components/CommandPalette'
 import { ViewSwitcher } from './components/ViewSwitcher'
 import { UndoRedoBar } from './components/UndoRedoBar'
 import { UserLevel } from './components/UserLevel'
 import { ThemeToggle } from './components/ThemeToggle'
-import { ProgressiveDisclosure } from './components/ProgressiveDisclosure'
-import { GridSurface } from './components/GridSurface'
-import { CanvasSurface } from './components/CanvasSurface'
 import { SplitLayout } from './components/SplitLayout'
-import { GoogleDriveImport } from './components/GoogleDriveImport'
-import { OnboardingWizard, isOnboarded, resetOnboarding } from './components/OnboardingWizard'
+import { isOnboarded, resetOnboarding } from './lib/onboarding'
 import './App.css'
+
+// Heavy components are lazy-loaded so their vendor deps (Fortune-sheet,
+// React Flow, etc.) are only fetched when actually needed.
+const GridSurface = lazy(() =>
+  import('./components/GridSurface').then((m) => ({ default: m.GridSurface })),
+)
+const CanvasSurface = lazy(() =>
+  import('./components/CanvasSurface').then((m) => ({ default: m.CanvasSurface })),
+)
+const GoogleDriveImport = lazy(() =>
+  import('./components/GoogleDriveImport').then((m) => ({ default: m.GoogleDriveImport })),
+)
+const OnboardingWizard = lazy(() =>
+  import('./components/OnboardingWizard').then((m) => ({ default: m.OnboardingWizard })),
+)
+const KeyboardShortcuts = lazy(() =>
+  import('./components/KeyboardShortcuts').then((m) => ({ default: m.KeyboardShortcuts })),
+)
+
+/** Shared Suspense fallback for lazy-loaded surfaces. */
+const LazyFallback = () => <div className="lazy-fallback" role="status" aria-label="Loading">Loading…</div>
 
 export default function App() {
   const {
@@ -37,13 +50,9 @@ export default function App() {
     error,
     clearError,
     currentProject,
-    currentDocument,
-    currentGraph,
-    selectedNode,
     refreshGraph,
     loading,
     view,
-    editor,
   } = useStore()
 
   const [showGdriveImport, setShowGdriveImport] = useState(false)
@@ -63,34 +72,11 @@ export default function App() {
     setShowOnboarding(true)
   }
 
-  // ── Sidebar pane: project bar + document navigation + import ──
+  // ── Sidebar pane: project selector + document tree + import ──
   const sidebar = (
     <>
-      <ProjectBar />
+      <Sidebar onImportGoogleDrive={() => setShowGdriveImport(true)} />
       {currentProject && <IngestPanel />}
-      {currentProject && (
-        <div className="sidebar-gdrive">
-          <button
-            className="btn btn-sm gdrive-import-btn"
-            onClick={() => setShowGdriveImport(true)}
-            aria-label="Import from Google Drive"
-          >
-            Import from Google Drive
-          </button>
-        </div>
-      )}
-      <nav className="sidebar-nav" aria-label="Document navigation">
-        <div className="sidebar-nav-header">
-          <h2>Documents</h2>
-        </div>
-        <div className="sidebar-nav-body">
-          {currentDocument ? (
-            <span className="sidebar-nav-doc">{currentDocument.filename}</span>
-          ) : (
-            <span className="sidebar-nav-empty">No document loaded</span>
-          )}
-        </div>
-      </nav>
     </>
   )
 
@@ -121,61 +107,49 @@ export default function App() {
         <div className="zone zone-primary" role="region" aria-label="Primary view">
           {view === 'document' && <DocumentEditor />}
           {view === 'graph' && <GraphPane loading={loading} />}
-          {view === 'grid' && <GridSurface />}
-          {view === 'canvas' && <CanvasSurface />}
+          {view === 'grid' && (
+            <Suspense fallback={<LazyFallback />}>
+              <GridSurface />
+            </Suspense>
+          )}
+          {view === 'canvas' && (
+            <Suspense fallback={<LazyFallback />}>
+              <CanvasSurface />
+            </Suspense>
+          )}
         </div>
       </div>
     </>
   )
 
-  // ── Right pane: node detail (when selected) → outline (document view) → cognitive ──
-  const selectedNodeId = selectedNode?.id ?? null
-  const selectedNodeLabel = selectedNode?.label ?? null
-  const right = (
-    <>
-      {selectedNode ? (
-        <NodeDetailPanel
-          nodeId={selectedNode.id}
-          onClose={() => useStore.getState().selectNode(null)}
-        />
-      ) : (
-        <>
-          {view === 'document' && <DocumentOutline editor={editor} />}
-          <ProgressiveDisclosure level="intermediate">
-            {currentProject && (
-              <CognitivePanel
-                projectId={currentProject.id}
-                graphId={currentGraph?.id ?? null}
-                selectedNodeId={selectedNodeId}
-                selectedNodeLabel={selectedNodeLabel}
-                onGraphUpdated={refreshGraph}
-              />
-            )}
-          </ProgressiveDisclosure>
-        </>
-      )}
-    </>
-  )
+  // ── Right pane: tabbed panel (Outline | Chat | Details) ──
+  const right = <RightPanel />
 
   return (
     <ThemeProvider>
     <div className="app" role="main">
       <a href="#main-content" className="skip-link">Skip to main content</a>
       <SplitLayout sidebar={sidebar} main={main} right={right} />
-      <KeyboardShortcuts />
+      <Suspense fallback={null}>
+        <KeyboardShortcuts />
+      </Suspense>
       <CommandPalette />
       {showGdriveImport && currentProject && (
-        <GoogleDriveImport
-          projectId={currentProject.id}
-          onClose={() => setShowGdriveImport(false)}
-          onImported={() => refreshGraph()}
-        />
+        <Suspense fallback={<LazyFallback />}>
+          <GoogleDriveImport
+            projectId={currentProject.id}
+            onClose={() => setShowGdriveImport(false)}
+            onImported={() => refreshGraph()}
+          />
+        </Suspense>
       )}
       {showOnboarding && (
-        <OnboardingWizard
-          onComplete={() => setShowOnboarding(false)}
-          onImportDrive={() => setShowGdriveImport(true)}
-        />
+        <Suspense fallback={<LazyFallback />}>
+          <OnboardingWizard
+            onComplete={() => setShowOnboarding(false)}
+            onImportDrive={() => setShowGdriveImport(true)}
+          />
+        </Suspense>
       )}
     </div>
     </ThemeProvider>

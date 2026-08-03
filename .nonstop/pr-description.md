@@ -1,24 +1,25 @@
 ## Summary
-Complete UI polish wave: keyboard shortcuts, node detail panel, slash menu, onboarding wizard, document outline.
+Wave 3 batch 1: bundle splitting, Google Drive config, right panel tabs, sidebar navigation.
 
 ## Why
-Match Notion/Obsidian/Linear-level UI polish. All 12 features now complete (100%).
+4MB bundle was too slow. Google Drive needs real config. Right panel was ad-hoc. Sidebar was minimal.
 
 ## What Changed
-- KeyboardShortcuts: ? overlay, 5 categories, platform-aware, searchable — 20 tests
-- NodeDetailPanel: click node → detail card with provenance, connections, actions — 16 tests
-- SlashMenu: / block insertion in TipTap (9 block types, fuzzy filter, keyboard nav) — 20 tests
-- OnboardingWizard: 3-step first-run overlay (welcome → create → graph demo) — 11 tests
-- DocumentOutline: heading hierarchy sidebar, scroll tracking, collapsible, live updates — 11 tests
+- Bundle splitting: Vite manualChunks + React.lazy for Grid/Canvas/Onboarding/KeyboardShortcuts/GoogleDriveImport. First load 4MB → 1.16MB (364KB gzipped). Fortune-sheet (2.6MB) lazy on grid view only.
+- Google Drive config: docs/google-drive-setup.md, .env.example, /auth/google/config endpoint, frontend reads config and shows setup guide when not configured. python-dotenv added.
+- Right panel tabs: RightPanel component with Outline|Chat|Details tabs, localStorage persistence, auto-switch on node select, Cmd+Shift+O cycling, ARIA roles. 14 tests.
+- Sidebar: full sidebar with project selector dropdown, document list (sorted, searchable, active highlight), import buttons, collapsed mode. 20 tests.
 
 ## Scope
-Frontend only: apps/web/src/components/ (KeyboardShortcuts, NodeDetailPanel, document/SlashMenu*, OnboardingWizard, DocumentOutline), App.tsx, App.css, store/index.ts, DocumentEditor.tsx, GraphPane.tsx, UserLevel.tsx, test-setup.ts
+Frontend: vite.config.ts, App.tsx, App.css, store/index.ts, lib/onboarding.ts, components/ (Sidebar, RightPanel, GoogleDriveConnect, OnboardingWizard)
+Backend: server/app.py, server/gdrive_api.py, server/pyproject.toml
+Docs: docs/google-drive-setup.md, .env.example, .gitignore
 
 ## Regression Test
-1102 Python tests pass (0 failures), 291 frontend tests pass (0 failures, 20 test files)
+1114 Python tests pass (0 failures), 328 frontend tests pass (0 failures, 22 test files)
 
 ## Before
-No keyboard shortcuts overlay. No node detail panel. No slash menu. No onboarding. No document outline.
+4MB single bundle. No Google Drive setup guide. Ad-hoc right panel. Minimal ProjectBar sidebar.
 
 ## After
-Full UI polish: ? shortcuts, node details with provenance, / block insertion, 3-step onboarding, heading outline with scroll tracking.
+1.16MB first load (lazy chunks). Full Google Drive setup guide + env config. Tabbed right panel. Full sidebar with project/document management.

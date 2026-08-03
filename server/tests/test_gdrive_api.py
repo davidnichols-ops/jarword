@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+
+# Project root (the directory that contains pyproject.toml / .env.example).
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture
@@ -477,3 +481,126 @@ class TestMissingConfig:
         resp = client.post("/auth/google/disconnect/u1")
 
         assert resp.status_code == 500
+
+
+# ─── GET /auth/google/config ──────────────────────────────────────────────
+
+
+class TestGoogleConfig:
+    def test_config_when_configured(self, client):
+        """When both env vars are set, configured is true and client_id is returned."""
+        resp = client.get("/auth/google/config")
+
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["configured"] is True
+        assert data["client_id"] == "test-client-id"
+        # Client secret must never be exposed.
+        assert "client_secret" not in data
+        # picker_api_key is null when GOOGLE_PICKER_API_KEY is unset.
+        assert data["picker_api_key"] is None
+
+    def test_config_when_not_configured(self, client, monkeypatch):
+        """With empty env vars, configured is false and client_id is empty."""
+        monkeypatch.setenv("GOOGLE_CLIENT_ID", "")
+        monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "")
+
+        resp = client.get("/auth/google/config")
+
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["configured"] is False
+        assert data["client_id"] == ""
+        assert data["picker_api_key"] is None
+
+    def test_config_returns_picker_api_key_when_set(self, client, monkeypatch):
+        """The Picker API key is forwarded to the frontend when present."""
+        monkeypatch.setenv("GOOGLE_PICKER_API_KEY", "AIza-test-key")
+
+        resp = client.get("/auth/google/config")
+
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["configured"] is True
+        assert data["picker_api_key"] == "AIza-test-key"
+
+    def test_config_does_not_require_token_store(self, client, mock_store):
+        """The config endpoint must work even before any tokens exist."""
+        mock_store.get_tokens.return_value = None
+
+        resp = client.get("/auth/google/config")
+
+        assert resp.status_code == 200
+        # It must not touch the token store at all.
+        mock_store.get_tokens.assert_not_called()
+
+    def test_config_partial_credentials_not_configured(self, client, monkeypatch):
+        """Only the client ID set (no secret) → not configured."""
+        monkeypatch.setenv("GOOGLE_CLIENT_ID", "id-only")
+        monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "")
+
+        resp = client.get("/auth/google/config")
+
+        assert resp.status_code == 200
+        assert resp.json()["configured"] is False
+
+
+# ─── .env.example and setup guide ─────────────────────────────────────────
+
+
+class TestEnvExample:
+    def test_env_example_exists(self):
+        """The .env.example file exists at the project root."""
+        assert (PROJECT_ROOT / ".env.example").is_file()
+
+    def test_env_example_has_google_vars(self):
+        """.env.example documents the Google OAuth variables."""
+        text = (PROJECT_ROOT / ".env.example").read_text()
+        assert "GOOGLE_CLIENT_ID" in text
+        assert "GOOGLE_CLIENT_SECRET" in text
+        # The placeholder must look like a real client id suffix so users
+        # know what format to expect.
+        assert "googleusercontent.com" in text
+
+    def test_env_example_has_server_port(self):
+        """.env.example documents the server port variable."""
+        text = (PROJECT_ROOT / ".env.example").read_text()
+        assert "WORDIS_SERVER_PORT" in text
+
+    def test_env_example_is_not_a_real_secret(self):
+        """The .env.example must not contain an actual-looking secret."""
+        text = (PROJECT_ROOT / ".env.example").read_text()
+        # The secret placeholder must still be the example value.
+        assert "your-client-secret" in text
+
+
+class TestSetupGuide:
+    def test_setup_guide_exists(self):
+        """docs/google-drive-setup.md exists."""
+        assert (PROJECT_ROOT / "docs" / "google-drive-setup.md").is_file()
+
+    def test_setup_guide_has_required_sections(self):
+        """The guide covers every required setup step."""
+        text = (PROJECT_ROOT / "docs" / "google-drive-setup.md").read_text()
+        required = [
+            "Google Cloud Console",
+            "Google Drive API",
+            "Google Picker API",
+            "OAuth consent screen",
+            "Authorized JavaScript origins",
+            "Authorized redirect URIs",
+            "GOOGLE_CLIENT_ID",
+            "GOOGLE_CLIENT_SECRET",
+            "wordis.pages.dev",
+            "localhost",
+            "drive.readonly",
+            "Troubleshooting",
+        ]
+        missing = [s for s in required if s not in text]
+        assert missing == [], f"setup guide missing sections: {missing}"
+
+    def test_setup_guide_mentions_config_endpoint(self):
+        """The guide references the /auth/google/config verification endpoint."""
+        text = (PROJECT_ROOT / "docs" / "google-drive-setup.md").read_text()
+        assert "/auth/google/config" in text
+

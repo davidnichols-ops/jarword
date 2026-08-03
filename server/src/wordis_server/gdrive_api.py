@@ -96,6 +96,34 @@ class GoogleCallbackRequest(BaseModel):
 # ─── Auth endpoints ───────────────────────────────────────────────────────
 
 
+@router.get("/auth/google/config")
+async def google_config():
+    """Return the public Google OAuth configuration for the frontend.
+
+    This lets the UI know whether Google Drive is configured and, when it is,
+    provides the client ID (and optional Picker API key) needed to initialize
+    the Google Identity Services / Picker libraries client-side. The client
+    secret is never exposed.
+
+    Response::
+
+        {
+          "client_id": "xxx.apps.googleusercontent.com",
+          "configured": true,
+          "picker_api_key": "AIza..." | null
+        }
+    """
+    client_id = os.environ.get("GOOGLE_CLIENT_ID", "")
+    client_secret = os.environ.get("GOOGLE_CLIENT_SECRET", "")
+    picker_api_key = os.environ.get("GOOGLE_PICKER_API_KEY", "")
+    configured = bool(client_id and client_secret)
+    return {
+        "client_id": client_id,
+        "configured": configured,
+        "picker_api_key": picker_api_key or None,
+    }
+
+
 @router.post("/auth/google/callback")
 async def google_callback(req: GoogleCallbackRequest):
     """Exchange an OAuth authorization code for tokens and store them."""

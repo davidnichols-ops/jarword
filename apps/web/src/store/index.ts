@@ -61,6 +61,8 @@ interface WordisState {
   selectProject: (project: ProjectInfo) => void
   loadDocuments: () => Promise<void>
   loadDocument: (docId: string) => Promise<void>
+  selectDocument: (docId: string) => Promise<void>
+  createDocument: (filename?: string, format?: string) => Promise<void>
   ingestText: (content: string, filename: string, format: string) => Promise<void>
   uploadFile: (file: File) => Promise<void>
   cancelIngestion: () => Promise<void>
@@ -128,6 +130,8 @@ export const useStore = create<WordisState>((set, get) => ({
 
   selectProject: (project: ProjectInfo) => {
     set({ currentProject: project, currentGraph: null, currentDocument: null, documents: [], selectedNode: null, graphVersions: [], canUndo: false, canRedo: false })
+    // Load documents for the newly selected project (fire-and-forget).
+    get().loadDocuments()
   },
 
   loadDocuments: async () => {
@@ -154,6 +158,24 @@ export const useStore = create<WordisState>((set, get) => ({
     } catch (e) {
       set({ error: (e as Error).message, loading: false })
     }
+  },
+
+  selectDocument: async (docId: string) => {
+    await get().loadDocument(docId)
+  },
+
+  createDocument: async (filename?: string, format?: string) => {
+    const project = get().currentProject
+    if (!project) {
+      set({ error: 'No project selected' })
+      return
+    }
+    const name = filename?.trim() || 'untitled.md'
+    const fmt = format || (name.endsWith('.txt') ? 'txt' : name.endsWith('.json') ? 'json' : 'md')
+    // Create a new document with minimal placeholder content.
+    await get().ingestText('# New Document\n\n', name, fmt)
+    // Refresh the document list so the new doc appears.
+    await get().loadDocuments()
   },
 
   ingestText: async (content: string, filename: string, format: string) => {

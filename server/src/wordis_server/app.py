@@ -20,6 +20,20 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+# Load environment variables from a local .env file (project root) before
+# anything reads them. This is a no-op if no .env exists.
+try:
+    from dotenv import load_dotenv
+
+    # Walk up from this file to find the project root (the directory that
+    # contains pyproject.toml). Falls back to CWD.
+    _root = Path(__file__).resolve().parents[3]
+    load_dotenv(_root / ".env")
+    # Also try the CWD in case the server is launched from elsewhere.
+    load_dotenv()
+except ImportError:  # pragma: no cover - python-dotenv is a declared dep
+    pass
+
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse

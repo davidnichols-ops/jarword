@@ -3,6 +3,10 @@
  * Flow: request auth URL from backend → open popup → listen for postMessage
  * callback with the authorization code → exchange code via backend → update
  * status. Handles popup-blocked, auth-failed, and network errors.
+ *
+ * On mount it first calls /auth/google/config. If Google Drive is not
+ * configured server-side (missing env vars), it shows a setup message with a
+ * link to the setup guide instead of the Connect button.
  */
 
 import { useEffect, useState, useCallback, useRef } from 'react'
@@ -24,12 +28,23 @@ export function GoogleDriveConnect({
   const [email, setEmail] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [configured, setConfigured] = useState<boolean | null>(null)
   const messageHandlerRef = useRef<((e: MessageEvent) => void) | null>(null)
 
-  // Check connection status on mount.
+  // Check Google Drive configuration + connection status on mount.
   useEffect(() => {
     let cancelled = false
     ;(async () => {
+      try {
+        const config = await api.getGoogleConfig()
+        if (cancelled) return
+        setConfigured(config.configured)
+        if (!config.configured) return
+      } catch {
+        // Non-fatal: assume configured so the user can still try.
+        if (cancelled) return
+        setConfigured(true)
+      }
       try {
         const status = await api.getGoogleStatus(userId)
         if (cancelled) return
@@ -140,6 +155,30 @@ export function GoogleDriveConnect({
           {loading ? <Loader2 size={14} className="spin" /> : 'Disconnect'}
         </button>
         {error && <div className="gdrive-error" role="alert">{error}</div>}
+      </div>
+    )
+  }
+
+  // Not configured: show a setup message with a link to the setup guide.
+  if (configured === false) {
+    return (
+      <div
+        className="gdrive-connect gdrive-not-configured"
+        role="alert"
+        aria-label="Google Drive is not configured"
+      >
+        <p className="gdrive-not-configured-msg">
+          Google Drive is not configured. See the{' '}
+          <a
+            href="/docs/google-drive-setup.md"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open the Google Drive setup guide"
+          >
+            setup guide
+          </a>
+          .
+        </p>
       </div>
     )
   }

@@ -206,5 +206,171 @@
       "Write 8+ tests",
       "Build passes, all tests pass"
     ]
+  },
+  {
+    "id": "bundle-splitting",
+    "name": "Code-split the 4MB bundle into lazy-loaded chunks",
+    "priority": 13,
+    "passes": true,
+    "steps": [
+      "Configure Vite manualChunks to split vendor libs (react, react-dom, reactflow, fortune-sheet, tiptap, katex)",
+      "Lazy-load GridSurface and CanvasSurface with React.lazy + Suspense",
+      "Lazy-load GoogleDriveImport modal",
+      "Lazy-load OnboardingWizard",
+      "Lazy-load KeyboardShortcuts overlay",
+      "Verify each chunk is under 500KB",
+      "Verify first load (document view) is under 1MB",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "gdrive-config",
+    "name": "Google Drive OAuth setup guide + env config",
+    "priority": 14,
+    "passes": true,
+    "steps": [
+      "Create docs/google-drive-setup.md with step-by-step Google Cloud Console setup",
+      "Add .env.example with GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET",
+      "Add env var loading to server (python-dotenv or os.environ)",
+      "Add /auth/google/config endpoint that returns client_id (for frontend)",
+      "Frontend reads client_id from /auth/google/config instead of hardcoding",
+      "Add graceful error when Google Drive is not configured (show setup guide link)",
+      "Write 8+ tests",
+      "All tests pass"
+    ]
+  },
+  {
+    "id": "right-panel-tabs",
+    "name": "Right panel tab system (Outline | Chat | Details)",
+    "priority": 15,
+    "passes": true,
+    "steps": [
+      "Create RightPanelTabs component with 3 tabs: Outline, Chat, Details",
+      "Tab state persisted to localStorage",
+      "Outline tab shows DocumentOutline (when in document view)",
+      "Chat tab shows CognitivePanel",
+      "Details tab shows NodeDetailPanel (when node selected) or empty state",
+      "Keyboard shortcut: Cmd+Shift+O cycles tabs",
+      "Tab badges: show count (e.g., 3 connections, 5 messages)",
+      "Write 10+ tests",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "sidebar-nav",
+    "name": "Sidebar with project list and document tree",
+    "priority": 16,
+    "passes": true,
+    "steps": [
+      "Create Sidebar component with: project selector dropdown, document list, import button",
+      "Project selector: list all projects, create new, switch between them",
+      "Document list: shows all documents in current project, sorted by modified time",
+      "Click document to open it in the editor",
+      "Search documents in sidebar",
+      "Import from Google Drive button (opens GoogleDriveImport modal)",
+      "New Document button",
+      "Active document highlighted",
+      "Write 12+ tests",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "settings-page",
+    "name": "Settings page/modal",
+    "priority": 17,
+    "passes": false,
+    "steps": [
+      "Create SettingsModal component with sections: Appearance, Editor, Google Drive, About",
+      "Appearance: theme toggle, user level selector, accent color (future)",
+      "Editor: default font size, spell check toggle, auto-save toggle",
+      "Google Drive: connection status, connect/disconnect, setup guide link",
+      "About: version, links, show onboarding again button",
+      "Open via command palette or toolbar button",
+      "Write 10+ tests",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "search-global",
+    "name": "Global search across documents and graph",
+    "priority": 18,
+    "passes": false,
+    "steps": [
+      "Create GlobalSearch component (accessible from sidebar or command palette)",
+      "Search across: document titles, document content, graph node labels, graph node content",
+      "Results grouped by type: Documents, Graph Nodes",
+      "Click result to open (document or select node)",
+      "Highlight search term in results",
+      "Recent searches in localStorage",
+      "Keyboard: Cmd+Shift+F to open",
+      "Write 10+ tests",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "export-pdf",
+    "name": "Export document to PDF",
+    "priority": 19,
+    "passes": false,
+    "steps": [
+      "Create exportPdf function that renders document to PDF",
+      "Use browser print API (window.print with print-specific CSS) or html2pdf.js",
+      "Add Export PDF button to document toolbar",
+      "Print CSS: proper page breaks, margins, font sizing",
+      "KaTeX math renders correctly in PDF",
+      "Add to command palette: Export PDF",
+      "Write 8+ tests",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "graph-filters",
+    "name": "Graph view filters and search",
+    "priority": 20,
+    "passes": false,
+    "steps": [
+      "Add filter bar to GraphPane: search input, kind filter dropdown, confidence slider",
+      "Search: filter nodes by label (fuzzy match)",
+      "Kind filter: show/hide nodes by NodeKind (concept, claim, evidence, topic, etc.)",
+      "Confidence filter: show only nodes above threshold",
+      "Edge filter: show/hide by EdgeKind (supports, contradicts, depends_on, relates_to)",
+      "Filter state persisted per project",
+      "Reset filters button",
+      "Write 12+ tests",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "responsive-mobile",
+    "name": "Responsive layout for tablet/mobile",
+    "priority": 21,
+    "passes": false,
+    "steps": [
+      "Add CSS media queries for tablet (768px) and mobile (480px)",
+      "Tablet: sidebar collapses to icons-only, right panel becomes overlay",
+      "Mobile: single pane, bottom tab bar (Document, Graph, Chat), swipe to switch",
+      "Touch-friendly: larger tap targets, no hover-only interactions",
+      "Mobile toolbar: condensed, hamburger menu for full toolbar",
+      "Test with viewport meta tag",
+      "Write 8+ tests",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "error-boundaries",
+    "name": "Error boundaries and error toast system",
+    "priority": 22,
+    "passes": false,
+    "steps": [
+      "Create ErrorBoundary component (React error boundary)",
+      "Wrap each surface (Document, Graph, Grid, Canvas) in ErrorBoundary",
+      "Error fallback: friendly message + Reload button + Report button",
+      "Create Toast notification system (success, error, warning, info)",
+      "Add toast container to App.tsx",
+      "API errors show toast instead of silent failure",
+      "Graph patch failures show toast with error message",
+      "Write 12+ tests",
+      "Build passes, all tests pass"
+    ]
   }
 ]

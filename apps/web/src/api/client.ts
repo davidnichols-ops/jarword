@@ -149,6 +149,10 @@ export const api = {
 
   // ─── Google Drive integration ────────────────────────────────────────
 
+  async getGoogleConfig(): Promise<GoogleConfig> {
+    return fetchJSON('/auth/google/config')
+  },
+
   async getGoogleAuthUrl(redirectUri: string): Promise<{ auth_url: string }> {
     return fetchJSON(`/auth/google/url?redirect_uri=${encodeURIComponent(redirectUri)}`)
   },
@@ -197,6 +201,12 @@ export const api = {
 }
 
 // ─── Google Drive types ────────────────────────────────────────────────
+
+export interface GoogleConfig {
+  client_id: string
+  configured: boolean
+  picker_api_key: string | null
+}
 
 export interface DriveFile {
   id: string

@@ -27,6 +27,7 @@ const mockFiles = [
 // created with vi.hoisted to be referenceable inside the factory.
 const { apiMock } = vi.hoisted(() => ({
   apiMock: {
+    getGoogleConfig: vi.fn(),
     getGoogleAuthUrl: vi.fn(),
     exchangeGoogleCode: vi.fn(),
     getGoogleStatus: vi.fn(),
@@ -42,6 +43,12 @@ vi.mock('../api/client', () => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
+  // Default: Google Drive is configured server-side.
+  apiMock.getGoogleConfig.mockResolvedValue({
+    client_id: 'test-client-id.apps.googleusercontent.com',
+    configured: true,
+    picker_api_key: null,
+  })
   apiMock.getGoogleStatus.mockResolvedValue({ connected: false, email: null })
   apiMock.getGoogleAuthUrl.mockResolvedValue({ auth_url: 'https://accounts.google.com/o/oauth2/auth?test=1' })
   apiMock.exchangeGoogleCode.mockResolvedValue({ connected: true, email: 'user@example.com' })
@@ -60,6 +67,39 @@ describe('GoogleDriveConnect', () => {
   it('renders connect button when not connected', async () => {
     render(<GoogleDriveConnect />)
     expect(await screen.findByRole('button', { name: 'Connect to Google Drive' })).toBeInTheDocument()
+  })
+
+  it('shows setup message when Google Drive is not configured', async () => {
+    apiMock.getGoogleConfig.mockResolvedValueOnce({
+      client_id: '',
+      configured: false,
+      picker_api_key: null,
+    })
+    render(<GoogleDriveConnect />)
+    expect(await screen.findByText(/Google Drive is not configured/)).toBeInTheDocument()
+    // The connect button must not be rendered.
+    expect(screen.queryByRole('button', { name: 'Connect to Google Drive' })).not.toBeInTheDocument()
+    // A link to the setup guide is shown.
+    expect(screen.getByRole('link', { name: 'Open the Google Drive setup guide' })).toHaveAttribute(
+      'href',
+      '/docs/google-drive-setup.md',
+    )
+  })
+
+  it('shows connect button when configured', async () => {
+    apiMock.getGoogleConfig.mockResolvedValueOnce({
+      client_id: 'test-client-id.apps.googleusercontent.com',
+      configured: true,
+      picker_api_key: null,
+    })
+    render(<GoogleDriveConnect />)
+    expect(await screen.findByRole('button', { name: 'Connect to Google Drive' })).toBeInTheDocument()
+    expect(screen.queryByText(/Google Drive is not configured/)).not.toBeInTheDocument()
+  })
+
+  it('calls getGoogleConfig on mount', async () => {
+    render(<GoogleDriveConnect />)
+    await waitFor(() => expect(apiMock.getGoogleConfig).toHaveBeenCalled())
   })
 
   it('opens auth URL on click', async () => {

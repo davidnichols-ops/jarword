@@ -12,36 +12,15 @@
 
 import { useState } from 'react'
 import { useStore } from '../store'
+import {
+  ONBOARDED_KEY,
+  isOnboarded,
+  markOnboarded,
+  resetOnboarding,
+} from '../lib/onboarding'
 
-/** localStorage key recording that the user has completed onboarding. */
-export const ONBOARDED_KEY = 'wordis-onboarded'
-
-/** Returns true when the user has already completed onboarding. */
-export function isOnboarded(): boolean {
-  try {
-    return localStorage.getItem(ONBOARDED_KEY) === 'true'
-  } catch {
-    return false
-  }
-}
-
-/** Marks onboarding complete so the wizard won't show again. */
-export function markOnboarded(): void {
-  try {
-    localStorage.setItem(ONBOARDED_KEY, 'true')
-  } catch {
-    // Ignore storage errors (private mode, quota, etc.)
-  }
-}
-
-/** Clears the onboarding flag so the wizard shows again on next mount. */
-export function resetOnboarding(): void {
-  try {
-    localStorage.removeItem(ONBOARDED_KEY)
-  } catch {
-    // Ignore
-  }
-}
+// Re-export for backward compatibility (tests import these from here).
+export { ONBOARDED_KEY, isOnboarded, markOnboarded, resetOnboarding }
 
 /** Sample document text pre-filled in step 2. */
 export const SAMPLE_DOCUMENT = `# Understanding Neural Networks

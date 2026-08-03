@@ -1,0 +1,269 @@
+/** Component tests for RightPanel — tabbed right sidebar container.
+ *
+ * Verifies: three tabs render, default tab is chat, tab switching shows the
+ * correct panel, localStorage persistence, node-selection auto-switch,
+ * node-deselection return, Cmd+Shift+O cycling, and tab badges.
+ */
+
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { RightPanel } from './RightPanel'
+import { useStore } from '../store'
+import type { Node, Edge, CogGraph } from '../types'
+
+// Mock the API client (CognitivePanel imports it).
+vi.mock('../api/client', () => ({
+  api: {
+    runCognitiveCycle: vi.fn().mockResolvedValue({
+      input_graph_id: 'g1',
+      final_graph_id: 'g2',
+      cycles_completed: 1,
+      total_edges_added: 0,
+      total_beliefs_revised: 0,
+      total_contradictions_found: 0,
+      total_events_published: 0,
+      final_graph: null,
+    }),
+    explainNode: vi.fn().mockResolvedValue({
+      node_id: 'n1',
+      node_label: 'Test',
+      epistemic_state: 'observed',
+      confidence: 0.8,
+      evidence: [],
+      reasoning_chain: [],
+      supporting_nodes: [],
+      contradicting_nodes: [],
+      supersession_history: [],
+      summary: 'Test summary',
+    }),
+    getTimeline: vi.fn().mockResolvedValue({ versions: [], timeline: [] }),
+    diffGraphs: vi.fn().mockResolvedValue({
+      from_graph_id: 'g1',
+      to_graph_id: 'g2',
+      summary: {},
+      nodes_added: [],
+      nodes_removed: [],
+      edges_added: [],
+      edges_removed: [],
+      epistemic_changes: [],
+    }),
+    structuredQuery: vi.fn().mockResolvedValue({
+      node_count: 0,
+      edge_count: 0,
+      nodes: [],
+      edges: [],
+      explanation: 'none',
+    }),
+  },
+}))
+
+function makeNode(overrides: Partial<Node> = {}): Node {
+  return {
+    id: 'n1',
+    label: 'YOLO11',
+    kind: 'tool',
+    content: 'YOLO11 is a tool for object detection.',
+    provenance: [
+      { document_id: 'd1', chunk_id: 'c1', char_start: 0, char_end: 6, snippet: 'YOLO11' },
+    ],
+    confidence: 0.85,
+    attributes: {},
+    created_at: '2026-01-01',
+    updated_at: '2026-01-01',
+    ...overrides,
+  }
+}
+
+function makeEdge(overrides: Partial<Edge> = {}): Edge {
+  return {
+    id: 'e1',
+    src: 'n1',
+    dst: 'n2',
+    kind: 'depends_on',
+    provenance: [],
+    confidence: 0.9,
+    attributes: {},
+    created_at: '2026-01-01',
+    updated_at: '2026-01-01',
+    ...overrides,
+  }
+}
+
+function makeGraph(nodes: Node[] = [], edges: Edge[] = []): CogGraph {
+  return {
+    id: 'g1',
+    project_id: 'p1',
+    parent_id: null,
+    document_ids: ['d1'],
+    nodes,
+    edges,
+    meta: {
+      model: 'test',
+      prompt_id: 'p',
+      extracted_at: '2026-01-01',
+      provider: 'test',
+      method: 'regex',
+    },
+    created_at: '2026-01-01',
+    node_count: nodes.length,
+    edge_count: edges.length,
+  }
+}
+
+describe('RightPanel', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    useStore.setState({
+      selectedNode: null,
+      currentGraph: null,
+      currentProject: null,
+      editor: null,
+      view: 'document',
+      documents: [],
+      focusedNodeId: null,
+      userLevel: 'advanced',
+    })
+    vi.restoreAllMocks()
+  })
+
+  it('renders three tabs: Outline, Chat, Details', () => {
+    render(<RightPanel />)
+    expect(screen.getByRole('tab', { name: /outline/i })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /chat/i })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /details/i })).toBeInTheDocument()
+  })
+
+  it('default tab is chat', () => {
+    render(<RightPanel />)
+    const chatTab = screen.getByRole('tab', { name: /chat/i })
+    expect(chatTab).toHaveAttribute('aria-selected', 'true')
+    // CognitivePanel empty state ("Start a conversation") is visible.
+    expect(screen.getByText('Start a conversation')).toBeInTheDocument()
+  })
+
+  it('clicking the outline tab shows DocumentOutline', async () => {
+    const user = userEvent.setup()
+    render(<RightPanel />)
+    await user.click(screen.getByRole('tab', { name: /outline/i }))
+    // DocumentOutline with no editor shows the empty state.
+    expect(screen.getByText('Add headings to see outline')).toBeInTheDocument()
+  })
+
+  it('clicking the chat tab shows CognitivePanel', async () => {
+    const user = userEvent.setup()
+    render(<RightPanel />)
+    // Switch away first.
+    await user.click(screen.getByRole('tab', { name: /outline/i }))
+    expect(screen.queryByText('Start a conversation')).not.toBeInTheDocument()
+    // Switch back to chat.
+    await user.click(screen.getByRole('tab', { name: /chat/i }))
+    expect(screen.getByText('Start a conversation')).toBeInTheDocument()
+  })
+
+  it('clicking the details tab shows the empty state when no node is selected', async () => {
+    const user = userEvent.setup()
+    render(<RightPanel />)
+    await user.click(screen.getByRole('tab', { name: /details/i }))
+    expect(screen.getByText('Click a node to see details')).toBeInTheDocument()
+  })
+
+  it('details tab shows NodeDetailPanel when a node is selected', async () => {
+    const user = userEvent.setup()
+    const node = makeNode()
+    useStore.setState({ currentGraph: makeGraph([node]), selectedNode: node })
+    render(<RightPanel />)
+    // Selecting a node auto-switches to details; click details tab explicitly
+    // to be robust against auto-switch timing.
+    await user.click(screen.getByRole('tab', { name: /details/i }))
+    expect(screen.getByText('YOLO11')).toBeInTheDocument()
+  })
+
+  it('tab state persists to localStorage', async () => {
+    const user = userEvent.setup()
+    render(<RightPanel />)
+    await user.click(screen.getByRole('tab', { name: /outline/i }))
+    await waitFor(() => {
+      expect(localStorage.getItem('wordis-right-tab')).toBe('outline')
+    })
+  })
+
+  it('selecting a node auto-switches to the details tab', async () => {
+    render(<RightPanel />)
+    // Initially on chat.
+    expect(screen.getByRole('tab', { name: /chat/i })).toHaveAttribute('aria-selected', 'true')
+    const node = makeNode()
+    useStore.setState({ currentGraph: makeGraph([node]), selectedNode: node })
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: /details/i })).toHaveAttribute('aria-selected', 'true')
+    })
+    expect(screen.getByText('YOLO11')).toBeInTheDocument()
+  })
+
+  it('deselecting a node returns to the previous tab', async () => {
+    render(<RightPanel />)
+    // Start on chat (the default).
+    expect(screen.getByRole('tab', { name: /chat/i })).toHaveAttribute('aria-selected', 'true')
+    const node = makeNode()
+    useStore.setState({ currentGraph: makeGraph([node]), selectedNode: node })
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: /details/i })).toHaveAttribute('aria-selected', 'true')
+    })
+    // Deselect.
+    useStore.setState({ selectedNode: null })
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: /chat/i })).toHaveAttribute('aria-selected', 'true')
+    })
+  })
+
+  it('Cmd+Shift+O cycles through tabs', () => {
+    render(<RightPanel />)
+    // Start on chat.
+    expect(screen.getByRole('tab', { name: /chat/i })).toHaveAttribute('aria-selected', 'true')
+    // First cycle: chat → details (TAB_ORDER is outline, chat, details).
+    fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
+    expect(screen.getByRole('tab', { name: /details/i })).toHaveAttribute('aria-selected', 'true')
+    // Second cycle: details → outline.
+    fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
+    expect(screen.getByRole('tab', { name: /outline/i })).toHaveAttribute('aria-selected', 'true')
+    // Third cycle: outline → chat (wraps around).
+    fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
+    expect(screen.getByRole('tab', { name: /chat/i })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('details tab badge shows connection count when a node is selected', () => {
+    const n1 = makeNode()
+    const n2 = makeNode({ id: 'n2', label: 'ResNet' })
+    const e1 = makeEdge({ src: 'n1', dst: 'n2' })
+    const e2 = makeEdge({ id: 'e2', src: 'n2', dst: 'n1', kind: 'supports' })
+    useStore.setState({ currentGraph: makeGraph([n1, n2], [e1, e2]), selectedNode: n1 })
+    render(<RightPanel />)
+    // The details tab should show a badge with the total connection count (2).
+    const detailsTab = screen.getByRole('tab', { name: /details/i })
+    const badge = detailsTab.querySelector('.right-panel-tab-badge')
+    expect(badge).toBeTruthy()
+    expect(badge?.textContent).toBe('2')
+  })
+
+  it('chat tab badge shows unread count when provided', () => {
+    render(<RightPanel unreadCount={3} />)
+    const chatTab = screen.getByRole('tab', { name: /chat/i })
+    const badge = chatTab.querySelector('.right-panel-tab-badge')
+    expect(badge).toBeTruthy()
+    expect(badge?.textContent).toBe('3')
+  })
+
+  it('restores the active tab from localStorage on mount', () => {
+    localStorage.setItem('wordis-right-tab', 'outline')
+    render(<RightPanel />)
+    expect(screen.getByRole('tab', { name: /outline/i })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByText('Add headings to see outline')).toBeInTheDocument()
+  })
+
+  it('Ctrl+Shift+O also cycles tabs (non-mac shortcut)', () => {
+    render(<RightPanel />)
+    expect(screen.getByRole('tab', { name: /chat/i })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.keyDown(window, { key: 'o', shiftKey: true, ctrlKey: true })
+    expect(screen.getByRole('tab', { name: /details/i })).toHaveAttribute('aria-selected', 'true')
+  })
+})

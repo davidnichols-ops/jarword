@@ -46,3 +46,17 @@ Starting implementation immediately.
 
 ### Guards
 Will run guards verification before each commit.
+
+## Session 2 — 2026-08-03 (Google Drive + UI Wave 1)
+- Implemented: gdrive-backend, gdrive-endpoints, gdrive-frontend, command-palette, split-pane, empty-states, theme-toggle
+- Tests passing: 1102 Python + 213 frontend = 1315 total
+- Guards: PR_READY (evidence captured)
+- Committed and deployed to wordis.pages.dev
+
+## Session 3 — 2026-08-03 (UI Wave 2 — FINAL)
+- Implemented: keyboard-shortcuts, node-detail-panel, slash-menu, onboarding-wizard, document-outline
+- Tests passing: 1102 Python + 291 frontend = 1393 total
+- Feature list: 12/12 passing (100%)
+- Guards: PR_READY (evidence captured)
+- Committed and deployed to wordis.pages.dev
+- All MAOS tasks #565-576 completed
