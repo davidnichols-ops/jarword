@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useStore } from '../store'
+import { toast } from '../lib/toast'
 import type { EdgeKind } from '../types'
 
 const EDGE_LABELS: Record<string, string> = {
@@ -38,6 +39,7 @@ export function NodeInspector() {
     navigator.clipboard.writeText(text).then(() => {
       setCopied(label)
       setTimeout(() => setCopied(null), 1500)
+      toast.success(`Copied ${label} to clipboard`)
     })
   }, [])
 

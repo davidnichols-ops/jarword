@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import type { Editor } from '@tiptap/react'
 import type { CogGraph, Document, Node, ProjectInfo } from '../types'
 import { api, type IngestionJob, type TimelineVersion } from '../api/client'
+import { toast } from '../lib/toast'
 
 /** View modes for the main content area. */
 export type ViewMode = 'document' | 'graph' | 'grid' | 'canvas'
@@ -113,7 +114,9 @@ export const useStore = create<WordisState>((set, get) => ({
       const projects = await api.listProjects()
       set({ projects, loading: false })
     } catch (e) {
-      set({ error: (e as Error).message, loading: false })
+      const msg = (e as Error).message
+      set({ error: msg, loading: false })
+      toast.error(`Failed to load projects: ${msg}`)
     }
   },
 
@@ -124,7 +127,9 @@ export const useStore = create<WordisState>((set, get) => ({
       set({ currentProject: project, loading: false })
       await get().loadProjects()
     } catch (e) {
-      set({ error: (e as Error).message, loading: false })
+      const msg = (e as Error).message
+      set({ error: msg, loading: false })
+      toast.error(`Failed to create project: ${msg}`)
     }
   },
 
@@ -149,6 +154,7 @@ export const useStore = create<WordisState>((set, get) => ({
     const project = get().currentProject
     if (!project) {
       set({ error: 'No project selected' })
+      toast.error('No project selected')
       return
     }
     set({ loading: true, error: null })
@@ -156,7 +162,9 @@ export const useStore = create<WordisState>((set, get) => ({
       const doc = await api.getDocument(project.id, docId)
       set({ currentDocument: doc, view: 'document', loading: false })
     } catch (e) {
-      set({ error: (e as Error).message, loading: false })
+      const msg = (e as Error).message
+      set({ error: msg, loading: false })
+      toast.error(`Failed to load document: ${msg}`)
     }
   },
 
@@ -182,6 +190,7 @@ export const useStore = create<WordisState>((set, get) => ({
     const project = get().currentProject
     if (!project) {
       set({ error: 'No project selected' })
+      toast.error('No project selected')
       return
     }
     set({ loading: true, error: null })
@@ -195,8 +204,11 @@ export const useStore = create<WordisState>((set, get) => ({
         highlightedSpans: [],
         ...computeUndoRedo(result.graph, get().graphVersions),
       })
+      toast.success(`Imported "${filename}"`)
     } catch (e) {
-      set({ error: (e as Error).message, loading: false })
+      const msg = (e as Error).message
+      set({ error: msg, loading: false })
+      toast.error(`Import failed: ${msg}`)
     }
   },
 
@@ -222,11 +234,14 @@ export const useStore = create<WordisState>((set, get) => ({
           if (job.status === 'completed') {
             eventSource.close()
             set({ loading: false })
+            toast.success(`Imported "${file.name}"`)
             // Load the new graph
             get().loadHeadGraph()
           } else if (job.status === 'failed' || job.status === 'cancelled') {
             eventSource.close()
-            set({ loading: false, error: job.error || 'Ingestion cancelled' })
+            const errMsg = job.error || 'Ingestion cancelled'
+            set({ loading: false, error: errMsg })
+            toast.error(`Import failed: ${errMsg}`)
           }
         } catch {
           // Ignore parse errors
@@ -243,10 +258,13 @@ export const useStore = create<WordisState>((set, get) => ({
             if (job.status === 'completed') {
               clearInterval(pollInterval)
               set({ loading: false })
+              toast.success(`Imported "${file.name}"`)
               get().loadHeadGraph()
             } else if (job.status === 'failed' || job.status === 'cancelled') {
               clearInterval(pollInterval)
-              set({ loading: false, error: job.error || 'Ingestion cancelled' })
+              const errMsg = job.error || 'Ingestion cancelled'
+              set({ loading: false, error: errMsg })
+              toast.error(`Import failed: ${errMsg}`)
             }
           } catch {
             clearInterval(pollInterval)
@@ -255,7 +273,9 @@ export const useStore = create<WordisState>((set, get) => ({
         }, 1000)
       }
     } catch (e) {
-      set({ error: (e as Error).message, loading: false })
+      const msg = (e as Error).message
+      set({ error: msg, loading: false })
+      toast.error(`Upload failed: ${msg}`)
     }
   },
 
@@ -267,7 +287,9 @@ export const useStore = create<WordisState>((set, get) => ({
       await api.cancelJob(project.id, job.job_id)
       set({ loading: false })
     } catch (e) {
-      set({ error: (e as Error).message })
+      const msg = (e as Error).message
+      set({ error: msg })
+      toast.error(`Failed to cancel: ${msg}`)
     }
   },
 
@@ -285,7 +307,9 @@ export const useStore = create<WordisState>((set, get) => ({
       // Also load versions in the background
       get().loadGraphVersions()
     } catch (e) {
-      set({ error: (e as Error).message, loading: false })
+      const msg = (e as Error).message
+      set({ error: msg, loading: false })
+      toast.error(`Failed to load graph: ${msg}`)
     }
   },
 
@@ -314,7 +338,9 @@ export const useStore = create<WordisState>((set, get) => ({
         ...computeUndoRedo(graph, get().graphVersions),
       })
     } catch (e) {
-      set({ error: (e as Error).message, loading: false })
+      const msg = (e as Error).message
+      set({ error: msg, loading: false })
+      toast.error(`Failed to load graph version: ${msg}`)
     }
   },
 
@@ -356,7 +382,9 @@ export const useStore = create<WordisState>((set, get) => ({
       const graph = await api.getHeadGraph(project.id)
       set({ currentGraph: graph, ...computeUndoRedo(graph, get().graphVersions) })
     } catch (e) {
-      set({ error: (e as Error).message })
+      const msg = (e as Error).message
+      set({ error: msg })
+      toast.error(`Failed to refresh graph: ${msg}`)
     }
   },
 

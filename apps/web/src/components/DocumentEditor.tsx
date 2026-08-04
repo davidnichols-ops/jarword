@@ -24,7 +24,7 @@ import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight'
 import TaskList from '@tiptap/extension-task-list'
 import TaskItem from '@tiptap/extension-task-item'
 import { createLowlight, common } from 'lowlight'
-import { Download, Eye, Pencil, Check, Loader2 } from 'lucide-react'
+import { Download, Eye, Pencil, Check, Loader2, FileText } from 'lucide-react'
 import { useStore } from '../store'
 import type { Document } from '../types'
 import { EditorToolbar } from './EditorToolbar'
@@ -32,6 +32,7 @@ import { Math as MathInline, MathBlock } from '../extensions/math'
 import { contentToMarkdown, contentToText, countWords } from '../utils/markdown'
 import { SlashMenuExtension } from './document/SlashMenuExtension'
 import { SlashMenu } from './document/SlashMenu'
+import { exportDocumentToPdf } from '../lib/exportPdf'
 
 const lowlight = createLowlight(common)
 
@@ -57,6 +58,7 @@ export function DocumentEditor({ readOnly = false }: DocumentEditorProps) {
   const [wordCount, setWordCount] = useState(0)
   const [searchText, setSearchText] = useState('')
   const [searchMatches, setSearchMatches] = useState<number[]>([])
+  const [pdfStatus, setPdfStatus] = useState<'idle' | 'preparing'>('idle')
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -233,6 +235,20 @@ export function DocumentEditor({ readOnly = false }: DocumentEditorProps) {
     URL.revokeObjectURL(url)
   }, [editor, currentDocument])
 
+  const handleExportPdf = useCallback(() => {
+    if (!editor) return
+    const editorEl = editor.view.dom as HTMLElement
+    setPdfStatus('preparing')
+    exportDocumentToPdf(currentDocument?.filename ?? 'document', editorEl)
+      .catch(() => {
+        // Ignore errors — the print dialog may be blocked in some environments
+      })
+      .finally(() => {
+        // Reset status after a short delay so the user sees the feedback
+        setTimeout(() => setPdfStatus('idle'), 800)
+      })
+  }, [editor, currentDocument])
+
   // Build provenance overlay segments from the raw document content
   const provenanceSegments = useMemo(() => {
     if (!currentDocument) return []
@@ -285,6 +301,20 @@ export function DocumentEditor({ readOnly = false }: DocumentEditorProps) {
             title="Export to markdown"
           >
             <Download size={14} />
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={handleExportPdf}
+            disabled={pdfStatus === 'preparing'}
+            aria-label="Export to PDF"
+            title="Export to PDF"
+          >
+            {pdfStatus === 'preparing' ? (
+              <Loader2 size={14} className="spin" />
+            ) : (
+              <FileText size={14} />
+            )}
           </button>
         </div>
       </div>
@@ -366,6 +396,11 @@ export function DocumentEditor({ readOnly = false }: DocumentEditorProps) {
 
       <div className="editor-status-bar">
         <span className="word-count">{wordCount} words</span>
+        {pdfStatus === 'preparing' && (
+          <span className="save-status save-saving">
+            <Loader2 size={12} className="spin" /> Preparing PDF…
+          </span>
+        )}
         {isEditing && (
           <span className={`save-status save-${saveStatus}`}>
             {saveStatus === 'saving' && (

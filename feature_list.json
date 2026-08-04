@@ -278,7 +278,7 @@
     "id": "settings-page",
     "name": "Settings page/modal",
     "priority": 17,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create SettingsModal component with sections: Appearance, Editor, Google Drive, About",
       "Appearance: theme toggle, user level selector, accent color (future)",
@@ -294,7 +294,7 @@
     "id": "search-global",
     "name": "Global search across documents and graph",
     "priority": 18,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create GlobalSearch component (accessible from sidebar or command palette)",
       "Search across: document titles, document content, graph node labels, graph node content",
@@ -311,7 +311,7 @@
     "id": "export-pdf",
     "name": "Export document to PDF",
     "priority": 19,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create exportPdf function that renders document to PDF",
       "Use browser print API (window.print with print-specific CSS) or html2pdf.js",
@@ -327,7 +327,7 @@
     "id": "graph-filters",
     "name": "Graph view filters and search",
     "priority": 20,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Add filter bar to GraphPane: search input, kind filter dropdown, confidence slider",
       "Search: filter nodes by label (fuzzy match)",
@@ -360,7 +360,7 @@
     "id": "error-boundaries",
     "name": "Error boundaries and error toast system",
     "priority": 22,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create ErrorBoundary component (React error boundary)",
       "Wrap each surface (Document, Graph, Grid, Canvas) in ErrorBoundary",

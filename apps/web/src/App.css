@@ -5086,3 +5086,293 @@ body {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
+
+/* ─── Print styles (PDF export) ───────────────────────────────────
+ * When the user prints (Ctrl/Cmd+P or "Export PDF"), hide all app
+ * chrome and show only the document content. MAOS task #601.
+ */
+
+@media print {
+  /* Hide app chrome */
+  .split-pane-sidebar,
+  .split-pane-right,
+  .split-handle,
+  .app-toolbar,
+  .pane-header,
+  .pane-header-actions,
+  .document-toolbar,
+  .editor-status-bar,
+  .editor-toolbar,
+  .command-palette-overlay,
+  .skip-link,
+  .error-bar,
+  .lazy-fallback {
+    display: none !important;
+  }
+
+  /* Reset layout for print — only the main content area shows */
+  html,
+  body,
+  .app,
+  .split-layout,
+  .split-layout-group,
+  .split-pane-main,
+  .split-pane-content,
+  .main-content,
+  .zone,
+  .zone-primary,
+  .pane,
+  .document-pane,
+  .pane-body,
+  .document-editor-body {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: none !important;
+    background: #ffffff !important;
+  }
+
+  /* Print-friendly colors: black text on white */
+  body {
+    color: #000000 !important;
+    background: #ffffff !important;
+    font-size: 12pt;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+
+  /* Document content typography */
+  .ProseMirror {
+    outline: none !important;
+    min-height: auto !important;
+    color: #000000 !important;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 12pt;
+    line-height: 1.5;
+  }
+
+  .ProseMirror h1 {
+    font-size: 24pt;
+    page-break-before: always;
+  }
+  .ProseMirror h1:first-of-type {
+    page-break-before: avoid;
+  }
+  .ProseMirror h2 {
+    font-size: 20pt;
+    page-break-after: avoid;
+  }
+  .ProseMirror h3 {
+    font-size: 16pt;
+    page-break-after: avoid;
+  }
+
+  /* Code blocks */
+  .ProseMirror pre {
+    background: #f4f4f4 !important;
+    border: 1px solid #d0d0d0 !important;
+    color: #000000 !important;
+    page-break-inside: avoid;
+  }
+
+  /* Blockquotes */
+  .ProseMirror blockquote {
+    border-left: 3px solid #999 !important;
+    color: #333 !important;
+    font-style: italic;
+    page-break-inside: avoid;
+  }
+
+  /* Links show URL in print */
+  .ProseMirror a[href]::after {
+    content: " (" attr(href) ")";
+    font-size: 9pt;
+    color: #555;
+  }
+  .ProseMirror a[href^="#"]::after,
+  .ProseMirror a[href^="javascript:"]::after {
+    content: "";
+  }
+
+  /* Images */
+  .ProseMirror img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0.8em auto;
+    page-break-inside: avoid;
+  }
+
+  /* Hide provenance overlay and selection info in print */
+  .provenance-overlay,
+  .selection-info {
+    display: none !important;
+  }
+
+  /* Hide editor placeholder */
+  .ProseMirror p.is-editor-empty:first-child::before {
+    content: "" !important;
+  }
+
+  /* KaTeX math renders at readable size */
+  .katex {
+    font-size: 1.1em;
+  }
+  .katex-display {
+    margin: 0.8em 0;
+    page-break-inside: avoid;
+  }
+
+  @page {
+    margin: 2cm;
+  }
+}
+
+
+
+/* ─── Global Search (Cmd+Shift+F) ──────────────────────────────────── */
+
+.global-search-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+  z-index: 1100;
+  animation: fade-in 0.15s ease-out;
+}
+
+.global-search-modal {
+  width: 90%;
+  max-width: 640px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  animation: fade-in 0.15s ease-out;
+  display: flex;
+  flex-direction: column;
+}
+
+.global-search-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 16px 20px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-size: var(--fs-lg);
+  font-family: inherit;
+  outline: none;
+}
+
+.global-search-input::placeholder {
+  color: var(--text-faint);
+}
+
+.global-search-results {
+  max-height: 440px;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+
+.global-search-results::-webkit-scrollbar {
+  width: 8px;
+}
+.global-search-results::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 4px;
+}
+
+.global-search-group {
+  padding: 4px 0;
+}
+
+.global-search-group-title {
+  padding: 8px 20px 4px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+}
+
+.global-search-recent {
+  display: flex;
+  flex-direction: column;
+}
+
+.global-search-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  color: var(--text-dim);
+  font-size: var(--fs-base);
+  font-family: inherit;
+}
+
+.global-search-item:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.global-search-item-icon {
+  flex-shrink: 0;
+  width: 20px;
+  text-align: center;
+  font-size: var(--fs-base);
+}
+
+.global-search-item-title {
+  flex-shrink: 0;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.global-search-item-snippet {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+  color: var(--text-faint);
+}
+
+.global-search-highlight {
+  background: rgba(255, 213, 79, 0.35);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+.global-search-empty {
+  padding: 24px 20px;
+  text-align: center;
+  color: var(--text-faint);
+  font-size: var(--fs-sm);
+}
+
+.global-search-loading {
+  padding: 24px 20px;
+  text-align: center;
+  color: var(--text-faint);
+  font-size: var(--fs-sm);
+}

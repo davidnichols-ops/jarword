@@ -7,6 +7,7 @@
  */
 
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { Settings as SettingsIcon } from 'lucide-react'
 import { useStore } from './store'
 import { ThemeProvider } from './hooks/useTheme'
 import { Sidebar } from './components/Sidebar'
@@ -15,11 +16,15 @@ import { DocumentEditor } from './components/DocumentEditor'
 import { GraphPane } from './components/GraphPane'
 import { RightPanel } from './components/RightPanel'
 import { CommandPalette } from './components/CommandPalette'
+import { GlobalSearch } from './components/GlobalSearch'
 import { ViewSwitcher } from './components/ViewSwitcher'
 import { UndoRedoBar } from './components/UndoRedoBar'
 import { UserLevel } from './components/UserLevel'
 import { ThemeToggle } from './components/ThemeToggle'
 import { SplitLayout } from './components/SplitLayout'
+import { SettingsModal } from './components/SettingsModal'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { ToastContainer } from './components/Toast'
 import { isOnboarded, resetOnboarding } from './lib/onboarding'
 import './App.css'
 
@@ -57,6 +62,7 @@ export default function App() {
 
   const [showGdriveImport, setShowGdriveImport] = useState(false)
   const [showOnboarding, setShowOnboarding] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
 
   useEffect(() => {
     loadProjects()
@@ -65,6 +71,13 @@ export default function App() {
       setShowOnboarding(true)
     }
   }, [loadProjects])
+
+  // Listen for the command palette's "Open Settings" event.
+  useEffect(() => {
+    const handler = () => setShowSettings(true)
+    window.addEventListener('wordis:open-settings', handler)
+    return () => window.removeEventListener('wordis:open-settings', handler)
+  }, [])
 
   /** Re-trigger the onboarding wizard (used by the settings/UserLevel menu). */
   const showOnboardingAgain = () => {
@@ -89,6 +102,15 @@ export default function App() {
           <UndoRedoBar />
           <ThemeToggle />
           <UserLevel onShowOnboarding={showOnboardingAgain} />
+          <button
+            type="button"
+            className="btn btn-sm settings-toolbar-btn"
+            onClick={() => setShowSettings(true)}
+            aria-label="Open settings"
+            title="Settings"
+          >
+            <SettingsIcon size={14} aria-hidden="true" />
+          </button>
         </div>
       </div>
       {error && (
@@ -105,16 +127,28 @@ export default function App() {
       )}
       <div className="main-content" id="main-content">
         <div className="zone zone-primary" role="region" aria-label="Primary view">
-          {view === 'document' && <DocumentEditor />}
-          {view === 'graph' && <GraphPane loading={loading} />}
+          {view === 'document' && (
+            <ErrorBoundary name="document">
+              <DocumentEditor />
+            </ErrorBoundary>
+          )}
+          {view === 'graph' && (
+            <ErrorBoundary name="graph">
+              <GraphPane loading={loading} />
+            </ErrorBoundary>
+          )}
           {view === 'grid' && (
             <Suspense fallback={<LazyFallback />}>
-              <GridSurface />
+              <ErrorBoundary name="grid">
+                <GridSurface />
+              </ErrorBoundary>
             </Suspense>
           )}
           {view === 'canvas' && (
             <Suspense fallback={<LazyFallback />}>
-              <CanvasSurface />
+              <ErrorBoundary name="canvas">
+                <CanvasSurface />
+              </ErrorBoundary>
             </Suspense>
           )}
         </div>
@@ -134,6 +168,12 @@ export default function App() {
         <KeyboardShortcuts />
       </Suspense>
       <CommandPalette />
+      <GlobalSearch />
+      <SettingsModal
+        open={showSettings}
+        onClose={() => setShowSettings(false)}
+        onShowOnboarding={showOnboardingAgain}
+      />
       {showGdriveImport && currentProject && (
         <Suspense fallback={<LazyFallback />}>
           <GoogleDriveImport
@@ -151,6 +191,7 @@ export default function App() {
           />
         </Suspense>
       )}
+      <ToastContainer />
     </div>
     </ThemeProvider>
   )

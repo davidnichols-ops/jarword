@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Command } from 'cmdk'
 import { useStore, type ViewMode } from '../store'
 import type { Document } from '../types'
+import { exportDocumentToPdf } from '../lib/exportPdf'
 
 /** localStorage key for recent command palette items. */
 const RECENT_KEY = 'wordis-command-recent'
@@ -41,6 +42,7 @@ interface CommandContext {
   undo: () => Promise<void>
   redo: () => Promise<void>
   setUserLevel: (level: 'beginner' | 'intermediate' | 'advanced') => void
+  exportPdf: () => void
   close: () => void
   recordRecent: (item: RecentItem) => void
 }
@@ -73,6 +75,7 @@ const COMMANDS: CommandDef[] = [
   { id: 'nav-graph', label: 'Go to Graph', group: 'Navigation', shortcut: 'G G', keywords: ['view', 'coggraph'], run: (c) => { c.setView('graph'); c.recordRecent({ id: 'nav-graph', label: 'Go to Graph', commandId: 'nav-graph' }) } },
   { id: 'nav-grid', label: 'Go to Grid', group: 'Navigation', shortcut: 'G R', keywords: ['view', 'table', 'spreadsheet'], run: (c) => { c.setView('grid'); c.recordRecent({ id: 'nav-grid', label: 'Go to Grid', commandId: 'nav-grid' }) } },
   { id: 'nav-canvas', label: 'Go to Canvas', group: 'Navigation', shortcut: 'G C', keywords: ['view', 'infinite'], run: (c) => { c.setView('canvas'); c.recordRecent({ id: 'nav-canvas', label: 'Go to Canvas', commandId: 'nav-canvas' }) } },
+  { id: 'nav-search', label: 'Search', group: 'Navigation', shortcut: '⌘⇧F', keywords: ['find', 'global', 'documents', 'graph', 'nodes'], run: (c) => { window.dispatchEvent(new CustomEvent('wordis:open-global-search')); c.recordRecent({ id: 'nav-search', label: 'Search', commandId: 'nav-search' }) } },
 
   // Creation
   { id: 'create-document', label: 'New Document', group: 'Creation', shortcut: 'N D', keywords: ['add', 'create', 'ingest'], run: (c) => { c.setView('document'); c.recordRecent({ id: 'create-document', label: 'New Document', commandId: 'create-document' }) } },
@@ -83,9 +86,10 @@ const COMMANDS: CommandDef[] = [
   { id: 'action-import', label: 'Import from Google Drive', group: 'Actions', keywords: ['upload', 'file', 'docs'], run: (c) => { c.recordRecent({ id: 'action-import', label: 'Import from Google Drive', commandId: 'action-import' }) } },
   { id: 'action-undo', label: 'Undo', group: 'Actions', shortcut: '⌘Z', keywords: ['revert', 'back'], run: (c) => { c.undo(); c.recordRecent({ id: 'action-undo', label: 'Undo', commandId: 'action-undo' }) } },
   { id: 'action-redo', label: 'Redo', group: 'Actions', shortcut: '⌘⇧Z', keywords: ['forward', 'repeat'], run: (c) => { c.redo(); c.recordRecent({ id: 'action-redo', label: 'Redo', commandId: 'action-redo' }) } },
+  { id: 'action-export-pdf', label: 'Export PDF', group: 'Actions', keywords: ['pdf', 'print', 'save', 'download', 'document'], run: (c) => { c.exportPdf(); c.recordRecent({ id: 'action-export-pdf', label: 'Export PDF', commandId: 'action-export-pdf' }) } },
 
   // Settings
-  { id: 'settings-open', label: 'Open Settings', group: 'Settings', keywords: ['preferences', 'config'], run: (c) => { c.recordRecent({ id: 'settings-open', label: 'Open Settings', commandId: 'settings-open' }) } },
+  { id: 'settings-open', label: 'Open Settings', group: 'Settings', keywords: ['preferences', 'config'], run: (c) => { window.dispatchEvent(new CustomEvent('wordis:open-settings')); c.recordRecent({ id: 'settings-open', label: 'Open Settings', commandId: 'settings-open' }) } },
   { id: 'settings-shortcuts', label: 'Keyboard Shortcuts', group: 'Settings', shortcut: '?', keywords: ['help', 'hotkeys'], run: (c) => { window.dispatchEvent(new CustomEvent('wordis:open-keyboard-help')); c.recordRecent({ id: 'settings-shortcuts', label: 'Keyboard Shortcuts', commandId: 'settings-shortcuts' }) } },
 ]
 
@@ -105,6 +109,8 @@ export function CommandPalette() {
   const documents = useStore((s) => s.documents)
   const loadDocuments = useStore((s) => s.loadDocuments)
   const currentProject = useStore((s) => s.currentProject)
+  const editor = useStore((s) => s.editor)
+  const currentDocument = useStore((s) => s.currentDocument)
 
   // Global Cmd+K / Ctrl+K listener
   useEffect(() => {
@@ -153,13 +159,24 @@ export function CommandPalette() {
 
   const close = useCallback(() => setOpen(false), [])
 
+  const exportPdf = useCallback(() => {
+    if (!editor) return
+    const editorEl = editor.view.dom as HTMLElement
+    void exportDocumentToPdf(
+      currentDocument?.filename ?? 'document',
+      editorEl,
+    ).catch(() => {
+      // Ignore errors — the print dialog may be blocked in some environments
+    })
+  }, [editor, currentDocument])
+
   const runCommand = useCallback(
     (def: CommandDef) => {
-      const ctx: CommandContext = { setView, toggleTheme, undo, redo, setUserLevel, close, recordRecent }
+      const ctx: CommandContext = { setView, toggleTheme, undo, redo, setUserLevel, exportPdf, close, recordRecent }
       def.run(ctx)
       close()
     },
-    [setView, toggleTheme, undo, redo, setUserLevel, close, recordRecent],
+    [setView, toggleTheme, undo, redo, setUserLevel, exportPdf, close, recordRecent],
   )
 
   const runDocument = useCallback(

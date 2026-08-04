@@ -381,6 +381,26 @@ async def query_endpoint(project_id: str, req: QueryRequest):
             return {"results": results, "query": q}
 
 
+# ─── Unified search ──────────────────────────────────────────────────────
+
+
+@app.get("/search/{project_id}")
+async def global_search_endpoint(project_id: str, q: str):
+    """Unified full-text search across documents and graph nodes.
+
+    Returns matching documents (by filename/content) and matching graph
+    nodes (by label/content/provenance snippets). Used by the web app's
+    global search overlay (Cmd+Shift+F).
+    """
+    if not q.strip():
+        return {"documents": [], "nodes": [], "query": q}
+    project = _get_project(project_id)
+    with project.store() as store:
+        documents = store.search_documents(q)
+        nodes = store.search_nodes(q)
+        return {"documents": documents, "nodes": nodes, "query": q}
+
+
 # ─── Patch endpoints ────────────────────────────────────────────────────
 
 @app.post("/projects/{project_id}/patches")

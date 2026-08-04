@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useStore } from '../store'
 import { api } from '../api/client'
+import { toast } from '../lib/toast'
 import { NODE_COLORS } from './GraphPane'
 import type { Node, Edge, NodeKind } from '../types'
 
@@ -146,8 +147,9 @@ export function NodeDetailPanel({ nodeId, onClose }: NodeDetailPanelProps) {
       await navigator.clipboard.writeText(node.id)
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
+      toast.success('Copied node link to clipboard')
     } catch {
-      // Clipboard may be unavailable (e.g. non-secure context) — ignore.
+      toast.error('Could not copy to clipboard')
     }
   }, [node])
 

@@ -89,6 +89,11 @@ export const api = {
     return fetchJSON(`/events${kind ? `?kind=${kind}` : ''}`)
   },
 
+  /** Unified full-text search across documents and graph nodes. */
+  async globalSearch(projectId: string, q: string): Promise<GlobalSearchResult> {
+    return fetchJSON(`/search/${projectId}?q=${encodeURIComponent(q)}`)
+  },
+
   // ─── Cognitive endpoints (iteration 19) ────────────────────────────
 
   async runCognitiveCycle(projectId: string): Promise<CognitiveCycleResult> {
@@ -318,4 +323,26 @@ export interface IngestionJob {
   error: string | null
   created_at: string
   updated_at: string
+}
+
+// ─── Global search types ──────────────────────────────────────────────
+
+/** A single document search hit returned by the unified search endpoint. */
+export interface GlobalSearchDocument {
+  document_id: string
+  filename: string
+}
+
+/** A single graph-node search hit returned by the unified search endpoint. */
+export interface GlobalSearchNode {
+  node_id: string
+  label: string
+  content: string
+}
+
+/** Result of the unified /search/{project_id} endpoint. */
+export interface GlobalSearchResult {
+  documents: GlobalSearchDocument[]
+  nodes: GlobalSearchNode[]
+  query: string
 }
