@@ -1,5 +1,5 @@
 // Cloudflare Pages Function — proxies /api/* to the Fly.io backend.
-const BACKEND = 'https://wordis.fly.dev'
+const BACKEND = 'https://jarword.fly.dev'
 
 export async function onRequest(context) {
   const { request, params } = context

@@ -1,4 +1,4 @@
-# Wordis — Roadmap v2
+# Jarword — Roadmap v2
 
 > 28 tasks in MAOS. 6 phases. Each phase independently useful.
 
@@ -46,7 +46,7 @@
 
 **Deliverable:** User can write a document backed by the graph, switch between academic/technical/learning/blog templates, render math, and export to LaTeX.
 
-**Why this phase second:** The round-trip (graph↔document) is the core differentiator. Without it, Wordis is just a graph viewer. With it, the inversion becomes real.
+**Why this phase second:** The round-trip (graph↔document) is the core differentiator. Without it, Jarword is just a graph viewer. With it, the inversion becomes real.
 
 ## Phase 4: Grid Surface + Living Cells
 
@@ -126,7 +126,7 @@ Each phase takes 2-4 weeks. The product is useful after Phase 2, valuable after 
 
 **Phase 2, Task #533: LLM-based graph extractor.**
 
-This is the single highest-priority task. The deterministic extractor is the baseline. The LLM extractor is the upgrade that makes Wordis genuinely intelligent. Without it, the product is a regex pattern matcher with a graph UI. With it, the product understands documents.
+This is the single highest-priority task. The deterministic extractor is the baseline. The LLM extractor is the upgrade that makes Jarword genuinely intelligent. Without it, the product is a regex pattern matcher with a graph UI. With it, the product understands documents.
 
 The extractor will:
 1. Implement the same ExtractorProtocol as the deterministic extractor

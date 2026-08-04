@@ -26,12 +26,12 @@ describe('SplitLayout', () => {
   it('sidebar has content (ProjectBar)', () => {
     render(
       <SplitLayout
-        sidebar={<div data-testid="project-bar">Wordis ProjectBar</div>}
+        sidebar={<div data-testid="project-bar">Jarword ProjectBar</div>}
         main={<div>Main</div>}
         right={<div>Right</div>}
       />,
     )
-    const sidebarPane = document.querySelector('#wordis-sidebar')
+    const sidebarPane = document.querySelector('#jarword-sidebar')
     expect(sidebarPane).not.toBeNull()
     expect(within(sidebarPane as HTMLElement).getByTestId('project-bar')).toBeInTheDocument()
   })
@@ -44,7 +44,7 @@ describe('SplitLayout', () => {
         right={<div>Right</div>}
       />,
     )
-    const mainPane = document.querySelector('#wordis-main')
+    const mainPane = document.querySelector('#jarword-main')
     expect(mainPane).not.toBeNull()
     expect(within(mainPane as HTMLElement).getByTestId('active-view')).toBeInTheDocument()
   })
@@ -57,7 +57,7 @@ describe('SplitLayout', () => {
         right={<div data-testid="cognitive-panel">CognitivePanel</div>}
       />,
     )
-    const rightPane = document.querySelector('#wordis-right')
+    const rightPane = document.querySelector('#jarword-right')
     expect(rightPane).not.toBeNull()
     expect(within(rightPane as HTMLElement).getByTestId('cognitive-panel')).toBeInTheDocument()
   })
@@ -96,12 +96,12 @@ describe('SplitLayout', () => {
     )
     // The library fires onLayoutChanged (including on mount); our handler
     // writes the layout map to localStorage.
-    const raw = localStorage.getItem('wordis-split-layout')
+    const raw = localStorage.getItem('jarword-split-layout')
     expect(raw).not.toBeNull()
     const parsed = JSON.parse(raw as string)
-    expect(parsed).toHaveProperty('wordis-sidebar')
-    expect(parsed).toHaveProperty('wordis-main')
-    expect(parsed).toHaveProperty('wordis-right')
+    expect(parsed).toHaveProperty('jarword-sidebar')
+    expect(parsed).toHaveProperty('jarword-main')
+    expect(parsed).toHaveProperty('jarword-right')
   })
 
   it('collapsed state persists to localStorage', async () => {
@@ -110,7 +110,7 @@ describe('SplitLayout', () => {
       <SplitLayout sidebar={<div>Sidebar</div>} main={<div>Main</div>} right={<div>Right</div>} />,
     )
     await user.click(screen.getByLabelText('Collapse sidebar'))
-    const raw = localStorage.getItem('wordis-split-collapsed')
+    const raw = localStorage.getItem('jarword-split-collapsed')
     expect(raw).not.toBeNull()
     const parsed = JSON.parse(raw as string)
     expect(parsed.sidebar).toBe(true)
@@ -118,7 +118,7 @@ describe('SplitLayout', () => {
 
   it('restores collapsed state from localStorage on mount', () => {
     localStorage.setItem(
-      'wordis-split-collapsed',
+      'jarword-split-collapsed',
       JSON.stringify({ sidebar: true, right: false }),
     )
     render(

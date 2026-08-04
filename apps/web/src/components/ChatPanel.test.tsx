@@ -123,7 +123,7 @@ describe('ChatPanel', () => {
     render(<ChatPanel projectId={null} />)
     expect(screen.getByText('Chat with your graph')).toBeInTheDocument()
     expect(
-      screen.getByText('Open a project to start a conversation with the Wordis assistant.'),
+      screen.getByText('Open a project to start a conversation with the Jarword assistant.'),
     ).toBeInTheDocument()
   })
 

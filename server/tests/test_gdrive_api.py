@@ -20,7 +20,7 @@ def client(monkeypatch):
     monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "test-client-secret")
 
     # Reset the module-level token store so each test gets a fresh mock store.
-    import wordis_server.gdrive_api as gdrive_api
+    import jarword_server.gdrive_api as gdrive_api
 
     mock_store = MagicMock(spec=gdrive_api.TokenStore)
     monkeypatch.setattr(gdrive_api, "_token_store", mock_store)
@@ -34,7 +34,7 @@ def client(monkeypatch):
 @pytest.fixture
 def mock_store(client):
     """The mocked TokenStore instance."""
-    import wordis_server.gdrive_api as gdrive_api
+    import jarword_server.gdrive_api as gdrive_api
 
     return gdrive_api._token_store
 
@@ -44,7 +44,7 @@ def mock_auth(monkeypatch):
     """Patch GoogleDriveAuth so no real HTTP calls happen."""
     auth = MagicMock()
     monkeypatch.setattr(
-        "wordis_server.gdrive_api.GoogleDriveAuth",
+        "jarword_server.gdrive_api.GoogleDriveAuth",
         lambda *a, **k: auth,
     )
     return auth
@@ -55,7 +55,7 @@ def mock_client(monkeypatch):
     """Patch GoogleDriveClient."""
     client = MagicMock()
     monkeypatch.setattr(
-        "wordis_server.gdrive_api.GoogleDriveClient",
+        "jarword_server.gdrive_api.GoogleDriveClient",
         lambda *a, **k: client,
     )
     return client
@@ -347,7 +347,7 @@ class TestImportFile:
         # Mock the project lookup and ingest pipeline.
         fake_project = MagicMock()
         monkeypatch.setattr(
-            "wordis_server.gdrive_api._project_resolver",
+            "jarword_server.gdrive_api._project_resolver",
             lambda pid: fake_project,
         )
         fake_doc = MagicMock()
@@ -355,7 +355,7 @@ class TestImportFile:
         fake_graph = MagicMock()
         fake_graph.id = "graph_456"
         monkeypatch.setattr(
-            "wordis_server.gdrive_api.ingest_file",
+            "jarword_server.gdrive_api.ingest_file",
             lambda path, project: (fake_doc, fake_graph),
         )
 
@@ -377,7 +377,7 @@ class TestImportFile:
 
         fake_project = MagicMock()
         monkeypatch.setattr(
-            "wordis_server.gdrive_api._project_resolver",
+            "jarword_server.gdrive_api._project_resolver",
             lambda pid: fake_project,
         )
         fake_doc = MagicMock()
@@ -385,7 +385,7 @@ class TestImportFile:
         fake_graph = MagicMock()
         fake_graph.id = "graph_g"
         monkeypatch.setattr(
-            "wordis_server.gdrive_api.ingest_file",
+            "jarword_server.gdrive_api.ingest_file",
             lambda path, project: (fake_doc, fake_graph),
         )
 
@@ -407,7 +407,7 @@ class TestImportFile:
             from fastapi import HTTPException
             raise HTTPException(status_code=404, detail="Project not found")
 
-        monkeypatch.setattr("wordis_server.gdrive_api._project_resolver", _raise)
+        monkeypatch.setattr("jarword_server.gdrive_api._project_resolver", _raise)
 
         resp = client.post("/drive/import/u1/f1", params={"project_id": "missing"})
 
@@ -416,7 +416,7 @@ class TestImportFile:
     def test_import_file_not_found_on_drive(self, client, mock_client, monkeypatch):
         fake_project = MagicMock()
         monkeypatch.setattr(
-            "wordis_server.gdrive_api._project_resolver",
+            "jarword_server.gdrive_api._project_resolver",
             lambda pid: fake_project,
         )
         mock_client.get_file_metadata.side_effect = Exception("File not found on Drive")
@@ -435,11 +435,11 @@ class TestImportFile:
 
         fake_project = MagicMock()
         monkeypatch.setattr(
-            "wordis_server.gdrive_api._project_resolver",
+            "jarword_server.gdrive_api._project_resolver",
             lambda pid: fake_project,
         )
         monkeypatch.setattr(
-            "wordis_server.gdrive_api.ingest_file",
+            "jarword_server.gdrive_api.ingest_file",
             lambda path, project: (_ for _ in ()).throw(RuntimeError("parse error")),
         )
 
@@ -565,7 +565,7 @@ class TestEnvExample:
     def test_env_example_has_server_port(self):
         """.env.example documents the server port variable."""
         text = (PROJECT_ROOT / ".env.example").read_text()
-        assert "WORDIS_SERVER_PORT" in text
+        assert "JARWORD_SERVER_PORT" in text
 
     def test_env_example_is_not_a_real_secret(self):
         """The .env.example must not contain an actual-looking secret."""
@@ -591,7 +591,7 @@ class TestSetupGuide:
             "Authorized redirect URIs",
             "GOOGLE_CLIENT_ID",
             "GOOGLE_CLIENT_SECRET",
-            "wordis.pages.dev",
+            "jarword.pages.dev",
             "localhost",
             "drive.readonly",
             "Troubleshooting",

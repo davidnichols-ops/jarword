@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
-from wordis_server.app import _applied_templates, _projects_by_id, _template_registry, app
+from jarword_server.app import _applied_templates, _projects_by_id, _template_registry, app
 
 
 @pytest.fixture

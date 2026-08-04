@@ -1,8 +1,8 @@
 {
-  "name": "wordis-mobile",
+  "name": "jarword-mobile",
   "version": "0.1.0",
   "private": true,
-  "description": "Wordis mobile app stub — React Native interface for the local-first cognitive computing environment.",
+  "description": "Jarword mobile app stub — React Native interface for the local-first cognitive computing environment.",
   "main": "src/App.tsx",
   "scripts": {
     "start": "expo start",

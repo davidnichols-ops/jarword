@@ -1,10 +1,10 @@
-# Wordis Mobile
+# Jarword Mobile
 
-A React Native mobile app stub for [Wordis](../../README.md), the local-first
+A React Native mobile app stub for [Jarword](../../README.md), the local-first
 cognitive computing environment. This is a **stub**: the project structure,
 navigation, and key screens are scaffolded with valid TypeScript, but it is not
 expected to run without installing React Native / Expo dependencies and a
-running Wordis server.
+running Jarword server.
 
 ## What's here
 
@@ -19,7 +19,7 @@ apps/mobile/
 └── src/
     ├── App.tsx               stack navigator + theme provider (entry)
     ├── api/
-    │   └── client.ts         simplified Wordis server client
+    │   └── client.ts         simplified Jarword server client
     ├── components/
     │   ├── NodeCard.tsx       graph node card (label, kind color, confidence)
     │   └── ThemeContext.tsx   dark/light theme provider (AsyncStorage mock)
@@ -54,8 +54,8 @@ npm run typecheck
 npm test
 ```
 
-The app expects a Wordis server reachable at `http://localhost:8000` (override
-with the `WORDIS_API_BASE` environment variable). When the server is not
+The app expects a Jarword server reachable at `http://localhost:8000` (override
+with the `JARWORD_API_BASE` environment variable). When the server is not
 available, every screen falls back to built-in mock data so the UI is still
 navigable.
 

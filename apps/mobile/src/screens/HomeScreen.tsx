@@ -1,4 +1,4 @@
-/** HomeScreen — project list + quick actions + Wordis branding. */
+/** HomeScreen — project list + quick actions + Jarword branding. */
 
 import React, { useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -21,7 +21,7 @@ const MOCK_PROJECTS: Project[] = [
   },
   {
     id: 'demo-2',
-    name: 'Wordis Design Notes',
+    name: 'Jarword Design Notes',
     path: '~/Projects/jarvis-word',
     created_at: '2025-02-03T14:30:00Z',
   },
@@ -60,7 +60,7 @@ export function HomeScreen({ navigation }: Props) {
           <Text style={styles.logoMarkText}>W</Text>
         </View>
         <View>
-          <Text style={[styles.title, { color: colors.text }]}>Wordis</Text>
+          <Text style={[styles.title, { color: colors.text }]}>Jarword</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
             cognitive computing, local-first
           </Text>

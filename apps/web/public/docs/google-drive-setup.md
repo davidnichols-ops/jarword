@@ -1,11 +1,11 @@
 # Google Drive Setup Guide
 
-Google Drive integration requires the Wordis backend server running locally or on a server you control. The static site at wordis.pages.dev does not include a backend.
+Google Drive integration requires the Jarword backend server running locally or on a server you control. The static site at jarword.pages.dev does not include a backend.
 
 ## Prerequisites
 
 1. **Python 3.12+** with `uv` installed
-2. **The Wordis backend server** running locally
+2. **The Jarword backend server** running locally
 3. **A Google Cloud Project** with Drive API enabled
 
 ## Step 1: Create a Google Cloud Project
@@ -36,7 +36,7 @@ Add these to your `~/.zshrc` or `~/.bashrc` for persistence.
 
 ```bash
 cd /path/to/jarvis-word
-uv run uvicorn wordis_server.app:app --reload --port 8000
+uv run uvicorn jarword_server.app:app --reload --port 8000
 ```
 
 ## Step 5: Run the Frontend Locally
@@ -58,7 +58,7 @@ The frontend at `http://localhost:5173` will proxy API calls to `http://localhos
 ## Troubleshooting
 
 ### "Server not available" error
-The backend server is not running. Start it with `uv run uvicorn wordis_server.app:app --port 8000`.
+The backend server is not running. Start it with `uv run uvicorn jarword_server.app:app --port 8000`.
 
 ### "Popup blocked" error
 Allow popups for the site in your browser settings.
@@ -66,5 +66,5 @@ Allow popups for the site in your browser settings.
 ### "Authentication failed" error
 Check that your redirect URI matches exactly: `http://localhost:8000/auth/google/callback`
 
-### Using the deployed site (wordis.pages.dev)
+### Using the deployed site (jarword.pages.dev)
 The deployed site is static-only — there's no backend. To use Google Drive, you must run the backend server locally and use the local frontend (`npm run dev`).

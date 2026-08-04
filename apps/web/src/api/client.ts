@@ -1,4 +1,4 @@
-/** API client — talks to the Wordis FastAPI server. */
+/** API client — talks to the Jarword FastAPI server. */
 
 import type { CogGraph, Document, Edge, IngestResponse, Node, PatchResponse, ProjectInfo } from '../types'
 
@@ -12,7 +12,7 @@ async function fetchJSON<T>(url: string, options?: RequestInit): Promise<T> {
   // Detect HTML responses (SPA fallback when no backend is running).
   const contentType = resp.headers.get('content-type') || ''
   if (contentType.includes('text/html')) {
-    throw new Error('Server not available. Run the Wordis backend server to use this feature.')
+    throw new Error('Server not available. Run the Jarword backend server to use this feature.')
   }
   if (!resp.ok) {
     const error = await resp.json().catch(() => ({ detail: resp.statusText }))
@@ -282,7 +282,7 @@ export const api = {
     })
   },
 
-  /** Import an Obsidian vault folder as a Wordis document. */
+  /** Import an Obsidian vault folder as a Jarword document. */
   async importFromObsidian(projectId: string, vaultDir: string): Promise<ObsidianImportResult> {
     return fetchJSON(`/projects/${projectId}/obsidian/import`, {
       method: 'POST',

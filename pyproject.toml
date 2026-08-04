@@ -1,7 +1,7 @@
 [project]
-name = "wordis"
+name = "jarword"
 version = "0.1.0"
-description = "Wordis — a local-first cognitive computing environment. Optimizes understanding, not creation."
+description = "Jarword — a local-first cognitive computing environment. Optimizes understanding, not creation."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
@@ -20,19 +20,19 @@ dev = [
 
 [tool.uv.workspace]
 members = [
-    "packages/wordis-core",
-    "packages/wordis-ingest",
-    "packages/wordis-widgets",
-    "packages/wordis-gauntlet",
+    "packages/jarword-core",
+    "packages/jarword-ingest",
+    "packages/jarword-widgets",
+    "packages/jarword-gauntlet",
     "server",
     "cli",
 ]
 
 [tool.uv.sources]
-wordis-core = { workspace = true }
-wordis-ingest = { workspace = true }
-wordis-widgets = { workspace = true }
-wordis-gauntlet = { workspace = true }
+jarword-core = { workspace = true }
+jarword-ingest = { workspace = true }
+jarword-widgets = { workspace = true }
+jarword-gauntlet = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "packages", "server", "cli"]

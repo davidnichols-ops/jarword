@@ -1,11 +1,11 @@
-/** OnboardingWizard — first-run onboarding overlay for the Wordis web app.
+/** OnboardingWizard — first-run onboarding overlay for the Jarword web app.
  *
- * A full-screen, three-step wizard shown the first time a user opens Wordis:
+ * A full-screen, three-step wizard shown the first time a user opens Jarword:
  *   1. Welcome — value prop + "Get Started"
  *   2. Create or Import — sample document textarea + "Create Document" / GDrive
  *   3. Graph Demo — mini cognitive graph extracted from the sample document
  *
- * Completion (or skip) is persisted to localStorage under `wordis-onboarded`
+ * Completion (or skip) is persisted to localStorage under `jarword-onboarded`
  * so the wizard is not shown again. The App can clear that key to re-trigger
  * onboarding (e.g. a "Show Onboarding Again" button in settings).
  */
@@ -115,7 +115,7 @@ export function OnboardingWizard({ onComplete, onImportDrive }: OnboardingWizard
   }
 
   return (
-    <div className="onboarding-overlay" role="dialog" aria-modal="true" aria-label="Wordis onboarding">
+    <div className="onboarding-overlay" role="dialog" aria-modal="true" aria-label="Jarword onboarding">
       <div className="onboarding-wizard" ref={wizardRef}>
         {/* Progress indicator */}
         <div className="onboarding-progress" aria-label="Onboarding progress">
@@ -130,8 +130,8 @@ export function OnboardingWizard({ onComplete, onImportDrive }: OnboardingWizard
 
         {step === 0 && (
           <div className="onboarding-step onboarding-step-enter">
-            <div className="onboarding-logo">Wordis</div>
-            <h1 className="onboarding-title">Wordis turns documents into understanding</h1>
+            <div className="onboarding-logo">Jarword</div>
+            <h1 className="onboarding-title">Jarword turns documents into understanding</h1>
             <p className="onboarding-subtitle">
               Your documents become a living knowledge graph you can explore, query, and edit.
             </p>
@@ -248,7 +248,7 @@ export function OnboardingWizard({ onComplete, onImportDrive }: OnboardingWizard
                 className="onboarding-btn-primary"
                 onClick={finish}
               >
-                Start Using Wordis
+                Start Using Jarword
               </button>
             </div>
           </div>

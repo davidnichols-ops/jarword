@@ -1,4 +1,4 @@
-/** EmptyState — reusable empty-state surface for all Wordis panes.
+/** EmptyState — reusable empty-state surface for all Jarword panes.
  *
  * Centered column: icon in a muted circle, a semibold title, an optional
  * muted description, and optional primary + secondary actions. Used by the

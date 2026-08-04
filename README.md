@@ -1,8 +1,8 @@
-# Wordis
+# Jarword
 
 **A local-first cognitive computing environment. Optimizes understanding, not creation.**
 
-Wordis is a knowledge tool that turns documents into interactive cognitive graphs. Instead of just reading a paper, you can explore its concepts as a visual network, query relationships, run cognitive cycles to surface insights, and collaboratively annotate with your team.
+Jarword is a knowledge tool that turns documents into interactive cognitive graphs. Instead of just reading a paper, you can explore its concepts as a visual network, query relationships, run cognitive cycles to surface insights, and collaboratively annotate with your team.
 
 ## What it does
 
@@ -25,8 +25,8 @@ Wordis is a knowledge tool that turns documents into interactive cognitive graph
 
 ```bash
 # Clone
-git clone https://github.com/davidnicholsop/wordis.git
-cd wordis
+git clone https://github.com/davidnicholsop/jarword.git
+cd jarword
 
 # Install Python deps
 uv sync
@@ -35,7 +35,7 @@ uv sync
 cd apps/web && npm install && cd ..
 
 # Start the backend (terminal 1)
-uv run uvicorn wordis_server.app:app --reload --port 8000
+uv run uvicorn jarword_server.app:app --reload --port 8000
 
 # Start the frontend (terminal 2)
 cd apps/web && npm run dev
@@ -45,17 +45,17 @@ Open http://localhost:5173 — the frontend proxies API calls to the backend on 
 
 ### Run the deployed version
 
-Visit **[wordis.pages.dev](https://wordis.pages.dev)** — the frontend is live, and the backend is hosted on Fly.io. Google Drive integration works out of the box (no manual setup needed).
+Visit **[jarword.pages.dev](https://jarword.pages.dev)** — the frontend is live, and the backend is hosted on Fly.io. Google Drive integration works out of the box (no manual setup needed).
 
 ## Architecture
 
 ```
 jarvis-word/
 ├── packages/
-│   ├── wordis-core/       # Core library: graph, ingest, cognition, collaboration
-│   ├── wordis-ingest/     # Document parsers (PDF, DOCX, Markdown)
-│   ├── wordis-widgets/    # UI widget utilities
-│   └── wordis-gauntlet/   # Benchmark suite
+│   ├── jarword-core/       # Core library: graph, ingest, cognition, collaboration
+│   ├── jarword-ingest/     # Document parsers (PDF, DOCX, Markdown)
+│   ├── jarword-widgets/    # UI widget utilities
+│   └── jarword-gauntlet/   # Benchmark suite
 ├── server/                # FastAPI backend (106 endpoints)
 ├── cli/                   # Command-line interface
 ├── apps/web/              # React + TipTap frontend (Vite, Vitest)
@@ -75,7 +75,7 @@ We welcome contributions of all kinds — bug fixes, new features, docs, design,
 
 ### Ways to contribute
 
-- **Build a feature you want** — see [good first issues](https://github.com/davidnicholsop/wordis/labels/good%20first%20issue) or propose your own
+- **Build a feature you want** — see [good first issues](https://github.com/davidnicholsop/jarword/labels/good%20first%20issue) or propose your own
 - **Report bugs** — open an issue with steps to reproduce
 - **Request features** — open an issue with the `feature-request` label
 - **Improve docs** — clarify README, add examples, fix typos
@@ -136,7 +136,7 @@ cd apps/web && npm run build
 ```bash
 cd apps/web
 npm run build
-npx wrangler pages deploy dist --project-name=wordis --branch=main
+npx wrangler pages deploy dist --project-name=jarword --branch=main
 ```
 
 ### Backend
@@ -144,7 +144,7 @@ npx wrangler pages deploy dist --project-name=wordis --branch=main
 Deploy the FastAPI server to your preferred host (Fly.io, Railway, Render, etc.):
 
 ```bash
-uv run uvicorn wordis_server.app:app --host 0.0.0.0 --port 8000
+uv run uvicorn jarword_server.app:app --host 0.0.0.0 --port 8000
 ```
 
 Set environment variables for Google Drive (optional):
@@ -161,4 +161,4 @@ MIT — see [LICENSE](LICENSE). Do whatever you want with it.
 
 ## Status
 
-Wordis is in active development. The core is stable (52 features, 2300+ tests passing), but the UI and UX are still evolving. Breaking changes may happen before v1.0.
+Jarword is in active development. The core is stable (52 features, 2300+ tests passing), but the UI and UX are still evolving. Breaking changes may happen before v1.0.

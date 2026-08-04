@@ -1,3 +1,3 @@
-# wordis-server
+# jarword-server
 
-Local FastAPI server for Wordis.
+Local FastAPI server for Jarword.

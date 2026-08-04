@@ -1,4 +1,4 @@
-# Dockerfile for Wordis backend — deployable on Fly.io, Railway, etc.
+# Dockerfile for Jarword backend — deployable on Fly.io, Railway, etc.
 # Serves the FastAPI API + static frontend.
 
 # ─── Frontend builder stage ───────────────────────────────────────────
@@ -41,12 +41,12 @@ COPY cli/ ./cli/
 COPY tests/ ./tests/
 
 # Copy built frontend from the web-builder stage into the server's static directory
-COPY --from=web-builder /app/apps/web/dist ./server/src/wordis_server/static/
+COPY --from=web-builder /app/apps/web/dist ./server/src/jarword_server/static/
 
 # Set environment
 ENV PATH="/app/.venv/bin:$PATH"
 ENV PYTHONUNBUFFERED=1
-ENV WORDIS_DATA_DIR=/data
+ENV JARWORD_DATA_DIR=/data
 
 # Create data directory for SQLite
 RUN mkdir -p /data
@@ -54,4 +54,4 @@ RUN mkdir -p /data
 EXPOSE 8080
 
 # Run the server (matching internal_port 8080 in fly.toml)
-CMD ["uvicorn", "wordis_server.app:app", "--host", "0.0.0.0", "--port", "8080"]
+CMD ["uvicorn", "jarword_server.app:app", "--host", "0.0.0.0", "--port", "8080"]

@@ -1,4 +1,4 @@
-# Wordis — Product Definition v2
+# Jarword — Product Definition v2
 
 > The graph is the source of truth.
 > Every document, spreadsheet, and presentation is a projection.
@@ -6,7 +6,7 @@
 
 ## The inversion
 
-Every existing tool starts with the document. You write, then maybe extract structure. Wordis inverts this: **the cognitive graph is the source of truth, and every surface (document, spreadsheet, presentation, outline) is a projection of that graph.**
+Every existing tool starts with the document. You write, then maybe extract structure. Jarword inverts this: **the cognitive graph is the source of truth, and every surface (document, spreadsheet, presentation, outline) is a projection of that graph.**
 
 Edit the graph → all projections update. Edit a projection → the graph updates via GraphPatch. This round-trip is the thing no other tool can do, because they all built the document first and bolted structure on after.
 

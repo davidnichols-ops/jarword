@@ -1,4 +1,4 @@
-/** App — main Wordis UI.
+/** App — main Jarword UI.
  *
  * Three-pane resizable layout: Sidebar | Main | Right Panel.
  * The view switcher controls which primary view is shown in the main pane.
@@ -85,29 +85,29 @@ export default function App() {
   // Listen for the command palette's "Open Settings" event.
   useEffect(() => {
     const handler = () => setShowSettings(true)
-    window.addEventListener('wordis:open-settings', handler)
-    return () => window.removeEventListener('wordis:open-settings', handler)
+    window.addEventListener('jarword:open-settings', handler)
+    return () => window.removeEventListener('jarword:open-settings', handler)
   }, [])
 
   // Listen for the command palette's "Export graph…" event.
   useEffect(() => {
     const handler = () => setShowExport(true)
-    window.addEventListener('wordis:open-export-dialog', handler)
-    return () => window.removeEventListener('wordis:open-export-dialog', handler)
+    window.addEventListener('jarword:open-export-dialog', handler)
+    return () => window.removeEventListener('jarword:open-export-dialog', handler)
   }, [])
 
   // Listen for the "Open plugin manager" event.
   useEffect(() => {
     const handler = () => setShowPlugins(true)
-    window.addEventListener('wordis:open-plugins', handler)
-    return () => window.removeEventListener('wordis:open-plugins', handler)
+    window.addEventListener('jarword:open-plugins', handler)
+    return () => window.removeEventListener('jarword:open-plugins', handler)
   }, [])
 
   // Listen for the command palette's "Compare graph versions…" event.
   useEffect(() => {
     const handler = () => setShowVersionDiff(true)
-    window.addEventListener('wordis:open-version-diff', handler)
-    return () => window.removeEventListener('wordis:open-version-diff', handler)
+    window.addEventListener('jarword:open-version-diff', handler)
+    return () => window.removeEventListener('jarword:open-version-diff', handler)
   }, [])
 
   // Cmd+D / Ctrl+D opens the version diff viewer.

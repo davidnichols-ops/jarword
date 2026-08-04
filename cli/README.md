@@ -1,3 +1,3 @@
-# wordis-cli
+# jarword-cli
 
-Command-line interface for Wordis.
+Command-line interface for Jarword.

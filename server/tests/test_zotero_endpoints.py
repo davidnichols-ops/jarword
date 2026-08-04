@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
-from wordis_server.app import _projects_by_id, app
+from jarword_server.app import _projects_by_id, app
 
 
 @pytest.fixture
@@ -79,7 +79,7 @@ _MOCK_ITEMS = [
 
 def _mock_zotero_item(key="I1", title="Paper One"):
     """Build a ZoteroItem-like object the endpoints can serialize."""
-    from wordis_core.zotero import ZoteroItem
+    from jarword_core.zotero import ZoteroItem
 
     return ZoteroItem(
         key=key,
@@ -100,7 +100,7 @@ def _mock_zotero_item(key="I1", title="Paper One"):
 class TestZoteroCollections:
     def test_list_collections(self, client, project_with_doc):
         with patch(
-            "wordis_server.app.ZoteroClient.get_collections",
+            "jarword_server.app.ZoteroClient.get_collections",
             return_value=_MOCK_COLLECTIONS,
         ):
             resp = client.get(
@@ -136,7 +136,7 @@ class TestZoteroCollections:
 
     def test_collections_returns_502_on_api_error(self, client, project_with_doc):
         with patch(
-            "wordis_server.app.ZoteroClient.get_collections",
+            "jarword_server.app.ZoteroClient.get_collections",
             side_effect=Exception("network down"),
         ):
             resp = client.get(
@@ -153,7 +153,7 @@ class TestZoteroCollections:
 class TestZoteroItems:
     def test_list_items(self, client, project_with_doc):
         with patch(
-            "wordis_server.app.ZoteroClient.get_items",
+            "jarword_server.app.ZoteroClient.get_items",
             return_value=[_mock_zotero_item()],
         ):
             resp = client.get(
@@ -168,7 +168,7 @@ class TestZoteroItems:
 
     def test_list_items_with_collection_id(self, client, project_with_doc):
         with patch(
-            "wordis_server.app.ZoteroClient.get_items",
+            "jarword_server.app.ZoteroClient.get_items",
             return_value=[_mock_zotero_item()],
         ) as mock_get:
             resp = client.get(
@@ -182,7 +182,7 @@ class TestZoteroItems:
 
     def test_items_returns_502_on_error(self, client, project_with_doc):
         with patch(
-            "wordis_server.app.ZoteroClient.get_items",
+            "jarword_server.app.ZoteroClient.get_items",
             side_effect=Exception("timeout"),
         ):
             resp = client.get(
@@ -199,7 +199,7 @@ class TestZoteroImport:
     def test_import_creates_nodes(self, client, project_with_doc):
         items = [_mock_zotero_item("K1", "Imported Paper")]
         with patch(
-            "wordis_server.app.ZoteroClient.get_items",
+            "jarword_server.app.ZoteroClient.get_items",
             return_value=items,
         ):
             resp = client.post(
@@ -215,7 +215,7 @@ class TestZoteroImport:
     def test_import_with_collection_id(self, client, project_with_doc):
         items = [_mock_zotero_item("K1", "Paper"), _mock_zotero_item("K2", "Book")]
         with patch(
-            "wordis_server.app.ZoteroClient.get_items",
+            "jarword_server.app.ZoteroClient.get_items",
             return_value=items,
         ) as mock_get:
             resp = client.post(
@@ -229,7 +229,7 @@ class TestZoteroImport:
 
     def test_import_with_specific_item_keys(self, client, project_with_doc):
         with patch(
-            "wordis_server.app.ZoteroClient.get_item",
+            "jarword_server.app.ZoteroClient.get_item",
             return_value=_mock_zotero_item("K1", "Specific Paper"),
         ) as mock_get_item:
             resp = client.post(
@@ -243,7 +243,7 @@ class TestZoteroImport:
 
     def test_import_item_key_not_found_records_error(self, client, project_with_doc):
         with patch(
-            "wordis_server.app.ZoteroClient.get_item",
+            "jarword_server.app.ZoteroClient.get_item",
             return_value=None,
         ):
             resp = client.post(
@@ -259,7 +259,7 @@ class TestZoteroImport:
     def test_import_creates_new_graph_when_none_exists(self, client, project_no_graph):
         items = [_mock_zotero_item("K1", "First Paper")]
         with patch(
-            "wordis_server.app.ZoteroClient.get_items",
+            "jarword_server.app.ZoteroClient.get_items",
             return_value=items,
         ):
             resp = client.post(
@@ -271,7 +271,7 @@ class TestZoteroImport:
 
     def test_import_empty_items(self, client, project_with_doc):
         with patch(
-            "wordis_server.app.ZoteroClient.get_items",
+            "jarword_server.app.ZoteroClient.get_items",
             return_value=[],
         ):
             resp = client.post(
@@ -291,7 +291,7 @@ class TestZoteroImport:
 
     def test_import_502_on_api_error(self, client, project_with_doc):
         with patch(
-            "wordis_server.app.ZoteroClient.get_items",
+            "jarword_server.app.ZoteroClient.get_items",
             side_effect=Exception("zotero down"),
         ):
             resp = client.post(

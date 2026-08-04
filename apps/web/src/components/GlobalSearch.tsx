@@ -8,7 +8,7 @@
  *
  * Opens with Cmd+Shift+F (Mac) / Ctrl+Shift+F (Windows), closes with
  * Escape or click outside. Recent searches are persisted to
- * localStorage ('wordis-recent-searches', max 5) and shown when the
+ * localStorage ('jarword-recent-searches', max 5) and shown when the
  * input is empty.
  */
 
@@ -19,7 +19,7 @@ import type { Document, Node } from '../types'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 
 /** localStorage key for recent search queries. */
-const RECENT_KEY = 'wordis-recent-searches'
+const RECENT_KEY = 'jarword-recent-searches'
 /** Maximum number of recent searches to retain. */
 const RECENT_MAX = 5
 /** Debounce delay (ms) before issuing a search. */
@@ -148,8 +148,8 @@ export function GlobalSearch() {
   // ── Open via custom event (from the command palette) ──
   useEffect(() => {
     const handler = () => setOpen(true)
-    window.addEventListener('wordis:open-global-search', handler)
-    return () => window.removeEventListener('wordis:open-global-search', handler)
+    window.addEventListener('jarword:open-global-search', handler)
+    return () => window.removeEventListener('jarword:open-global-search', handler)
   }, [])
 
   // ── Escape to close ──

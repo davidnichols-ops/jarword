@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "wordis",
-    "slug": "wordis",
+    "name": "jarword",
+    "slug": "jarword",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -14,10 +14,10 @@
     "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.wordis.mobile"
+      "bundleIdentifier": "com.jarword.mobile"
     },
     "android": {
-      "package": "com.wordis.mobile"
+      "package": "com.jarword.mobile"
     },
     "web": {
       "bundler": "metro"

@@ -96,13 +96,13 @@ describe('ZoteroImport — credentials form', () => {
     await user.type(screen.getByTestId('zotero-api-key-input'), 'my-api-key')
     await user.type(screen.getByTestId('zotero-library-id-input'), '12345')
     await user.click(screen.getByTestId('zotero-connect-btn'))
-    expect(localStorage.getItem('wordis-zotero-api-key')).toBe('my-api-key')
-    expect(localStorage.getItem('wordis-zotero-library-id')).toBe('12345')
+    expect(localStorage.getItem('jarword-zotero-api-key')).toBe('my-api-key')
+    expect(localStorage.getItem('jarword-zotero-library-id')).toBe('12345')
   })
 
   it('auto-connects when credentials are already in localStorage', async () => {
-    localStorage.setItem('wordis-zotero-api-key', 'saved-key')
-    localStorage.setItem('wordis-zotero-library-id', '99999')
+    localStorage.setItem('jarword-zotero-api-key', 'saved-key')
+    localStorage.setItem('jarword-zotero-library-id', '99999')
     render(<ZoteroImport projectId="p1" />)
     // Should not show the credentials form; should show the browser.
     await waitFor(() => {
@@ -116,8 +116,8 @@ describe('ZoteroImport — credentials form', () => {
 
 describe('ZoteroImport — collection browser', () => {
   it('loads and displays collections after connecting', async () => {
-    localStorage.setItem('wordis-zotero-api-key', 'k')
-    localStorage.setItem('wordis-zotero-library-id', '1')
+    localStorage.setItem('jarword-zotero-api-key', 'k')
+    localStorage.setItem('jarword-zotero-library-id', '1')
     render(<ZoteroImport projectId="p1" />)
     // Top-level collection is visible; child is hidden until expanded.
     expect(await screen.findByText('My Collection')).toBeInTheDocument()
@@ -125,8 +125,8 @@ describe('ZoteroImport — collection browser', () => {
   })
 
   it('shows loading state while fetching collections', async () => {
-    localStorage.setItem('wordis-zotero-api-key', 'k')
-    localStorage.setItem('wordis-zotero-library-id', '1')
+    localStorage.setItem('jarword-zotero-api-key', 'k')
+    localStorage.setItem('jarword-zotero-library-id', '1')
     let resolveCollections: (v: { collections: any[] }) => void = () => {}
     apiMock.getZoteroCollections.mockReturnValueOnce(
       new Promise((r) => {
@@ -142,8 +142,8 @@ describe('ZoteroImport — collection browser', () => {
 
   it('expands a collection to show child collections', async () => {
     const user = userEvent.setup()
-    localStorage.setItem('wordis-zotero-api-key', 'k')
-    localStorage.setItem('wordis-zotero-library-id', '1')
+    localStorage.setItem('jarword-zotero-api-key', 'k')
+    localStorage.setItem('jarword-zotero-library-id', '1')
     render(<ZoteroImport projectId="p1" />)
     await screen.findByText('My Collection')
     // Sub Collection is a child of C1 — initially hidden (C1 collapsed).
@@ -158,8 +158,8 @@ describe('ZoteroImport — collection browser', () => {
 
   it('clicking a collection loads its items', async () => {
     const user = userEvent.setup()
-    localStorage.setItem('wordis-zotero-api-key', 'k')
-    localStorage.setItem('wordis-zotero-library-id', '1')
+    localStorage.setItem('jarword-zotero-api-key', 'k')
+    localStorage.setItem('jarword-zotero-library-id', '1')
     render(<ZoteroImport projectId="p1" />)
     await screen.findByText('My Collection')
     await user.click(screen.getByTestId('zotero-collection-C1'))
@@ -168,8 +168,8 @@ describe('ZoteroImport — collection browser', () => {
   })
 
   it('shows empty state when no collections are found', async () => {
-    localStorage.setItem('wordis-zotero-api-key', 'k')
-    localStorage.setItem('wordis-zotero-library-id', '1')
+    localStorage.setItem('jarword-zotero-api-key', 'k')
+    localStorage.setItem('jarword-zotero-library-id', '1')
     apiMock.getZoteroCollections.mockResolvedValueOnce({ collections: [] })
     render(<ZoteroImport projectId="p1" />)
     expect(await screen.findByTestId('zotero-collections-empty')).toBeInTheDocument()
@@ -181,8 +181,8 @@ describe('ZoteroImport — collection browser', () => {
 describe('ZoteroImport — item list', () => {
   it('selecting an item toggles its checkbox', async () => {
     const user = userEvent.setup()
-    localStorage.setItem('wordis-zotero-api-key', 'k')
-    localStorage.setItem('wordis-zotero-library-id', '1')
+    localStorage.setItem('jarword-zotero-api-key', 'k')
+    localStorage.setItem('jarword-zotero-library-id', '1')
     render(<ZoteroImport projectId="p1" />)
     await screen.findByText('My Collection')
     await user.click(screen.getByTestId('zotero-collection-C1'))
@@ -195,8 +195,8 @@ describe('ZoteroImport — item list', () => {
 
   it('select all selects then deselects all items', async () => {
     const user = userEvent.setup()
-    localStorage.setItem('wordis-zotero-api-key', 'k')
-    localStorage.setItem('wordis-zotero-library-id', '1')
+    localStorage.setItem('jarword-zotero-api-key', 'k')
+    localStorage.setItem('jarword-zotero-library-id', '1')
     render(<ZoteroImport projectId="p1" />)
     await screen.findByText('My Collection')
     await user.click(screen.getByTestId('zotero-collection-C1'))
@@ -211,8 +211,8 @@ describe('ZoteroImport — item list', () => {
 
   it('All items button loads items without a collection filter', async () => {
     const user = userEvent.setup()
-    localStorage.setItem('wordis-zotero-api-key', 'k')
-    localStorage.setItem('wordis-zotero-library-id', '1')
+    localStorage.setItem('jarword-zotero-api-key', 'k')
+    localStorage.setItem('jarword-zotero-library-id', '1')
     render(<ZoteroImport projectId="p1" />)
     await screen.findByText('My Collection')
     await user.click(screen.getByTestId('zotero-all-items'))
@@ -227,8 +227,8 @@ describe('ZoteroImport — item list', () => {
 describe('ZoteroImport — import flow', () => {
   it('import button triggers importZotero and shows results', async () => {
     const user = userEvent.setup()
-    localStorage.setItem('wordis-zotero-api-key', 'k')
-    localStorage.setItem('wordis-zotero-library-id', '1')
+    localStorage.setItem('jarword-zotero-api-key', 'k')
+    localStorage.setItem('jarword-zotero-library-id', '1')
     render(<ZoteroImport projectId="p1" />)
     await screen.findByText('My Collection')
     await user.click(screen.getByTestId('zotero-collection-C1'))
@@ -241,8 +241,8 @@ describe('ZoteroImport — import flow', () => {
 
   it('import only selected items when checkboxes are checked', async () => {
     const user = userEvent.setup()
-    localStorage.setItem('wordis-zotero-api-key', 'k')
-    localStorage.setItem('wordis-zotero-library-id', '1')
+    localStorage.setItem('jarword-zotero-api-key', 'k')
+    localStorage.setItem('jarword-zotero-library-id', '1')
     render(<ZoteroImport projectId="p1" />)
     await screen.findByText('My Collection')
     await user.click(screen.getByTestId('zotero-collection-C1'))
@@ -258,8 +258,8 @@ describe('ZoteroImport — import flow', () => {
   })
 
   it('import button is disabled when no items are loaded', async () => {
-    localStorage.setItem('wordis-zotero-api-key', 'k')
-    localStorage.setItem('wordis-zotero-library-id', '1')
+    localStorage.setItem('jarword-zotero-api-key', 'k')
+    localStorage.setItem('jarword-zotero-library-id', '1')
     render(<ZoteroImport projectId="p1" />)
     await screen.findByText('My Collection')
     expect(screen.getByTestId('zotero-import-btn')).toBeDisabled()
@@ -268,8 +268,8 @@ describe('ZoteroImport — import flow', () => {
   it('calls onImported callback after successful import', async () => {
     const user = userEvent.setup()
     const onImported = vi.fn()
-    localStorage.setItem('wordis-zotero-api-key', 'k')
-    localStorage.setItem('wordis-zotero-library-id', '1')
+    localStorage.setItem('jarword-zotero-api-key', 'k')
+    localStorage.setItem('jarword-zotero-library-id', '1')
     render(<ZoteroImport projectId="p1" onImported={onImported} />)
     await screen.findByText('My Collection')
     await user.click(screen.getByTestId('zotero-collection-C1'))
@@ -280,8 +280,8 @@ describe('ZoteroImport — import flow', () => {
 
   it('shows errors from the import result', async () => {
     const user = userEvent.setup()
-    localStorage.setItem('wordis-zotero-api-key', 'k')
-    localStorage.setItem('wordis-zotero-library-id', '1')
+    localStorage.setItem('jarword-zotero-api-key', 'k')
+    localStorage.setItem('jarword-zotero-library-id', '1')
     apiMock.importZotero.mockResolvedValueOnce({
       imported: 1,
       nodes_created: ['n1'],
@@ -297,8 +297,8 @@ describe('ZoteroImport — import flow', () => {
 
   it('shows error message when import fails', async () => {
     const user = userEvent.setup()
-    localStorage.setItem('wordis-zotero-api-key', 'k')
-    localStorage.setItem('wordis-zotero-library-id', '1')
+    localStorage.setItem('jarword-zotero-api-key', 'k')
+    localStorage.setItem('jarword-zotero-library-id', '1')
     apiMock.importZotero.mockRejectedValueOnce(new Error('server down'))
     render(<ZoteroImport projectId="p1" />)
     await screen.findByText('My Collection')
@@ -314,8 +314,8 @@ describe('ZoteroImport — import flow', () => {
 describe('ZoteroImport — sync', () => {
   it('sync button triggers a re-import and shows sync message', async () => {
     const user = userEvent.setup()
-    localStorage.setItem('wordis-zotero-api-key', 'k')
-    localStorage.setItem('wordis-zotero-library-id', '1')
+    localStorage.setItem('jarword-zotero-api-key', 'k')
+    localStorage.setItem('jarword-zotero-library-id', '1')
     render(<ZoteroImport projectId="p1" />)
     await screen.findByText('My Collection')
     await user.click(screen.getByTestId('zotero-sync-btn'))
@@ -325,12 +325,12 @@ describe('ZoteroImport — sync', () => {
 
   it('sync records last sync timestamp in localStorage', async () => {
     const user = userEvent.setup()
-    localStorage.setItem('wordis-zotero-api-key', 'k')
-    localStorage.setItem('wordis-zotero-library-id', '1')
+    localStorage.setItem('jarword-zotero-api-key', 'k')
+    localStorage.setItem('jarword-zotero-library-id', '1')
     render(<ZoteroImport projectId="p1" />)
     await screen.findByText('My Collection')
     await user.click(screen.getByTestId('zotero-sync-btn'))
-    await waitFor(() => expect(localStorage.getItem('wordis-zotero-last-sync')).not.toBeNull())
+    await waitFor(() => expect(localStorage.getItem('jarword-zotero-last-sync')).not.toBeNull())
   })
 })
 

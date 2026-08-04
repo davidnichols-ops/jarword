@@ -61,7 +61,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     const { error } = this.state
     const label = this.props.name ?? 'unknown'
     const detail = [
-      `Wordis error report`,
+      `Jarword error report`,
       `Boundary: ${label}`,
       `Time: ${new Date().toISOString()}`,
       `URL: ${typeof window !== 'undefined' ? window.location.href : 'n/a'}`,

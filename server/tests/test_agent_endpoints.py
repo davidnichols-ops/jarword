@@ -2,7 +2,7 @@
 
 import pytest
 from fastapi.testclient import TestClient
-from wordis_server.app import _agent_history, _projects_by_id, app
+from jarword_server.app import _agent_history, _projects_by_id, app
 
 
 @pytest.fixture

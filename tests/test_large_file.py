@@ -17,11 +17,11 @@ import tempfile
 import time
 
 import pytest
-from wordis_core.graph.models import EdgeKind, NodeKind
-from wordis_core.project import create_project
-from wordis_ingest.models import ChunkKind
-from wordis_ingest.parsers import stream_parse_file
-from wordis_ingest.pipeline import ingest_file_streaming
+from jarword_core.graph.models import EdgeKind, NodeKind
+from jarword_core.project import create_project
+from jarword_ingest.models import ChunkKind
+from jarword_ingest.parsers import stream_parse_file
+from jarword_ingest.pipeline import ingest_file_streaming
 
 
 def _generate_synthetic_md(size_bytes: int) -> str:
@@ -317,7 +317,7 @@ class TestBatchedStoreWrites:
 
     def test_save_graph_batched_matches_save_graph(self, large_project):
         """Batched save produces the same result as regular save."""
-        from wordis_core.graph.models import (
+        from jarword_core.graph.models import (
             CogGraph,
             Edge,
             ExtractionMeta,
@@ -399,7 +399,7 @@ class TestBatchedStoreWrites:
 
     def test_batched_save_with_small_batch_size(self, large_project):
         """Batched save works with small batch size (multiple batches)."""
-        from wordis_core.graph.models import (
+        from jarword_core.graph.models import (
             CogGraph,
             ExtractionMeta,
             Node,
@@ -454,7 +454,7 @@ class TestJobManager:
     """Test the ingestion job manager."""
 
     def test_job_manager_create_and_track(self):
-        from wordis_server.jobs import JobStatus, job_manager
+        from jarword_server.jobs import JobStatus, job_manager
 
         # Clean up any existing jobs
         job_manager._jobs.clear()
@@ -480,7 +480,7 @@ class TestJobManager:
         assert len(jobs) == 1
 
     def test_job_manager_cancel(self):
-        from wordis_server.jobs import JobStatus, job_manager
+        from jarword_server.jobs import JobStatus, job_manager
 
         job_manager._jobs.clear()
         job_manager._cancelled.clear()
@@ -494,7 +494,7 @@ class TestJobManager:
         assert not job_manager.cancel_job(job.job_id)
 
     def test_job_progress_callback(self):
-        from wordis_server.jobs import JobStatus, job_manager
+        from jarword_server.jobs import JobStatus, job_manager
 
         job_manager._jobs.clear()
         job_manager._cancelled.clear()
@@ -518,7 +518,7 @@ class TestJobManager:
         assert job.nodes_extracted == 5
 
     def test_job_progress_callback_cancel(self):
-        from wordis_server.jobs import job_manager
+        from jarword_server.jobs import job_manager
 
         job_manager._jobs.clear()
         job_manager._cancelled.clear()

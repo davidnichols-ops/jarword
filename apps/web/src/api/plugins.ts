@@ -1,4 +1,4 @@
-/** Plugin API client — talks to the Wordis FastAPI server plugin endpoints.
+/** Plugin API client — talks to the Jarword FastAPI server plugin endpoints.
  *
  * Provides typed functions for listing, installing, uninstalling,
  * toggling, and configuring plugins, plus browsing the plugin registry.

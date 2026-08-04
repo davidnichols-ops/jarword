@@ -19,23 +19,23 @@ component works together.
 """
 
 import pytest
-from wordis_core.events import EventBus
-from wordis_core.explanation import ExplanationEngine
-from wordis_core.graph.models import (
+from jarword_core.events import EventBus
+from jarword_core.explanation import ExplanationEngine
+from jarword_core.graph.models import (
     EpistemicState,
     GraphPatch,
     Node,
     NodeKind,
     Provenance,
 )
-from wordis_core.graph.patch import apply_patch
-from wordis_core.lesson_application import LessonAdvisor
-from wordis_core.lessons import LessonStore
-from wordis_core.orchestrator import CognitiveOrchestrator
-from wordis_core.project import create_project
-from wordis_core.query import Query
-from wordis_core.temporal import TemporalIndex, TemporalQuery, diff_graphs_temporal
-from wordis_ingest.pipeline import ingest_text
+from jarword_core.graph.patch import apply_patch
+from jarword_core.lesson_application import LessonAdvisor
+from jarword_core.lessons import LessonStore
+from jarword_core.orchestrator import CognitiveOrchestrator
+from jarword_core.project import create_project
+from jarword_core.query import Query
+from jarword_core.temporal import TemporalIndex, TemporalQuery, diff_graphs_temporal
+from jarword_ingest.pipeline import ingest_text
 
 
 @pytest.fixture

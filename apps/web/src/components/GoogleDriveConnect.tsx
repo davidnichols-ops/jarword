@@ -46,7 +46,7 @@ export function GoogleDriveConnect({
         const msg = (err as Error).message
         if (msg.includes('Server not available') || msg.includes('backend may not be running')) {
           setConfigured(false)
-          setError('The Wordis backend server is not running. Google Drive requires a backend server with GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET environment variables.')
+          setError('The Jarword backend server is not running. Google Drive requires a backend server with GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET environment variables.')
           return
         }
         // Other errors: assume configured so the user can still try.

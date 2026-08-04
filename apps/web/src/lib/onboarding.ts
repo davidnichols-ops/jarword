@@ -5,7 +5,7 @@
  */
 
 /** localStorage key recording that the user has completed onboarding. */
-export const ONBOARDED_KEY = 'wordis-onboarded'
+export const ONBOARDED_KEY = 'jarword-onboarded'
 
 /** Returns true when the user has already completed onboarding. */
 export function isOnboarded(): boolean {

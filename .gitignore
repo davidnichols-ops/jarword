@@ -34,9 +34,9 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
-# Wordis project data (local runtime artifacts)
-*.wordis/
-.wordis/
+# Jarword project data (local runtime artifacts)
+*.jarword/
+.jarword/
 
 # Node / web
 node_modules/

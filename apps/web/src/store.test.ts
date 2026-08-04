@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { useStore } from './store'
 
-describe('Wordis Store', () => {
+describe('Jarword Store', () => {
   beforeEach(() => {
     useStore.setState({
       projects: [],
@@ -94,7 +94,7 @@ describe('Wordis Store', () => {
     localStorage.clear()
     useStore.getState().setUserLevel('advanced')
     expect(useStore.getState().userLevel).toBe('advanced')
-    expect(localStorage.getItem('wordis-user-level')).toBe('advanced')
+    expect(localStorage.getItem('jarword-user-level')).toBe('advanced')
   })
 
   it('defaults to beginner user level', () => {

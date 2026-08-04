@@ -1,4 +1,4 @@
-/** Zustand store — global state for the Wordis UI. */
+/** Zustand store — global state for the Jarword UI. */
 
 import { create } from 'zustand'
 import type { Editor } from '@tiptap/react'
@@ -27,7 +27,7 @@ function computeUndoRedo(
   }
 }
 
-interface WordisState {
+interface JarwordState {
   // Project
   projects: ProjectInfo[]
   currentProject: ProjectInfo | null
@@ -97,7 +97,7 @@ interface WordisState {
   loadSyncStatus: () => Promise<void>
 }
 
-export const useStore = create<WordisState>((set, get) => ({
+export const useStore = create<JarwordState>((set, get) => ({
   projects: [],
   currentProject: null,
   loading: false,
@@ -112,12 +112,12 @@ export const useStore = create<WordisState>((set, get) => ({
   highlightedSpans: [],
   focusedNodeId: null,
   searchNodeIds: null,
-  theme: (localStorage.getItem('wordis-theme') as 'dark' | 'light') || 'dark',
+  theme: (localStorage.getItem('jarword-theme') as 'dark' | 'light') || 'dark',
   ingestionJob: null,
   syncStatus: null,
   syncing: false,
   view: 'document',
-  userLevel: (localStorage.getItem('wordis-user-level') as UserLevel) || 'beginner',
+  userLevel: (localStorage.getItem('jarword-user-level') as UserLevel) || 'beginner',
   canUndo: false,
   canRedo: false,
 
@@ -384,7 +384,7 @@ export const useStore = create<WordisState>((set, get) => ({
 
   toggleTheme: () => {
     const next = get().theme === 'dark' ? 'light' : 'dark'
-    localStorage.setItem('wordis-theme', next)
+    localStorage.setItem('jarword-theme', next)
     document.documentElement.setAttribute('data-theme', next)
     set({ theme: next })
   },
@@ -411,7 +411,7 @@ export const useStore = create<WordisState>((set, get) => ({
   },
 
   setUserLevel: (level: UserLevel) => {
-    localStorage.setItem('wordis-user-level', level)
+    localStorage.setItem('jarword-user-level', level)
     set({ userLevel: level })
   },
 

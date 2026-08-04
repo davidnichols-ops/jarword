@@ -1,4 +1,4 @@
-/* Wordis service worker — offline support.
+/* Jarword service worker — offline support.
  *
  * Strategies:
  *  - App shell (HTML, JS, CSS, fonts): cache-first with network fallback.
@@ -9,7 +9,7 @@
  * CACHE_VERSION) are deleted.
  */
 
-const CACHE_VERSION = 'wordis-v1'
+const CACHE_VERSION = 'jarword-v1'
 const SHELL_CACHE = `${CACHE_VERSION}-shell`
 const API_CACHE = `${CACHE_VERSION}-api`
 

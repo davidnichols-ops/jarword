@@ -166,12 +166,12 @@ describe('useGraphFilters hook', () => {
   it('persists filters to localStorage per project', () => {
     render(<TestHook projectId="proj1" />)
     fireEvent.click(screen.getByText('set-search'))
-    expect(localStorage.getItem('wordis-graph-filters-proj1')).toContain('test')
+    expect(localStorage.getItem('jarword-graph-filters-proj1')).toContain('test')
   })
 
   it('loads persisted filters on mount', () => {
     localStorage.setItem(
-      'wordis-graph-filters-proj1',
+      'jarword-graph-filters-proj1',
       JSON.stringify({ search: 'loaded', kinds: [], minConfidence: 0, edgeKinds: [] }),
     )
     render(<TestHook projectId="proj1" />)

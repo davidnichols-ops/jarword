@@ -1,7 +1,7 @@
-/** API client — simplified mobile client that talks to the Wordis FastAPI server.
+/** API client — simplified mobile client that talks to the Jarword FastAPI server.
  *
  * Mirrors the web client's endpoints but trimmed to what the mobile stub needs.
- * The base URL defaults to a local server; override via the WORDIS_API_BASE
+ * The base URL defaults to a local server; override via the JARWORD_API_BASE
  * environment variable or the Settings screen.
  */
 
@@ -16,7 +16,7 @@ import type {
 } from '../types'
 
 const DEFAULT_BASE = 'http://localhost:8000/api'
-const API_BASE = (process.env.WORDIS_API_BASE as string | undefined) ?? DEFAULT_BASE
+const API_BASE = (process.env.JARWORD_API_BASE as string | undefined) ?? DEFAULT_BASE
 
 async function fetchJSON<T>(url: string, options?: RequestInit): Promise<T> {
   const resp = await fetch(`${API_BASE}${url}`, {

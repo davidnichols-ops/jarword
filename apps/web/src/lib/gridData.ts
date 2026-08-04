@@ -228,7 +228,7 @@ export function graphToCsv(graph: CogGraph | null): string {
 }
 
 /** Trigger a browser download of a CSV string. */
-export function downloadCsv(csv: string, filename = 'wordis-grid.csv'): void {
+export function downloadCsv(csv: string, filename = 'jarword-grid.csv'): void {
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')

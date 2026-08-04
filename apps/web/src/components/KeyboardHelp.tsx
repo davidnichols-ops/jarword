@@ -27,8 +27,8 @@ export function KeyboardHelp() {
   // Open via custom event (e.g. from the command palette)
   useEffect(() => {
     const handler = () => setOpen(true)
-    window.addEventListener('wordis:open-keyboard-help', handler)
-    return () => window.removeEventListener('wordis:open-keyboard-help', handler)
+    window.addEventListener('jarword:open-keyboard-help', handler)
+    return () => window.removeEventListener('jarword:open-keyboard-help', handler)
   }, [])
 
   if (!open) return null

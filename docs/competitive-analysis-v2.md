@@ -1,4 +1,4 @@
-# Wordis — Competitive Analysis v2
+# Jarword — Competitive Analysis v2
 
 > Where we beat the top 10, where we need work, and the white space we occupy.
 
@@ -19,7 +19,7 @@
 
 ## Where we beat every single tool
 
-### 1. Graph as source of truth (unique to Wordis)
+### 1. Graph as source of truth (unique to Jarword)
 
 No other tool has a cognitive graph as the primary data structure with documents as projections. Every other tool starts with the document and bolts structure on after. This inversion is our core differentiator and it's architecturally impossible to retrofit into existing tools.
 
@@ -29,28 +29,28 @@ No other tool has a cognitive graph as the primary data structure with documents
 - Jupyter: Cells are primary, no graph
 - LaTeX: Source file is primary, no graph
 
-### 2. Provenance on every node and edge (unique to Wordis)
+### 2. Provenance on every node and edge (unique to Jarword)
 
-Every piece of information in Wordis traces back to its source. You can click any graph node and see the exact sentence it came from. No other tool does this at the structural level.
+Every piece of information in Jarword traces back to its source. You can click any graph node and see the exact sentence it came from. No other tool does this at the structural level.
 
 - Google Docs: Track changes, but no structural provenance
 - Notion: No provenance
 - Obsidian: Links, but no provenance on the link itself
 - Zotero: Citation provenance, but only for references, not for claims
 
-### 3. Epistemic states (unique to Wordis)
+### 3. Epistemic states (unique to Jarword)
 
 Every node knows whether it's observed, inferred, hypothesized, superseded, or retracted. The graph tracks the evolution of understanding over time. No other tool has this.
 
 - All 10 tools: Binary (exists or doesn't exist). No epistemic tracking.
 
-### 4. Round-trip editing (unique to Wordis)
+### 4. Round-trip editing (unique to Jarword)
 
 Edit the graph → documents update. Edit a document → graph updates. Switch templates → same graph, different projection. This round-trip is impossible in tools where the document IS the data.
 
 ### 5. Local-first with optional cloud LLM (shared with few)
 
-Obsidian and Logseq are local-first. But they don't have integrated LLM support. Wordis combines local-first storage with local-first LLMs (Ollama, MLX) and optional cloud models.
+Obsidian and Logseq are local-first. But they don't have integrated LLM support. Jarword combines local-first storage with local-first LLMs (Ollama, MLX) and optional cloud models.
 
 ## Where we need additional assets
 
@@ -103,12 +103,12 @@ Mobile apps require a different UI framework. We defer this.
                           |
           Mem.ai          |     Obsidian
           Roam            |     Logseq
-                          |     Wordis
+                          |     Jarword
                           |
                     Understanding-focused
 ```
 
-Wordis occupies the bottom-right quadrant: **local-first + understanding-focused**. No other tool lives there.
+Jarword occupies the bottom-right quadrant: **local-first + understanding-focused**. No other tool lives there.
 
 Obsidian is local-first but creation-focused (you create notes, the graph is derived). Roam is understanding-focused but cloud-only. Notion is creation-focused and cloud-only.
 
@@ -120,19 +120,19 @@ The white space is real. The question is whether enough users want to live there
 
 Cells that understand their semantic context, can explain themselves, and participate in AI reasoning. Current tools either execute code (Jupyter, Wolfram) or have AI (Notion, Google), but don't combine them.
 
-**Wordis:** Grid cells can be `=LLM("Summarize this node")` or `=DEPENDS_ON()` — they're both computational and semantic.
+**Jarword:** Grid cells can be `=LLM("Summarize this node")` or `=DEPENDS_ON()` — they're both computational and semantic.
 
 ### 2. Living knowledge graph with temporal awareness
 
 A knowledge graph that tracks how relationships evolve over time. Cells show their history, relationships have provenance, the graph answers "how did we get here?"
 
-**Wordis:** Temporal indexing, epistemic states, parent_id chain, graph diff — all already built.
+**Jarword:** Temporal indexing, epistemic states, parent_id chain, graph diff — all already built.
 
 ### 3. Round-trip graph↔document editing
 
 Edit the graph, the document updates. Edit the document, the graph updates. Switch templates, the same graph reorganizes.
 
-**Wordis:** The GraphPatch system + Document Surface projection makes this possible. No other tool has the IR to support it.
+**Jarword:** The GraphPatch system + Document Surface projection makes this possible. No other tool has the IR to support it.
 
 ## Integration vs competition strategy
 
@@ -156,8 +156,8 @@ Edit the graph, the document updates. Edit the document, the graph updates. Swit
 
 ## The honest competitive assessment
 
-**Can Wordis win?** Yes, in the niche of technical researchers and engineers who need to understand dense documents. No, in the mass market of "people who just need to write a document."
+**Can Jarword win?** Yes, in the niche of technical researchers and engineers who need to understand dense documents. No, in the mass market of "people who just need to write a document."
 
-**Can incumbents kill Wordis?** Only if they rebuild their architecture around a graph IR. That's a 2-3 year rewrite for any of them. The GraphPatch + provenance + epistemic states + temporal indexing combination is 36 iterations of work that can't be bolted on.
+**Can incumbents kill Jarword?** Only if they rebuild their architecture around a graph IR. That's a 2-3 year rewrite for any of them. The GraphPatch + provenance + epistemic states + temporal indexing combination is 36 iterations of work that can't be bolted on.
 
 **The real risk:** Not incumbents — it's scope creep and shipping speed. The phased roadmap addresses this.

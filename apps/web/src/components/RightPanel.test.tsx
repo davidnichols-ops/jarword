@@ -243,7 +243,7 @@ describe('RightPanel', () => {
     render(<RightPanel />)
     await user.click(screen.getByRole('tab', { name: /outline/i }))
     await waitFor(() => {
-      expect(localStorage.getItem('wordis-right-tab')).toBe('outline')
+      expect(localStorage.getItem('jarword-right-tab')).toBe('outline')
     })
   })
 
@@ -335,7 +335,7 @@ describe('RightPanel', () => {
   })
 
   it('restores the active tab from localStorage on mount', () => {
-    localStorage.setItem('wordis-right-tab', 'outline')
+    localStorage.setItem('jarword-right-tab', 'outline')
     render(<RightPanel />)
     expect(screen.getByRole('tab', { name: /outline/i })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByText('Add headings to see outline')).toBeInTheDocument()

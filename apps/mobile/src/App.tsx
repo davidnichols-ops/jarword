@@ -1,4 +1,4 @@
-/** Wordis mobile app — main entry with stack navigation and theme provider.
+/** Jarword mobile app — main entry with stack navigation and theme provider.
  *
  * Screens: Home, GraphView, DocumentView, Settings.
  * This is a stub: navigation is wired up but data is mocked.
@@ -46,7 +46,7 @@ function Navigation() {
         <Stack.Screen
           name="Home"
           component={HomeScreen}
-          options={{ title: 'Wordis' }}
+          options={{ title: 'Jarword' }}
         />
         <Stack.Screen
           name="GraphView"

@@ -1,6 +1,6 @@
 /** useTheme — three-mode theme support (Light, Dark, System).
  *
- * The theme is persisted to localStorage under `wordis-theme`. When the
+ * The theme is persisted to localStorage under `jarword-theme`. When the
  * user selects "system", the resolved theme follows the OS preference via
  * `prefers-color-scheme` and updates live when the OS setting changes.
  *
@@ -32,7 +32,7 @@ export interface ThemeContext {
   toggleTheme: () => void
 }
 
-const STORAGE_KEY = 'wordis-theme'
+const STORAGE_KEY = 'jarword-theme'
 const MEDIA_QUERY = '(prefers-color-scheme: dark)'
 
 const ThemeContextValue = createContext<ThemeContext | null>(null)

@@ -15,8 +15,8 @@ labels: good first issue, help wanted
 
 ```bash
 # Relevant files:
-# packages/wordis-core/src/wordis_core/...
-# server/src/wordis_server/app.py
+# packages/jarword-core/src/jarword_core/...
+# server/src/jarword_server/app.py
 # apps/web/src/components/...
 ```
 

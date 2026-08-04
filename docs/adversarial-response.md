@@ -1,4 +1,4 @@
-# Wordis — Adversarial Response
+# Jarword — Adversarial Response
 
 > The adversarial review found 4 KILLED, 6 WOUNDED.
 > This document addresses each finding with a concrete fix or honest concession.
@@ -12,7 +12,7 @@
 **The fix:** We're not building an Excel competitor. We're building a **graph-backed grid view** — a projection of the graph into a table format where rows are nodes and columns are attributes/relationships/computed values. This is a fundamentally different thing from a spreadsheet:
 
 - Excel: cells contain values, formulas reference other cells
-- Wordis Grid: cells reference graph nodes, formulas query the graph
+- Jarword Grid: cells reference graph nodes, formulas query the graph
 
 The Grid Surface is a VIEW, not a separate data structure. It's the same CogGraph projected into a table. This is architecturally sound because:
 1. The GraphPatch system already handles mutations
@@ -115,7 +115,7 @@ The LLM's job is reorganization, not detection. Reorganization is a well-defined
 **The fix:** The Grid Surface is NOT a spreadsheet. It's a graph-backed table view. Positioning:
 
 - **Excel**: Pure calculation, financial modeling, data analysis. Wins on formula power, ubiquity, 40 years of ecosystem.
-- **Wordis Grid**: Semantic relationships, graph queries, LLM-powered cells. Wins on understanding, not calculation.
+- **Jarword Grid**: Semantic relationships, graph queries, LLM-powered cells. Wins on understanding, not calculation.
 
 We can ingest Excel files (CSV/XLSX) and extract graphs from them. We can export grid views to CSV/Excel. But we're not trying to be your spreadsheet. We're trying to be your understanding layer that happens to have a table view.
 

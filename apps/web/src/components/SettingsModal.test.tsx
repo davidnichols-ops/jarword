@@ -117,7 +117,7 @@ describe('SettingsModal', () => {
     fireEvent.click(screen.getByText('Editor'))
     const slider = screen.getByRole('slider', { name: /font size/i })
     fireEvent.change(slider, { target: { value: '18' } })
-    expect(localStorage.getItem('wordis-font-size')).toBe('18')
+    expect(localStorage.getItem('jarword-font-size')).toBe('18')
   })
 
   it('accent color picker updates localStorage', () => {
@@ -128,12 +128,12 @@ describe('SettingsModal', () => {
     )
     if (swatches.length > 0) {
       fireEvent.click(swatches[1])
-      expect(localStorage.getItem('wordis-accent')).toBeTruthy()
+      expect(localStorage.getItem('jarword-accent')).toBeTruthy()
     }
   })
 
   it('Show Onboarding Again clears localStorage and calls callback', () => {
-    localStorage.setItem('wordis-onboarded', 'true')
+    localStorage.setItem('jarword-onboarded', 'true')
     const onShowOnboarding = vi.fn()
     const onClose = vi.fn()
     render(
@@ -148,24 +148,24 @@ describe('SettingsModal', () => {
     fireEvent.click(aboutTab!) // About tab
     const btn = screen.getByText(/show onboarding again/i)
     fireEvent.click(btn)
-    expect(localStorage.getItem('wordis-onboarded')).toBeNull()
+    expect(localStorage.getItem('jarword-onboarded')).toBeNull()
     expect(onShowOnboarding).toHaveBeenCalled()
     expect(onClose).toHaveBeenCalled()
   })
 
-  it('Reset All Settings clears all wordis-* keys', () => {
-    localStorage.setItem('wordis-accent', '#ff0000')
-    localStorage.setItem('wordis-font-size', '20')
-    localStorage.setItem('wordis-onboarded', 'true')
+  it('Reset All Settings clears all jarword-* keys', () => {
+    localStorage.setItem('jarword-accent', '#ff0000')
+    localStorage.setItem('jarword-font-size', '20')
+    localStorage.setItem('jarword-onboarded', 'true')
     localStorage.setItem('other-key', 'keep')
     render(<SettingsModal open={true} onClose={() => {}} />)
     const tabs = screen.getAllByRole('tab')
     const aboutTab = tabs.find((t) => t.textContent === 'About')
     fireEvent.click(aboutTab!) // About tab
     fireEvent.click(screen.getByText(/reset all settings/i))
-    expect(localStorage.getItem('wordis-accent')).toBeNull()
-    expect(localStorage.getItem('wordis-font-size')).toBeNull()
-    expect(localStorage.getItem('wordis-onboarded')).toBeNull()
+    expect(localStorage.getItem('jarword-accent')).toBeNull()
+    expect(localStorage.getItem('jarword-font-size')).toBeNull()
+    expect(localStorage.getItem('jarword-onboarded')).toBeNull()
     expect(localStorage.getItem('other-key')).toBe('keep')
   })
 

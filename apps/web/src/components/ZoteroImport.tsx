@@ -13,10 +13,10 @@ import { useFocusTrap } from '../hooks/useFocusTrap'
 
 /** localStorage keys for Zotero settings. */
 const ZOTERO_KEYS = {
-  apiKey: 'wordis-zotero-api-key',
-  libraryId: 'wordis-zotero-library-id',
-  libraryType: 'wordis-zotero-library-type',
-  lastSync: 'wordis-zotero-last-sync',
+  apiKey: 'jarword-zotero-api-key',
+  libraryId: 'jarword-zotero-library-id',
+  libraryType: 'jarword-zotero-library-type',
+  lastSync: 'jarword-zotero-last-sync',
 } as const
 
 /** Read a string from localStorage with a fallback. */
@@ -38,7 +38,7 @@ function writeSetting(key: string, value: string): void {
 }
 
 export interface ZoteroImportProps {
-  /** The current Wordis project ID. */
+  /** The current Jarword project ID. */
   projectId: string
   /** Called when the panel should close. */
   onClose?: () => void

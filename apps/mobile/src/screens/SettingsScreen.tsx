@@ -112,14 +112,14 @@ export function SettingsScreen(_: Props) {
           ABOUT
         </Text>
         <View style={[styles.aboutCard, { backgroundColor: colors.surface, borderColor: colors.surfaceBorder }]}>
-          <Text style={[styles.aboutTitle, { color: colors.text }]}>Wordis Mobile</Text>
+          <Text style={[styles.aboutTitle, { color: colors.text }]}>Jarword Mobile</Text>
           <Text style={[styles.aboutText, { color: colors.textSecondary }]}>
             Version 0.1.0 (stub)
           </Text>
           <Text style={[styles.aboutText, { color: colors.textSecondary }]}>
             A local-first cognitive computing environment. The mobile app is a
             companion viewer for CogGraphs and documents produced by the
-            Wordis server.
+            Jarword server.
           </Text>
           <Text style={[styles.aboutText, { color: colors.textSecondary }]}>
             Provenance is non-negotiable: every node and edge traces to a

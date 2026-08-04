@@ -171,7 +171,7 @@ export function NodeDetailPanel({ nodeId, onClose }: NodeDetailPanelProps) {
       await api.submitPatch(currentProject.id, {
         op: 'remove_node',
         node_id: node.id,
-        author: 'wordis-ui',
+        author: 'jarword-ui',
         intent: 'delete_node',
         reason: 'Deleted via node detail panel',
         verification: 'user_confirmed',

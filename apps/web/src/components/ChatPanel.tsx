@@ -55,7 +55,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
 ]
 
 /** localStorage key prefix for per-project chat history. */
-const STORAGE_PREFIX = 'wordis-chat-'
+const STORAGE_PREFIX = 'jarword-chat-'
 
 /** Maximum number of messages retained in persisted history. */
 const MAX_HISTORY = 100
@@ -642,7 +642,7 @@ export function ChatPanel({ projectId }: ChatPanelProps) {
           <Sparkles size={28} aria-hidden="true" />
           <p className="chat-empty-title">Chat with your graph</p>
           <p className="chat-empty-hint">
-            Open a project to start a conversation with the Wordis assistant.
+            Open a project to start a conversation with the Jarword assistant.
           </p>
         </div>
       </div>

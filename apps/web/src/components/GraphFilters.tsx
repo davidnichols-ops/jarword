@@ -8,7 +8,7 @@
  * - Reset button
  *
  * Filter state is persisted to localStorage per project under the key
- * `wordis-graph-filters-{projectId}`. Non-matching nodes/edges are reported
+ * `jarword-graph-filters-{projectId}`. Non-matching nodes/edges are reported
  * to the parent via `onFilteredChange` so the graph can dim them (structure
  * stays visible) rather than remove them entirely.
  *
@@ -73,7 +73,7 @@ const ALL_EDGE_KINDS: EdgeKind[] = [
   'answers', 'assumes',
 ]
 
-const STORAGE_PREFIX = 'wordis-graph-filters-'
+const STORAGE_PREFIX = 'jarword-graph-filters-'
 const DEBOUNCE_MS = 200
 
 // ─── Fuzzy match ───────────────────────────────────────────────────────

@@ -1,19 +1,19 @@
-# fly.toml app configuration file generated for wordis on 2026-08-04T20:12:06Z
+# fly.toml app configuration file generated for jarword on 2026-08-04T20:12:06Z
 #
 # See https://fly.io/docs/reference/configuration/ for information about how to use this file.
 #
 
-app = 'wordis'
+app = 'jarword'
 primary_region = 'ord'
 
 [build]
   dockerfile = 'Dockerfile'
 
 [env]
-  WORDIS_DATA_DIR = '/data'
+  JARWORD_DATA_DIR = '/data'
 
 [[mounts]]
-  source = 'wordis_data'
+  source = 'jarword_data'
   destination = '/data'
 
 [http_service]

@@ -109,7 +109,7 @@ const mockAsyncStorage = {
   },
 }
 
-const STORAGE_KEY = 'wordis.theme'
+const STORAGE_KEY = 'jarword.theme'
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme()

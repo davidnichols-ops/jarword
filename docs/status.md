@@ -1,4 +1,4 @@
-# Wordis — Status
+# Jarword — Status
 
 ## Current State
 
@@ -8,7 +8,7 @@ SQLite store → queryable via CLI, server, and web UI.
 
 ## What Works
 
-### Core (wordis-core)
+### Core (jarword-core)
 - CogGraph IR with 16 node kinds, 17 edge kinds, provenance, confidence, model attribution
 - SQLite store with FTS5 full-text search, composite keys for graph versioning
 - NetworkX view with topological sort, centrality, shortest path, neighborhood, stats
@@ -17,7 +17,7 @@ SQLite store → queryable via CLI, server, and web UI.
 - Project management (create, open, store lifecycle)
 - Plugin protocol stub
 
-### Ingestion (wordis-ingest)
+### Ingestion (jarword-ingest)
 - Parsers: txt, markdown (with heading/section detection), json
 - Chunker: section-aware, paragraph-aware, configurable size
 - Deterministic extractor: versioned names, CamelCase, ALL_CAPS, metrics, relations
@@ -48,14 +48,14 @@ SQLite store → queryable via CLI, server, and web UI.
 - Zustand state management
 - Builds clean (339KB JS gzipped to 109KB)
 
-### Widgets (wordis-widgets)
+### Widgets (jarword-widgets)
 - Widget protocol + registry
 - DecisionWidget: decisions, tradeoffs, risks, alternatives
 - TimelineWidget: causal ordering via topological sort
 - ArchitectureWidget: system/component/tool hierarchy, bottlenecks
 - PuzzleWidget: difficulty, domains, reasoning paths
 
-### Operator Gauntlet (wordis-gauntlet)
+### Operator Gauntlet (jarword-gauntlet)
 - 10-criterion rubric with weighted scoring
 - 3 seed scenarios (easy, medium, hard)
 - Deterministic property checks (count, label, kind, DAG, edge kind)

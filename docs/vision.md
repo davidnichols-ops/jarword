@@ -1,21 +1,21 @@
-# Wordis — Vision
+# Jarword — Vision
 
 > Existing tools optimize information **creation**.
 > Google Docs optimizes writing. Excel optimizes numbers. Canva optimizes
 > visuals. Notion optimizes organization.
-> **Wordis optimizes understanding.**
+> **Jarword optimizes understanding.**
 
 ## The thesis in one sentence
 
 A document is a projection of a higher-dimensional cognitive structure — a
 graph of concepts, claims, evidence, and dependencies. Reading is one
-traversal of that structure. Wordis makes the structure first-class:
+traversal of that structure. Jarword makes the structure first-class:
 editable, queryable, and agent-extensible, all locally.
 
 ## What changes for the user
 
 Today you read linearly. You scroll a 40-page paper, hold the dependency
-graph in your head, and lose it when you close the tab. Wordis externalizes
+graph in your head, and lose it when you close the tab. Jarword externalizes
 that graph. You don't read a document — you **explore** it:
 
 - See the concept map before you read a word.
@@ -41,7 +41,7 @@ Three things that never coexisted cheap-and-local before 2025-2026:
 Before this, automatic graph extraction meant a cloud API and a graph
 database. Now it means a laptop.
 
-## What Wordis is NOT
+## What Jarword is NOT
 
 - Not a note-taking app. It ingests existing documents; it doesn't replace
   your editor.
@@ -57,7 +57,7 @@ database. Now it means a laptop.
 
 ## The wedge against incumbents
 
-| Capability | Obsidian | Notion AI | Khoj | SciSpace | **Wordis** |
+| Capability | Obsidian | Notion AI | Khoj | SciSpace | **Jarword** |
 |---|---|---|---|---|---|
 | Local-first | yes | no | yes | no | **yes** |
 | Auto-extraction from prose | no | partial | partial | papers only | **yes (any text)** |

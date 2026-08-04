@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Wordis</title>
+    <title>Jarword</title>
     <script>
       (function() {
-        const theme = localStorage.getItem('wordis-theme') || 'system';
+        const theme = localStorage.getItem('jarword-theme') || 'system';
         const resolved = theme === 'system'
           ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
           : theme;

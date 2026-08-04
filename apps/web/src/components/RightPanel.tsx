@@ -10,7 +10,7 @@
  * Features:
  * - Tab bar at top (horizontal, icon + label)
  * - Active tab highlighted with accent color
- * - Tab state persisted to localStorage ('wordis-right-tab')
+ * - Tab state persisted to localStorage ('jarword-right-tab')
  * - Default tab: 'chat'
  * - Selecting a node auto-switches to 'details'; deselecting returns to the
  *   previous tab.
@@ -41,7 +41,7 @@ type TabId = 'outline' | 'chat' | 'details' | 'agents' | 'jupyter' | 'collab' | 
 /** Ordered list of tabs — used for cycling. */
 const TAB_ORDER: TabId[] = ['outline', 'chat', 'details', 'agents', 'jupyter', 'collab', 'changes', 'comments', 'history', 'toc']
 
-const STORAGE_KEY = 'wordis-right-tab'
+const STORAGE_KEY = 'jarword-right-tab'
 
 /** Read the persisted tab, falling back to the default. */
 function readStoredTab(): TabId {

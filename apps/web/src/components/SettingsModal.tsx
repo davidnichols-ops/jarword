@@ -2,7 +2,7 @@
  *
  * A tabbed modal with four sections: Appearance, Editor, Google Drive, and
  * About. Settings apply immediately (no save button) and are persisted to
- * localStorage under `wordis-*` keys. Closes on Escape, backdrop click, or
+ * localStorage under `jarword-*` keys. Closes on Escape, backdrop click, or
  * the X button. Reuses the existing ThemeToggle, UserLevel, and
  * GoogleDriveConnect components so behaviour stays consistent with the rest
  * of the app.
@@ -44,13 +44,13 @@ const ACCENT_COLORS = ['#6366f1', '#0891b2', '#059669', '#d97706', '#dc2626'] as
 
 /** localStorage keys managed by the settings modal. */
 const KEYS = {
-  accent: 'wordis-accent',
-  fontSize: 'wordis-font-size',
-  spellcheck: 'wordis-spellcheck',
-  autosave: 'wordis-autosave',
-  autosync: 'wordis-autosync',
-  lineNumbers: 'wordis-line-numbers',
-  onboarded: 'wordis-onboarded',
+  accent: 'jarword-accent',
+  fontSize: 'jarword-font-size',
+  spellcheck: 'jarword-spellcheck',
+  autosave: 'jarword-autosave',
+  autosync: 'jarword-autosync',
+  lineNumbers: 'jarword-line-numbers',
+  onboarded: 'jarword-onboarded',
 } as const
 
 /** Default editor font size in pixels. */
@@ -225,13 +225,13 @@ export function SettingsModal({ open, onClose, onShowOnboarding, onOpenPlugins }
     onClose()
   }, [onShowOnboarding, onClose])
 
-  /** Remove every `wordis-*` key from localStorage, then close. */
+  /** Remove every `jarword-*` key from localStorage, then close. */
   const handleResetAll = useCallback(() => {
     try {
       const toRemove: string[] = []
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i)
-        if (key && key.startsWith('wordis-')) toRemove.push(key)
+        if (key && key.startsWith('jarword-')) toRemove.push(key)
       }
       for (const key of toRemove) localStorage.removeItem(key)
     } catch {
@@ -737,7 +737,7 @@ function AboutSection({ version, onShowOnboarding, onResetAll }: AboutSectionPro
       <div className="settings-item">
         <div className="settings-label-group">
           <span className="settings-label">Version</span>
-          <span className="settings-description">Wordis web application version.</span>
+          <span className="settings-description">Jarword web application version.</span>
         </div>
         <div className="settings-control">
           <span className="settings-version" data-testid="settings-version">
@@ -828,7 +828,7 @@ function AboutSection({ version, onShowOnboarding, onResetAll }: AboutSectionPro
         <div className="settings-label-group">
           <span className="settings-label">Reset</span>
           <span className="settings-description">
-            Clear all Wordis preferences from localStorage. This cannot be undone.
+            Clear all Jarword preferences from localStorage. This cannot be undone.
           </span>
         </div>
         <div className="settings-control">

@@ -185,7 +185,7 @@ describe('CommandPalette', () => {
   it('shows the Recent group when there are recent items and search is empty', () => {
     // Seed recent items directly in localStorage
     localStorage.setItem(
-      'wordis-command-recent',
+      'jarword-command-recent',
       JSON.stringify([{ id: 'nav-graph', label: 'Go to Graph', commandId: 'nav-graph' }])
     )
     render(<CommandPalette />)
@@ -263,14 +263,14 @@ describe('CommandPalette', () => {
   it('Keyboard Shortcuts command dispatches the open-help event', async () => {
     const user = userEvent.setup()
     const spy = vi.fn()
-    window.addEventListener('wordis:open-keyboard-help', spy)
+    window.addEventListener('jarword:open-keyboard-help', spy)
     render(<CommandPalette />)
     pressCmdK()
     const input = screen.getByRole('combobox')
     await user.type(input, 'keyboard shortcuts')
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(spy).toHaveBeenCalled()
-    window.removeEventListener('wordis:open-keyboard-help', spy)
+    window.removeEventListener('jarword:open-keyboard-help', spy)
   })
 
   it('Undo command calls the store undo action', async () => {

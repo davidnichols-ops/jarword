@@ -21,9 +21,9 @@ beforeEach(() => {
 describe('OnboardingWizard', () => {
   it('renders step 1 (welcome) by default', () => {
     render(<OnboardingWizard onComplete={vi.fn()} />)
-    expect(screen.getByText('Wordis')).toBeInTheDocument()
+    expect(screen.getByText('Jarword')).toBeInTheDocument()
     expect(
-      screen.getByText('Wordis turns documents into understanding'),
+      screen.getByText('Jarword turns documents into understanding'),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Get Started' })).toBeInTheDocument()
   })
@@ -68,13 +68,13 @@ describe('OnboardingWizard', () => {
     expect(screen.getByText('Backpropagation')).toBeInTheDocument()
   })
 
-  it('"Start Using Wordis" completes onboarding and sets localStorage', async () => {
+  it('"Start Using Jarword" completes onboarding and sets localStorage', async () => {
     const user = userEvent.setup()
     const onComplete = vi.fn()
     render(<OnboardingWizard onComplete={onComplete} />)
     await user.click(screen.getByRole('button', { name: 'Get Started' }))
     await user.click(screen.getByRole('button', { name: 'Create Document' }))
-    await user.click(screen.getByRole('button', { name: 'Start Using Wordis' }))
+    await user.click(screen.getByRole('button', { name: 'Start Using Jarword' }))
     expect(onComplete).toHaveBeenCalledTimes(1)
     expect(localStorage.getItem(ONBOARDED_KEY)).toBe('true')
   })

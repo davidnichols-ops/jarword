@@ -14,7 +14,7 @@ import { exportDocumentToPdf } from '../lib/exportPdf'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 
 /** localStorage key for recent command palette items. */
-const RECENT_KEY = 'wordis-command-recent'
+const RECENT_KEY = 'jarword-command-recent'
 /** Maximum number of recent items to retain. */
 const RECENT_MAX = 5
 
@@ -77,7 +77,7 @@ const COMMANDS: CommandDef[] = [
   { id: 'nav-graph', label: 'Go to Graph', group: 'Navigation', shortcut: 'G G', keywords: ['view', 'coggraph'], run: (c) => { c.setView('graph'); c.recordRecent({ id: 'nav-graph', label: 'Go to Graph', commandId: 'nav-graph' }) } },
   { id: 'nav-grid', label: 'Go to Grid', group: 'Navigation', shortcut: 'G R', keywords: ['view', 'table', 'spreadsheet'], run: (c) => { c.setView('grid'); c.recordRecent({ id: 'nav-grid', label: 'Go to Grid', commandId: 'nav-grid' }) } },
   { id: 'nav-canvas', label: 'Go to Canvas', group: 'Navigation', shortcut: 'G C', keywords: ['view', 'infinite'], run: (c) => { c.setView('canvas'); c.recordRecent({ id: 'nav-canvas', label: 'Go to Canvas', commandId: 'nav-canvas' }) } },
-  { id: 'nav-search', label: 'Search', group: 'Navigation', shortcut: '⌘⇧F', keywords: ['find', 'global', 'documents', 'graph', 'nodes'], run: (c) => { window.dispatchEvent(new CustomEvent('wordis:open-global-search')); c.recordRecent({ id: 'nav-search', label: 'Search', commandId: 'nav-search' }) } },
+  { id: 'nav-search', label: 'Search', group: 'Navigation', shortcut: '⌘⇧F', keywords: ['find', 'global', 'documents', 'graph', 'nodes'], run: (c) => { window.dispatchEvent(new CustomEvent('jarword:open-global-search')); c.recordRecent({ id: 'nav-search', label: 'Search', commandId: 'nav-search' }) } },
 
   // Creation
   { id: 'create-document', label: 'New Document', group: 'Creation', shortcut: 'N D', keywords: ['add', 'create', 'ingest'], run: (c) => { c.setView('document'); c.recordRecent({ id: 'create-document', label: 'New Document', commandId: 'create-document' }) } },
@@ -92,8 +92,8 @@ const COMMANDS: CommandDef[] = [
   { id: 'action-export-graph', label: 'Export graph…', group: 'Actions', keywords: ['export', 'graph', 'markdown', 'latex', 'html', 'json', 'mermaid', 'csv', 'download', 'save'], run: (c) => { c.openExportDialog(); c.recordRecent({ id: 'action-export-graph', label: 'Export graph…', commandId: 'action-export-graph' }) } },
 
   // Settings
-  { id: 'settings-open', label: 'Open Settings', group: 'Settings', keywords: ['preferences', 'config'], run: (c) => { window.dispatchEvent(new CustomEvent('wordis:open-settings')); c.recordRecent({ id: 'settings-open', label: 'Open Settings', commandId: 'settings-open' }) } },
-  { id: 'settings-shortcuts', label: 'Keyboard Shortcuts', group: 'Settings', shortcut: '?', keywords: ['help', 'hotkeys'], run: (c) => { window.dispatchEvent(new CustomEvent('wordis:open-keyboard-help')); c.recordRecent({ id: 'settings-shortcuts', label: 'Keyboard Shortcuts', commandId: 'settings-shortcuts' }) } },
+  { id: 'settings-open', label: 'Open Settings', group: 'Settings', keywords: ['preferences', 'config'], run: (c) => { window.dispatchEvent(new CustomEvent('jarword:open-settings')); c.recordRecent({ id: 'settings-open', label: 'Open Settings', commandId: 'settings-open' }) } },
+  { id: 'settings-shortcuts', label: 'Keyboard Shortcuts', group: 'Settings', shortcut: '?', keywords: ['help', 'hotkeys'], run: (c) => { window.dispatchEvent(new CustomEvent('jarword:open-keyboard-help')); c.recordRecent({ id: 'settings-shortcuts', label: 'Keyboard Shortcuts', commandId: 'settings-shortcuts' }) } },
 ]
 
 const GROUP_ORDER: CommandDef['group'][] = ['Navigation', 'Creation', 'Actions', 'Settings']
@@ -178,7 +178,7 @@ export function CommandPalette() {
   }, [editor, currentDocument])
 
   const openExportDialog = useCallback(() => {
-    window.dispatchEvent(new CustomEvent('wordis:open-export-dialog'))
+    window.dispatchEvent(new CustomEvent('jarword:open-export-dialog'))
   }, [])
 
   const runCommand = useCallback(

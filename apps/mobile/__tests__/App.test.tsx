@@ -1,4 +1,4 @@
-/** Basic structural tests for the Wordis mobile stub.
+/** Basic structural tests for the Jarword mobile stub.
  *
  * These use react-test-renderer directly so they don't depend on a specific
  * jest preset being installed. They verify that the key components render

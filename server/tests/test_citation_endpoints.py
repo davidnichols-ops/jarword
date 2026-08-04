@@ -2,8 +2,8 @@
 
 import pytest
 from fastapi.testclient import TestClient
-from wordis_core.citations import Citation
-from wordis_server.app import (
+from jarword_core.citations import Citation
+from jarword_server.app import (
     _citation_searcher,
     _project_citations,
     _projects_by_id,

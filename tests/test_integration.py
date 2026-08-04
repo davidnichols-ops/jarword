@@ -14,14 +14,14 @@ import json
 
 import pytest
 from typer.testing import CliRunner
-from wordis_cli.main import app as cli_app
-from wordis_core.events import EventBus, EventKind
-from wordis_core.graph.models import EdgeKind, GraphPatch, NodeKind, Provenance
-from wordis_core.graph.patch import apply_patch
-from wordis_core.project import create_project
-from wordis_gauntlet import generate_gauntlet, run_gauntlet
-from wordis_ingest.pipeline import ingest_text
-from wordis_widgets import default_registry
+from jarword_cli.main import app as cli_app
+from jarword_core.events import EventBus, EventKind
+from jarword_core.graph.models import EdgeKind, GraphPatch, NodeKind, Provenance
+from jarword_core.graph.patch import apply_patch
+from jarword_core.project import create_project
+from jarword_gauntlet import generate_gauntlet, run_gauntlet
+from jarword_ingest.pipeline import ingest_text
+from jarword_widgets import default_registry
 
 
 @pytest.fixture
@@ -194,7 +194,7 @@ class TestServerIntegration:
     def test_server_full_workflow(self, tmp_path):
         """Test the full server workflow: create -> ingest -> query."""
         from fastapi.testclient import TestClient
-        from wordis_server.app import _projects_by_id, app
+        from jarword_server.app import _projects_by_id, app
 
         _projects_by_id.clear()
         client = TestClient(app)

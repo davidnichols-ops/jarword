@@ -1,13 +1,13 @@
-# Contributing to Wordis
+# Contributing to Jarword
 
-Thanks for your interest in contributing! Wordis is a local-first cognitive computing environment — we welcome features, bug fixes, docs, and ideas.
+Thanks for your interest in contributing! Jarword is a local-first cognitive computing environment — we welcome features, bug fixes, docs, and ideas.
 
 ## Quick start
 
 ```bash
 # Clone your fork
-git clone https://github.com/YOUR-USERNAME/wordis.git
-cd wordis
+git clone https://github.com/YOUR-USERNAME/jarword.git
+cd jarword
 
 # Install Python deps
 uv sync
@@ -16,7 +16,7 @@ uv sync
 cd apps/web && npm install && cd ..
 
 # Start backend + frontend (two terminals)
-uv run uvicorn wordis_server.app:app --reload --port 8000
+uv run uvicorn jarword_server.app:app --reload --port 8000
 cd apps/web && npm run dev
 ```
 
@@ -26,10 +26,10 @@ Open http://localhost:5173.
 
 ```
 packages/
-  wordis-core/       # Graph, ingest, cognition, collaboration, comments, track changes
-  wordis-ingest/     # PDF, DOCX, Markdown parsers
-  wordis-widgets/    # UI utilities
-  wordis-gauntlet/   # Benchmarks
+  jarword-core/       # Graph, ingest, cognition, collaboration, comments, track changes
+  jarword-ingest/     # PDF, DOCX, Markdown parsers
+  jarword-widgets/    # UI utilities
+  jarword-gauntlet/   # Benchmarks
 server/              # FastAPI backend — all REST endpoints
 cli/                 # CLI tool (jarvis)
 apps/web/            # React frontend (Vite, TipTap, ReactFlow)
@@ -40,17 +40,17 @@ tests/               # Integration tests
 
 ### 1. Pick something to build
 
-- Browse [open issues](https://github.com/davidnicholsop/wordis/issues) for `good first issue` or `feature-request` labels
+- Browse [open issues](https://github.com/davidnicholsop/jarword/issues) for `good first issue` or `feature-request` labels
 - Or open a new issue describing what you want to build
 
 ### 2. Follow existing patterns
 
 **Backend (Python):**
-- Endpoints go in `server/src/wordis_server/app.py`
-- Core logic goes in `packages/wordis-core/src/wordis_core/`
+- Endpoints go in `server/src/jarword_server/app.py`
+- Core logic goes in `packages/jarword-core/src/jarword_core/`
 - Use Pydantic v2 for all models
 - All graph mutations go through `GraphPatch` (never direct mutation)
-- Tests: `server/tests/test_<feature>.py` or `packages/wordis-core/tests/test_<feature>.py`
+- Tests: `server/tests/test_<feature>.py` or `packages/jarword-core/tests/test_<feature>.py`
 
 **Frontend (React/TypeScript):**
 - Components go in `apps/web/src/components/`

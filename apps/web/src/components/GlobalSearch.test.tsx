@@ -232,7 +232,7 @@ describe('GlobalSearch', () => {
   })
 
   it('shows recent searches when input is empty', () => {
-    localStorage.setItem('wordis-recent-searches', JSON.stringify(['YOLO', 'CoreML']))
+    localStorage.setItem('jarword-recent-searches', JSON.stringify(['YOLO', 'CoreML']))
     render(<GlobalSearch />)
     pressCmdShiftF()
     expect(screen.getByText('Recent searches')).toBeInTheDocument()
@@ -241,7 +241,7 @@ describe('GlobalSearch', () => {
   })
 
   it('clicking a recent search fills the input', () => {
-    localStorage.setItem('wordis-recent-searches', JSON.stringify(['YOLO']))
+    localStorage.setItem('jarword-recent-searches', JSON.stringify(['YOLO']))
     const user = userEvent.setup()
     render(<GlobalSearch />)
     pressCmdShiftF()
@@ -294,11 +294,11 @@ describe('GlobalSearch', () => {
     expect(recent).toContain('notes')
   })
 
-  it('opens via the wordis:open-global-search custom event', async () => {
+  it('opens via the jarword:open-global-search custom event', async () => {
     render(<GlobalSearch />)
     // Wait for useEffect to attach the event listener
     await act(async () => {
-      window.dispatchEvent(new CustomEvent('wordis:open-global-search'))
+      window.dispatchEvent(new CustomEvent('jarword:open-global-search'))
     })
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })

@@ -1,8 +1,8 @@
-# Wordis — Agent Guide
+# Jarword — Agent Guide
 
 ## Project
 
-Wordis is a local-first cognitive computing environment. It optimizes
+Jarword is a local-first cognitive computing environment. It optimizes
 **understanding**, not creation. The core primitive is a provenance-bearing
 transformation pipeline: raw information → structured cognition → action
 surface. The current representation of "structured cognition" is the
@@ -43,9 +43,9 @@ uv run pytest
 uv run ruff check packages server cli tests
 
 # CLI demo
-uv run wordis init my-project
-uv run wordis ingest my-project file.md
-uv run wordis graph my-project
+uv run jarword init my-project
+uv run jarword ingest my-project file.md
+uv run jarword graph my-project
 
 # Server
 uv run uvicorn server.app:app --reload --port 8000

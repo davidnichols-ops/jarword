@@ -47,7 +47,7 @@ export function GridSurface() {
 
   const handleExportCsv = useCallback(() => {
     const csv = sheetsToCsv(sheets, 'Nodes')
-    downloadCsv(csv, `wordis-grid-${currentGraph?.id?.slice(0, 8) ?? 'new'}.csv`)
+    downloadCsv(csv, `jarword-grid-${currentGraph?.id?.slice(0, 8) ?? 'new'}.csv`)
   }, [sheets, currentGraph])
 
   const handleImportCsv = useCallback(async (file: File) => {

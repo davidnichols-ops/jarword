@@ -1,5 +1,5 @@
 /**
- * SplitLayout — three-pane resizable layout for the Wordis web app.
+ * SplitLayout — three-pane resizable layout for the Jarword web app.
  *
  * Sidebar | Main | Right Panel. All panes are resizable via drag handles,
  * collapsible via chevron buttons, and persist their sizes + collapsed
@@ -18,8 +18,8 @@ import { ChevronLeft, ChevronRight, GripVertical } from 'lucide-react'
 /** Persisted layout: map of panel id → percentage (0..100). */
 type SavedLayout = Record<string, number>
 
-const STORAGE_KEY_LAYOUT = 'wordis-split-layout'
-const STORAGE_KEY_COLLAPSED = 'wordis-split-collapsed'
+const STORAGE_KEY_LAYOUT = 'jarword-split-layout'
+const STORAGE_KEY_COLLAPSED = 'jarword-split-collapsed'
 
 /** Default panel sizes in pixels (main is flexible — takes remaining space). */
 const DEFAULTS = {
@@ -34,9 +34,9 @@ const CONSTRAINTS = {
 } as const
 
 const PANEL_IDS = {
-  sidebar: 'wordis-sidebar',
-  main: 'wordis-main',
-  right: 'wordis-right',
+  sidebar: 'jarword-sidebar',
+  main: 'jarword-main',
+  right: 'jarword-right',
 } as const
 
 /** Build the default layout map from panel IDs and their default sizes. */
@@ -168,12 +168,12 @@ export function SplitLayout({ sidebar, main, right }: SplitLayoutProps) {
     <div className="split-layout" role="presentation">
       <Group
         groupRef={groupRef}
-        id="wordis-split"
+        id="jarword-split"
         orientation="horizontal"
         defaultLayout={savedLayout}
         onLayoutChanged={handleLayoutChanged}
         className="split-layout-group"
-        aria-label="Wordis resizable layout"
+        aria-label="Jarword resizable layout"
       >
         {/* ── Left Sidebar ── */}
         <Panel
@@ -194,7 +194,7 @@ export function SplitLayout({ sidebar, main, right }: SplitLayoutProps) {
 
         {/* Handle: sidebar | main — drag to resize, double-click to reset */}
         <Separator
-          id="wordis-sep-sidebar"
+          id="jarword-sep-sidebar"
           className="split-handle"
           aria-label="Resize sidebar. Double-click to reset. Use arrow keys to resize."
         >
@@ -228,7 +228,7 @@ export function SplitLayout({ sidebar, main, right }: SplitLayoutProps) {
 
         {/* Handle: main | right — drag to resize, double-click to reset */}
         <Separator
-          id="wordis-sep-right"
+          id="jarword-sep-right"
           className="split-handle"
           aria-label="Resize right panel. Double-click to reset. Use arrow keys to resize."
         >

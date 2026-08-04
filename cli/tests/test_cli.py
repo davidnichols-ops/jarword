@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from wordis_cli.main import app
+from jarword_cli.main import app
 from typer.testing import CliRunner
 
 
@@ -36,8 +36,8 @@ class TestInit:
         p = str(tmp_path / "new-proj")
         result = runner.invoke(app, ["init", p])
         assert result.exit_code == 0
-        assert (tmp_path / "new-proj" / ".wordis").exists()
-        assert (tmp_path / "new-proj" / ".wordis" / "db.sqlite").exists()
+        assert (tmp_path / "new-proj" / ".jarword").exists()
+        assert (tmp_path / "new-proj" / ".jarword" / "db.sqlite").exists()
 
     def test_init_with_name(self, runner, tmp_path):
         p = str(tmp_path / "named-proj")
@@ -158,23 +158,23 @@ class TestCognitiveCommands:
     """Tests for the cognitive CLI commands (iteration 18)."""
 
     def test_think(self, runner, project_with_doc):
-        """wordis think should run a cognitive cycle."""
+        """jarword think should run a cognitive cycle."""
         result = runner.invoke(app, ["think", project_with_doc])
         assert result.exit_code == 0
         assert "Cognitive Cycle" in result.stdout
 
     def test_think_no_graph(self, runner, project):
-        """wordis think should fail if no graph exists."""
+        """jarword think should fail if no graph exists."""
         result = runner.invoke(app, ["think", project])
         assert result.exit_code == 1
 
     def test_think_nonexistent_project(self, runner, tmp_path):
-        """wordis think should fail for nonexistent project."""
+        """jarword think should fail for nonexistent project."""
         result = runner.invoke(app, ["think", str(tmp_path / "no-proj")])
         assert result.exit_code == 1
 
     def test_explain(self, runner, project_with_doc):
-        """wordis explain should explain a node."""
+        """jarword explain should explain a node."""
         # First get a node ID from the graph
         result = runner.invoke(app, ["nodes", project_with_doc])
         assert result.exit_code == 0
@@ -184,29 +184,29 @@ class TestCognitiveCommands:
         assert "unknown" in result.stdout or "Explanation" in result.stdout
 
     def test_explain_nonexistent_project(self, runner, tmp_path):
-        """wordis explain should fail for nonexistent project."""
+        """jarword explain should fail for nonexistent project."""
         result = runner.invoke(app, ["explain", str(tmp_path / "no-proj"), "n1"])
         assert result.exit_code == 1
 
     def test_timeline(self, runner, project_with_doc):
-        """wordis timeline should show the timeline."""
+        """jarword timeline should show the timeline."""
         result = runner.invoke(app, ["timeline", project_with_doc])
         assert result.exit_code == 0
         assert "Timeline" in result.stdout
 
     def test_timeline_empty_project(self, runner, project):
-        """wordis timeline on empty project should show no graphs."""
+        """jarword timeline on empty project should show no graphs."""
         result = runner.invoke(app, ["timeline", project])
         assert result.exit_code == 0
         assert "No graphs" in result.stdout
 
     def test_timeline_nonexistent_project(self, runner, tmp_path):
-        """wordis timeline should fail for nonexistent project."""
+        """jarword timeline should fail for nonexistent project."""
         result = runner.invoke(app, ["timeline", str(tmp_path / "no-proj")])
         assert result.exit_code == 1
 
     def test_diff_same_graph(self, runner, project_with_doc):
-        """wordis diff with the same graph should show no changes."""
+        """jarword diff with the same graph should show no changes."""
         # Get the head graph ID from the info command
         result = runner.invoke(app, ["graph", project_with_doc])
         assert result.exit_code == 0
@@ -216,6 +216,6 @@ class TestCognitiveCommands:
         assert result.exit_code == 1
 
     def test_diff_nonexistent_project(self, runner, tmp_path):
-        """wordis diff should fail for nonexistent project."""
+        """jarword diff should fail for nonexistent project."""
         result = runner.invoke(app, ["diff", str(tmp_path / "no-proj"), "g1", "g2"])
         assert result.exit_code == 1

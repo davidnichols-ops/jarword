@@ -171,10 +171,10 @@ describe('KeyboardShortcuts', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
-  it('opens via the wordis:open-keyboard-help custom event', () => {
+  it('opens via the jarword:open-keyboard-help custom event', () => {
     render(<KeyboardShortcuts isMac />)
     act(() => {
-      window.dispatchEvent(new CustomEvent('wordis:open-keyboard-help'))
+      window.dispatchEvent(new CustomEvent('jarword:open-keyboard-help'))
     })
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })

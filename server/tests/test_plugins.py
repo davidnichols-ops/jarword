@@ -2,7 +2,7 @@
 
 import pytest
 from fastapi.testclient import TestClient
-from wordis_server.app import _installed_plugins, app
+from jarword_server.app import _installed_plugins, app
 
 
 @pytest.fixture
@@ -182,7 +182,7 @@ class TestPatchPlugin:
     def test_error_status_overrides_active(self, client):
         client.post("/plugins/cognitive-summary/install")
         # Simulate an error by directly setting the error field.
-        from wordis_server.app import _installed_plugins
+        from jarword_server.app import _installed_plugins
 
         _installed_plugins["cognitive-summary"]["error"] = "Failed to load"
         _installed_plugins["cognitive-summary"]["enabled"] = True
@@ -193,7 +193,7 @@ class TestPatchPlugin:
 
     def test_re_enabling_clears_error(self, client):
         client.post("/plugins/cognitive-summary/install")
-        from wordis_server.app import _installed_plugins
+        from jarword_server.app import _installed_plugins
 
         _installed_plugins["cognitive-summary"]["error"] = "Boom"
         resp = client.patch("/plugins/cognitive-summary", json={"enabled": True})

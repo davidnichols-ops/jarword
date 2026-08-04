@@ -5,7 +5,7 @@
  * View, Actions) and can be filtered via a search input. Key combos are
  * platform-aware: ⌘ on macOS, Ctrl on Windows/Linux.
  *
- * The overlay also opens in response to the `wordis:open-keyboard-help`
+ * The overlay also opens in response to the `jarword:open-keyboard-help`
  * custom event (dispatched by the command palette's "Keyboard Shortcuts"
  * entry), keeping the existing integration intact.
  */
@@ -127,8 +127,8 @@ export function KeyboardShortcuts({ isMac }: KeyboardShortcutsProps = {}) {
   // Open via custom event (e.g. from the command palette).
   useEffect(() => {
     const handler = () => setOpen(true)
-    window.addEventListener('wordis:open-keyboard-help', handler)
-    return () => window.removeEventListener('wordis:open-keyboard-help', handler)
+    window.addEventListener('jarword:open-keyboard-help', handler)
+    return () => window.removeEventListener('jarword:open-keyboard-help', handler)
   }, [])
 
   // Focus the search input + reset query whenever the overlay opens.

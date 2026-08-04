@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest a feature you'd like to see in Wordis
+about: Suggest a feature you'd like to see in Jarword
 title: "[Feature] "
 labels: feature-request
 ---

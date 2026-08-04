@@ -85,7 +85,7 @@ describe('useTheme', () => {
   it('setTheme persists the choice to localStorage', () => {
     renderWithProvider()
     fireEvent.click(screen.getByTestId('set-dark'))
-    expect(localStorage.getItem('wordis-theme')).toBe('dark')
+    expect(localStorage.getItem('jarword-theme')).toBe('dark')
   })
 
   it('toggleTheme cycles through light → system → dark → light', () => {
@@ -190,6 +190,6 @@ describe('ThemeToggle', () => {
       'aria-checked',
       'true'
     )
-    expect(localStorage.getItem('wordis-theme')).toBe('system')
+    expect(localStorage.getItem('jarword-theme')).toBe('system')
   })
 })

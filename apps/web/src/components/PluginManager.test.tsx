@@ -21,7 +21,7 @@ const INSTALLED_PLUGINS = [
     name: 'Cognitive Summary',
     description: 'Generates a natural-language summary of the current CogGraph.',
     version: '1.0.0',
-    author: 'Wordis Team',
+    author: 'Jarword Team',
     enabled: false,
     status: 'inactive' as const,
     error: null,
@@ -36,7 +36,7 @@ const INSTALLED_PLUGINS = [
     name: 'Auto Tagger',
     description: 'Automatically tags nodes with semantic labels based on content.',
     version: '0.3.1',
-    author: 'Wordis Team',
+    author: 'Jarword Team',
     enabled: true,
     status: 'active' as const,
     error: null,
@@ -54,7 +54,7 @@ const REGISTRY_PLUGINS = [
     name: 'Cognitive Summary',
     description: 'Generates a natural-language summary of the current CogGraph.',
     version: '1.0.0',
-    author: 'Wordis Team',
+    author: 'Jarword Team',
     installed: true,
   },
   {
@@ -62,7 +62,7 @@ const REGISTRY_PLUGINS = [
     name: 'Auto Tagger',
     description: 'Automatically tags nodes with semantic labels based on content.',
     version: '0.3.1',
-    author: 'Wordis Team',
+    author: 'Jarword Team',
     installed: true,
   },
   {
@@ -79,7 +79,7 @@ const REGISTRY_PLUGINS = [
     name: 'Export Bundle',
     description: 'Batch-export graphs to multiple formats in one operation.',
     version: '1.2.0',
-    author: 'Wordis Team',
+    author: 'Jarword Team',
     installed: false,
   },
 ]
@@ -161,8 +161,8 @@ describe('PluginManager', () => {
     })
     expect(screen.getByText('Cognitive Summary')).toBeInTheDocument()
     expect(screen.getByText('v1.0.0')).toBeInTheDocument()
-    // "Wordis Team" appears for both plugins — assert at least one match.
-    expect(screen.getAllByText('Wordis Team').length).toBeGreaterThanOrEqual(1)
+    // "Jarword Team" appears for both plugins — assert at least one match.
+    expect(screen.getAllByText('Jarword Team').length).toBeGreaterThanOrEqual(1)
   })
 
   it('shows status badges (active/inactive)', async () => {
