@@ -21,6 +21,7 @@ Public surface:
 
 from __future__ import annotations
 
+import ast
 import json
 import time
 import uuid
@@ -461,7 +462,14 @@ class CodeExecutor:
                             stdout.append(text)
                     elif msg_type == "execute_result":
                         data = content.get("data", {})
-                        result = data.get("text/plain")
+                        raw = data.get("text/plain")
+                        if isinstance(raw, str):
+                            try:
+                                result = ast.literal_eval(raw)
+                            except (ValueError, SyntaxError):
+                                result = raw
+                        else:
+                            result = raw
                     elif msg_type == "error":
                         status = "error"
                         error_name = content.get("ename", "Error")

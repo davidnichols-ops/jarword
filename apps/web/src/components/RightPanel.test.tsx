@@ -1,6 +1,6 @@
 /** Component tests for RightPanel — tabbed right sidebar container.
  *
- * Verifies: three tabs render, default tab is chat, tab switching shows the
+ * Verifies: thirteen tabs render, default tab is chat, tab switching shows the
  * correct panel, localStorage persistence, node-selection auto-switch,
  * node-deselection return, Cmd+Shift+O cycling, and tab badges.
  */
@@ -171,10 +171,11 @@ describe('RightPanel', () => {
     vi.restoreAllMocks()
   })
 
-  it('renders all ten tabs: Outline, Chat, Details, Agents, Jupyter, Collaboration, Changes, Comments, History, TOC', () => {
+  it('renders all 13 tabs: Outline, Chat, Cognitive, Details, Agents, Jupyter, Collaboration, Changes, Comments, History, TOC, Semantic, Spellcheck', () => {
     render(<RightPanel />)
     expect(screen.getByRole('tab', { name: /outline/i })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: /chat/i })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /cognitive/i })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: /details/i })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: /agents/i })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: /jupyter/i })).toBeInTheDocument()
@@ -183,14 +184,16 @@ describe('RightPanel', () => {
     expect(screen.getByRole('tab', { name: /comments/i })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: /history/i })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: /toc/i })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /semantic/i })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /spellcheck/i })).toBeInTheDocument()
   })
 
   it('default tab is chat', () => {
     render(<RightPanel />)
     const chatTab = screen.getByRole('tab', { name: /chat/i })
     expect(chatTab).toHaveAttribute('aria-selected', 'true')
-    // CognitivePanel empty state ("Start a conversation") is visible.
-    expect(screen.getByText('Start a conversation')).toBeInTheDocument()
+    // ChatPanel empty state is visible.
+    expect(screen.getByText('Chat with your graph')).toBeInTheDocument()
   })
 
   it('clicking the outline tab shows DocumentOutline', async () => {
@@ -201,14 +204,25 @@ describe('RightPanel', () => {
     expect(screen.getByText('Add headings to see outline')).toBeInTheDocument()
   })
 
-  it('clicking the chat tab shows CognitivePanel', async () => {
+  it('clicking the chat tab shows ChatPanel', async () => {
+    const user = userEvent.setup()
+    render(<RightPanel />)
+    // Switch away first.
+    await user.click(screen.getByRole('tab', { name: /outline/i }))
+    expect(screen.queryByText('Chat with your graph')).not.toBeInTheDocument()
+    // Switch back to chat.
+    await user.click(screen.getByRole('tab', { name: /chat/i }))
+    expect(screen.getByText('Chat with your graph')).toBeInTheDocument()
+  })
+
+  it('clicking the cognitive tab shows CognitivePanel', async () => {
     const user = userEvent.setup()
     render(<RightPanel />)
     // Switch away first.
     await user.click(screen.getByRole('tab', { name: /outline/i }))
     expect(screen.queryByText('Start a conversation')).not.toBeInTheDocument()
-    // Switch back to chat.
-    await user.click(screen.getByRole('tab', { name: /chat/i }))
+    // Switch to cognitive.
+    await user.click(screen.getByRole('tab', { name: /cognitive/i }))
     expect(screen.getByText('Start a conversation')).toBeInTheDocument()
   })
 
@@ -279,35 +293,45 @@ describe('RightPanel', () => {
     render(<RightPanel />)
     // Start on chat.
     expect(screen.getByRole('tab', { name: /chat/i })).toHaveAttribute('aria-selected', 'true')
-    // TAB_ORDER: outline, chat, details, agents, jupyter, collab, changes, comments, history, toc
-    // First cycle: chat → details.
+    // TAB_ORDER: outline, chat, cognitive, details, agents, jupyter, collab,
+    //            changes, comments, history, toc, semantic, spellcheck
+    // First cycle: chat → cognitive.
+    fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
+    expect(screen.getByRole('tab', { name: /cognitive/i })).toHaveAttribute('aria-selected', 'true')
+    // Second cycle: cognitive → details.
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
     expect(screen.getByRole('tab', { name: /details/i })).toHaveAttribute('aria-selected', 'true')
-    // Second cycle: details → agents.
+    // Third cycle: details → agents.
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
     expect(screen.getByRole('tab', { name: /agents/i })).toHaveAttribute('aria-selected', 'true')
-    // Third cycle: agents → jupyter.
+    // Fourth cycle: agents → jupyter.
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
     expect(screen.getByRole('tab', { name: /jupyter/i })).toHaveAttribute('aria-selected', 'true')
-    // Fourth cycle: jupyter → collab.
+    // Fifth cycle: jupyter → collab.
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
     expect(screen.getByRole('tab', { name: /collaboration/i })).toHaveAttribute('aria-selected', 'true')
-    // Fifth cycle: collab → changes.
+    // Sixth cycle: collab → changes.
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
     expect(screen.getByRole('tab', { name: /changes/i })).toHaveAttribute('aria-selected', 'true')
-    // Sixth cycle: changes → comments.
+    // Seventh cycle: changes → comments.
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
     expect(screen.getByRole('tab', { name: /comments/i })).toHaveAttribute('aria-selected', 'true')
-    // Seventh cycle: comments → history.
+    // Eighth cycle: comments → history.
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
     expect(screen.getByRole('tab', { name: /history/i })).toHaveAttribute('aria-selected', 'true')
-    // Eighth cycle: history → toc.
+    // Ninth cycle: history → toc.
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
     expect(screen.getByRole('tab', { name: /toc/i })).toHaveAttribute('aria-selected', 'true')
-    // Ninth cycle: toc → outline.
+    // Tenth cycle: toc → semantic.
+    fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
+    expect(screen.getByRole('tab', { name: /semantic/i })).toHaveAttribute('aria-selected', 'true')
+    // Eleventh cycle: semantic → spellcheck.
+    fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
+    expect(screen.getByRole('tab', { name: /spellcheck/i })).toHaveAttribute('aria-selected', 'true')
+    // Twelfth cycle: spellcheck → outline.
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
     expect(screen.getByRole('tab', { name: /outline/i })).toHaveAttribute('aria-selected', 'true')
-    // Tenth cycle: outline → chat (wraps around).
+    // Thirteenth cycle: outline → chat (wraps around).
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
     expect(screen.getByRole('tab', { name: /chat/i })).toHaveAttribute('aria-selected', 'true')
   })
@@ -345,6 +369,6 @@ describe('RightPanel', () => {
     render(<RightPanel />)
     expect(screen.getByRole('tab', { name: /chat/i })).toHaveAttribute('aria-selected', 'true')
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, ctrlKey: true })
-    expect(screen.getByRole('tab', { name: /details/i })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: /cognitive/i })).toHaveAttribute('aria-selected', 'true')
   })
 })

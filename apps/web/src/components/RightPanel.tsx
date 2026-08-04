@@ -1,11 +1,10 @@
 /**
  * RightPanel — tabbed container for the right sidebar.
  *
- * Replaces the ad-hoc conditional rendering in App.tsx with a proper
- * three-tab system:
- *   1. Outline  — DocumentOutline (heading navigation, when editor available)
- *   2. Chat     — CognitivePanel (cognitive dashboard)
- *   3. Details  — NodeDetailPanel (when a node is selected) or empty state
+ * Replaces the ad-hoc conditional rendering in App.tsx with a tabbed
+ * right sidebar that exposes the main feature surfaces:
+ *   - Outline, Chat, Cognitive, Details, Agents, Jupyter, Collab,
+ *     Changes, Comments, History, TOC, Semantic Search, Spellcheck
  *
  * Features:
  * - Tab bar at top (horizontal, icon + label)
@@ -21,7 +20,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { List, MessageSquare, Info, Bot, Terminal, Users, GitBranch, MessageCircle, History, BookOpen } from 'lucide-react'
+import { List, MessageSquare, Info, Bot, Terminal, Users, GitBranch, MessageCircle, History, BookOpen, Brain, Search, SpellCheck } from 'lucide-react'
 import { useStore } from '../store'
 import { CognitivePanel } from './CognitivePanel'
 import { NodeDetailPanel } from './NodeDetailPanel'
@@ -34,12 +33,15 @@ import { TrackChangesPanel } from './TrackChangesPanel'
 import { CommentsPanel } from './CommentsPanel'
 import { VersionHistoryPanel } from './VersionHistoryPanel'
 import { TableOfContentsPanel } from './TableOfContentsPanel'
+import { ChatPanel } from './ChatPanel'
+import { SemanticSearch } from './SemanticSearch'
+import { SpellCheckPanel } from './SpellCheckPanel'
 
 /** The right-panel tabs. */
-type TabId = 'outline' | 'chat' | 'details' | 'agents' | 'jupyter' | 'collab' | 'changes' | 'comments' | 'history' | 'toc'
+type TabId = 'outline' | 'chat' | 'cognitive' | 'details' | 'agents' | 'jupyter' | 'collab' | 'changes' | 'comments' | 'history' | 'toc' | 'semantic' | 'spellcheck'
 
 /** Ordered list of tabs — used for cycling. */
-const TAB_ORDER: TabId[] = ['outline', 'chat', 'details', 'agents', 'jupyter', 'collab', 'changes', 'comments', 'history', 'toc']
+const TAB_ORDER: TabId[] = ['outline', 'chat', 'cognitive', 'details', 'agents', 'jupyter', 'collab', 'changes', 'comments', 'history', 'toc', 'semantic', 'spellcheck']
 
 const STORAGE_KEY = 'jarword-right-tab'
 
@@ -47,7 +49,7 @@ const STORAGE_KEY = 'jarword-right-tab'
 function readStoredTab(): TabId {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    const valid: TabId[] = ['outline', 'chat', 'details', 'agents', 'jupyter', 'collab', 'changes', 'comments', 'history', 'toc']
+    const valid: TabId[] = ['outline', 'chat', 'cognitive', 'details', 'agents', 'jupyter', 'collab', 'changes', 'comments', 'history', 'toc', 'semantic', 'spellcheck']
     if (valid.includes(raw as TabId)) return raw as TabId
   } catch {
     // localStorage may be unavailable — ignore.
@@ -157,6 +159,7 @@ export function RightPanel({ unreadCount = 0 }: RightPanelProps) {
   }[] = [
     { id: 'outline', label: 'Outline', icon: List },
     { id: 'chat', label: 'Chat', icon: MessageSquare, badge: unreadCount || undefined },
+    { id: 'cognitive', label: 'Cognitive', icon: Brain },
     { id: 'details', label: 'Details', icon: Info, badge: selectedNode ? connectionCount : undefined },
     { id: 'agents', label: 'Agents', icon: Bot },
     { id: 'jupyter', label: 'Jupyter', icon: Terminal },
@@ -165,6 +168,8 @@ export function RightPanel({ unreadCount = 0 }: RightPanelProps) {
     { id: 'comments', label: 'Comments', icon: MessageCircle },
     { id: 'history', label: 'History', icon: History },
     { id: 'toc', label: 'TOC', icon: BookOpen },
+    { id: 'semantic', label: 'Semantic', icon: Search },
+    { id: 'spellcheck', label: 'Spellcheck', icon: SpellCheck },
   ]
 
   return (
@@ -217,6 +222,17 @@ export function RightPanel({ unreadCount = 0 }: RightPanelProps) {
             id="right-panel-panel-chat"
             role="tabpanel"
             aria-labelledby="right-panel-tab-chat"
+            className="right-panel-tabpanel"
+          >
+            <ChatPanel projectId={currentProject?.id ?? null} />
+          </div>
+        )}
+
+        {activeTab === 'cognitive' && (
+          <div
+            id="right-panel-panel-cognitive"
+            role="tabpanel"
+            aria-labelledby="right-panel-tab-cognitive"
             className="right-panel-tabpanel"
           >
             <ProgressiveDisclosure level="intermediate">
@@ -352,6 +368,34 @@ export function RightPanel({ unreadCount = 0 }: RightPanelProps) {
             <TableOfContentsPanel
               projectId={currentProject?.id ?? null}
               documentId={currentDocument?.id ?? null}
+            />
+          </div>
+        )}
+
+        {activeTab === 'semantic' && (
+          <div
+            id="right-panel-panel-semantic"
+            role="tabpanel"
+            aria-labelledby="right-panel-tab-semantic"
+            className="right-panel-tabpanel"
+          >
+            <SemanticSearch
+              projectId={currentProject?.id ?? null}
+              graphId={currentGraph?.id ?? null}
+            />
+          </div>
+        )}
+
+        {activeTab === 'spellcheck' && (
+          <div
+            id="right-panel-panel-spellcheck"
+            role="tabpanel"
+            aria-labelledby="right-panel-tab-spellcheck"
+            className="right-panel-tabpanel"
+          >
+            <SpellCheckPanel
+              projectId={currentProject?.id ?? null}
+              docId={currentDocument?.id ?? null}
             />
           </div>
         )}
