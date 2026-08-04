@@ -1,1 +1,9 @@
-/*    /index.html   200
+# Auth callback (static HTML page for OAuth popup)
+/callback  /callback/index.html  200
+/callback/  /callback/index.html  200
+
+# Docs (static files)
+/docs/*  /docs/:splat  200
+
+# SPA fallback — everything else serves the React app
+/*  /index.html  200
