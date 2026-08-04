@@ -85,7 +85,7 @@ const COMMANDS: CommandDef[] = [
 
   // Actions
   { id: 'action-theme', label: 'Toggle Theme', group: 'Actions', shortcut: 'T T', keywords: ['dark', 'light', 'appearance'], run: (c) => { c.toggleTheme(); c.recordRecent({ id: 'action-theme', label: 'Toggle Theme', commandId: 'action-theme' }) } },
-  { id: 'action-import', label: 'Import from Google Drive', group: 'Actions', keywords: ['upload', 'file', 'docs'], run: (c) => { c.recordRecent({ id: 'action-import', label: 'Import from Google Drive', commandId: 'action-import' }) } },
+  { id: 'action-import', label: 'Import from Google Drive', group: 'Actions', keywords: ['upload', 'file', 'docs'], run: (c) => { window.dispatchEvent(new CustomEvent('jarword:open-google-drive')); c.recordRecent({ id: 'action-import', label: 'Import from Google Drive', commandId: 'action-import' }) } },
   { id: 'action-undo', label: 'Undo', group: 'Actions', shortcut: '⌘Z', keywords: ['revert', 'back'], run: (c) => { c.undo(); c.recordRecent({ id: 'action-undo', label: 'Undo', commandId: 'action-undo' }) } },
   { id: 'action-redo', label: 'Redo', group: 'Actions', shortcut: '⌘⇧Z', keywords: ['forward', 'repeat'], run: (c) => { c.redo(); c.recordRecent({ id: 'action-redo', label: 'Redo', commandId: 'action-redo' }) } },
   { id: 'action-export-pdf', label: 'Export PDF', group: 'Actions', keywords: ['pdf', 'print', 'save', 'download', 'document'], run: (c) => { c.exportPdf(); c.recordRecent({ id: 'action-export-pdf', label: 'Export PDF', commandId: 'action-export-pdf' }) } },

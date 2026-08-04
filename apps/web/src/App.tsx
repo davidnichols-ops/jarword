@@ -110,6 +110,13 @@ export default function App() {
     return () => window.removeEventListener('jarword:open-version-diff', handler)
   }, [])
 
+  // Listen for the command palette's "Import from Google Drive" event.
+  useEffect(() => {
+    const handler = () => setShowGdriveImport(true)
+    window.addEventListener('jarword:open-google-drive', handler)
+    return () => window.removeEventListener('jarword:open-google-drive', handler)
+  }, [])
+
   // Cmd+D / Ctrl+D opens the version diff viewer.
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {

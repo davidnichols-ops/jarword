@@ -1,14 +1,16 @@
-/** Ingest panel — paste text or upload a file to ingest. */
+/** Ingest panel — paste text, upload a file, or extract a graph with an LLM. */
 
 import { useState } from 'react'
 import { useStore } from '../store'
 import { FileUpload } from './FileUpload'
+import { LLMExtractorDialog } from './LLMExtractorDialog'
 
 export function IngestPanel() {
   const { ingestText, currentProject, loading } = useStore()
   const [content, setContent] = useState('')
   const [filename, setFilename] = useState('untitled.md')
   const [format, setFormat] = useState('md')
+  const [showLLMExtractor, setShowLLMExtractor] = useState(false)
 
   const handleIngest = async () => {
     if (!content.trim()) return
@@ -69,6 +71,24 @@ export function IngestPanel() {
           {loading ? 'Ingesting...' : 'Ingest'}
         </button>
       </div>
+
+      <div className="ingest-divider" role="separator" aria-label="Or extract with AI below">
+        <span>or extract with AI</span>
+      </div>
+
+      <button
+        type="button"
+        className="btn btn-secondary"
+        onClick={() => setShowLLMExtractor(true)}
+        aria-label="Open LLM extractor"
+      >
+        Extract with LLM
+      </button>
+
+      <LLMExtractorDialog
+        open={showLLMExtractor}
+        onClose={() => setShowLLMExtractor(false)}
+      />
     </div>
   )
 }
