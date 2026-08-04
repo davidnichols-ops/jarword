@@ -557,7 +557,7 @@
     "id": "chat-surface-ui",
     "name": "Chat Surface UI \u2014 LLM controller with tool-use display",
     "priority": 33,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create ChatPanel component with message history and input",
       "Connect to existing POST /projects/{id}/chat endpoint",
@@ -575,7 +575,7 @@
     "id": "agent-panel-ui",
     "name": "Agent panel UI \u2014 Critic, Research, Architecture, Teacher agents",
     "priority": 34,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create AgentPanel component with 4 agent cards (Critic, Research, Architecture, Teacher)",
       "Add backend endpoints: POST /projects/{id}/agents/{agent_type}/run",
@@ -593,7 +593,7 @@
     "id": "citation-manager-ui",
     "name": "Citation manager UI \u2014 search, insert, bibliography export",
     "priority": 35,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create CitationManager component with search bar and results list",
       "Add backend endpoints: GET /projects/{id}/citations/search, POST /projects/{id}/citations/insert",
@@ -611,7 +611,7 @@
     "id": "spellcheck-ui",
     "name": "Graph-aware spell check UI",
     "priority": 36,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create SpellCheckPanel component with error list and suggestions",
       "Add backend endpoint: POST /projects/{id}/documents/{doc_id}/spellcheck",
@@ -629,7 +629,7 @@
     "id": "semantic-search-ui",
     "name": "Semantic search UI \u2014 vector similarity over graph nodes",
     "priority": 37,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create SemanticSearch component with query input and results",
       "Add backend endpoint: POST /projects/{id}/graphs/{graph_id}/semantic-search",
@@ -647,7 +647,7 @@
     "id": "formula-bar-ui",
     "name": "Formula bar in Grid Surface \u2014 arithmetic, string, LLM, graph queries",
     "priority": 38,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create FormulaBar component above the grid (cell reference + formula input)",
       "Add backend endpoint: POST /projects/{id}/grid/formula (evaluate formula)",
@@ -665,7 +665,7 @@
     "id": "llm-extractor-ui",
     "name": "LLM-based graph extraction UI \u2014 provider selection and progress",
     "priority": 39,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create LLMExtractorDialog component with provider selection",
       "Add backend endpoint: POST /projects/{id}/documents/{doc_id}/extract-llm",
@@ -683,7 +683,7 @@
     "id": "pdf-docx-import",
     "name": "PDF/DOCX file parsers and import flow",
     "priority": 40,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create PDF/DOCX parser in wordis_core (pdfplumber, python-docx)",
       "Add backend endpoint: POST /projects/{id}/ingest-file (multipart upload)",
@@ -701,7 +701,7 @@
     "id": "zotero-integration",
     "name": "Zotero API integration and reference import",
     "priority": 41,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create Zotero client in wordis_core (Zotero API v3)",
       "Add backend endpoints: GET /projects/{id}/zotero/collections, POST /projects/{id}/zotero/import",
@@ -719,7 +719,7 @@
     "id": "performance-benchmarks",
     "name": "Performance benchmark suite \u2014 10K, 50K, 100K node graphs",
     "priority": 42,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create benchmark script in wordis_core/benchmarks.py",
       "Generate synthetic graphs at 10K, 50K, 100K nodes",

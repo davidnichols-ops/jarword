@@ -25,7 +25,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from wordis_core.graph.models import CogGraph, Edge, EdgeKind, EpistemicState, Node
+from wordis_core.graph.models import CogGraph, EdgeKind, EpistemicState
 from wordis_core.graph.view import GraphView
 
 
@@ -123,7 +123,7 @@ class ExplanationEngine:
                 summary=f"Node {node_id} not found in graph.",
             )
 
-        view = GraphView(graph)
+        GraphView(graph)
         explanation = Explanation(
             node_id=node.id,
             node_label=node.label,

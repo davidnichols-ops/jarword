@@ -97,7 +97,7 @@ class Query:
         label_contains: str | None = None,
         label_equals: str | None = None,
         active_only: bool = False,
-    ) -> "Query":
+    ) -> Query:
         """Filter nodes by attributes."""
         if kind is not None:
             self._node_filters.append(lambda n: n.kind == kind)
@@ -126,7 +126,7 @@ class Query:
         self,
         kind: EdgeKind | None = None,
         min_confidence: float | None = None,
-    ) -> "Query":
+    ) -> Query:
         """Filter edges by attributes."""
         if kind is not None:
             self._edge_filters.append(lambda e: e.kind == kind)
@@ -136,7 +136,7 @@ class Query:
             self._explanation_parts.append(f"edge confidence>={min_confidence}")
         return self
 
-    def depends_on(self, label: str) -> "Query":
+    def depends_on(self, label: str) -> Query:
         """Filter to nodes that depend on a node with the given label."""
         target_nodes = [n for n in self._graph.nodes if n.label.lower() == label.lower()]
         target_ids = {n.id for n in target_nodes}
@@ -150,7 +150,7 @@ class Query:
         self._explanation_parts.append(f"depends on '{label}'")
         return self
 
-    def depended_by(self, label: str) -> "Query":
+    def depended_by(self, label: str) -> Query:
         """Filter to nodes that are depended on by a node with the given label."""
         source_nodes = [n for n in self._graph.nodes if n.label.lower() == label.lower()]
         source_ids = {n.id for n in source_nodes}
@@ -164,7 +164,7 @@ class Query:
         self._explanation_parts.append(f"depended by '{label}'")
         return self
 
-    def related_to(self, label: str) -> "Query":
+    def related_to(self, label: str) -> Query:
         """Filter to nodes related to a node with the given label."""
         target_nodes = [n for n in self._graph.nodes if n.label.lower() == label.lower()]
         target_ids = {n.id for n in target_nodes}
@@ -181,7 +181,7 @@ class Query:
         self._explanation_parts.append(f"related to '{label}'")
         return self
 
-    def contradicted(self) -> "Query":
+    def contradicted(self) -> Query:
         """Filter to nodes that have contradictions."""
         contradicted_ids = set()
         for edge in self._graph.edges:
@@ -193,13 +193,13 @@ class Query:
         self._explanation_parts.append("contradicted")
         return self
 
-    def superseded(self) -> "Query":
+    def superseded(self) -> Query:
         """Filter to nodes that have been superseded."""
         self._node_filters.append(lambda n: n.epistemic_state == EpistemicState.superseded)
         self._explanation_parts.append("superseded")
         return self
 
-    def from_document(self, document_id: str) -> "Query":
+    def from_document(self, document_id: str) -> Query:
         """Filter to nodes extracted from a specific document."""
         self._node_filters.append(
             lambda n: any(p.document_id == document_id for p in n.provenance)

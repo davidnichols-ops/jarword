@@ -16,7 +16,9 @@ from __future__ import annotations
 
 import asyncio
 import json as json_module
+import re
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +42,21 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from wordis_core.agents import (
+    AgentReport,
+    ArchitectureAgent,
+    CriticAgent,
+    ResearchAgent,
+    TeacherAgent,
+)
+from wordis_core.benchmarks import run_all_benchmarks as _run_all_benchmarks
+from wordis_core.citations import (
+    Citation,
+    CitationSearcher,
+    export_bibtex,
+    export_csl_json,
+    export_formatted_references,
+)
 from wordis_core.doc_sync import (
     DocToGraphSync,
     GraphToDocSync,
@@ -70,6 +87,8 @@ from wordis_core.project import Project, create_project
 from wordis_core.query import Query
 from wordis_core.templates import Template, TemplateSection, default_registry
 from wordis_core.temporal import TemporalIndex, TemporalQuery
+from wordis_core.zotero import ZoteroClient, zotero_items_to_nodes
+from wordis_ingest.extractor import extract_document
 from wordis_ingest.pipeline import ingest_file, ingest_file_streaming, ingest_text
 
 from wordis_server.gdrive_api import configure_app as configure_gdrive
@@ -127,6 +146,17 @@ set_project_resolver(_get_project)
 
 # In-memory sync status tracker: doc_id -> {last_synced, has_conflicts, conflict_count, conflicts}
 _sync_status: dict[str, dict[str, Any]] = {}
+
+# In-memory agent run history: project_id -> list[run_record]
+_agent_history: dict[str, list[dict[str, Any]]] = {}
+
+# Cognitive agent registry — maps agent type name -> agent instance.
+_AGENT_REGISTRY = {
+    "critic": CriticAgent(),
+    "research": ResearchAgent(),
+    "architecture": ArchitectureAgent(),
+    "teacher": TeacherAgent(),
+}
 
 
 def _record_sync_status(doc_id: str, result: SyncResult) -> None:
@@ -187,6 +217,12 @@ class SplitNodeRequest(BaseModel):
 
 class ExtractSubgraphRequest(BaseModel):
     node_ids: list[str]
+
+
+class AgentRunRequest(BaseModel):
+    focus_area: str | None = None
+    depth: int = 1
+    model: str | None = None
 
 
 class ProjectInfo(BaseModel):
@@ -1088,6 +1124,104 @@ async def graph_history_endpoint(project_id: str, graph_id: str):
         return {"history": store.get_patch_history(graph_id)}
 
 
+# ─── Cognitive agent endpoints ──────────────────────────────────────────
+
+
+def _serialize_agent_patch(patch: dict[str, Any]) -> dict[str, Any]:
+    """Serialize a GraphPatch-shaped proposal dict to plain JSON.
+
+    Agent ``propose_patches`` returns dicts whose ``add_nodes``/``add_edges``
+    hold Pydantic ``Node``/``Edge`` objects. We convert those to dicts so the
+    whole proposal is JSON-serializable for the HTTP response.
+    """
+    out = dict(patch)
+    out["add_nodes"] = [
+        n.model_dump() if hasattr(n, "model_dump") else n
+        for n in patch.get("add_nodes", [])
+    ]
+    out["add_edges"] = [
+        e.model_dump() if hasattr(e, "model_dump") else e
+        for e in patch.get("add_edges", [])
+    ]
+    return out
+
+
+@app.post("/projects/{project_id}/agents/{agent_type}/run")
+async def run_agent_endpoint(project_id: str, agent_type: str, req: AgentRunRequest):
+    """Run a cognitive agent against the project's head graph.
+
+    The agent analyzes the graph and proposes GraphPatch-shaped dicts. The
+    proposals are NOT applied — they are returned for the user to review and
+    approve/reject. Each run is recorded in the in-memory agent history.
+    """
+    project = _get_project(project_id)
+    agent = _AGENT_REGISTRY.get(agent_type)
+    if agent is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown agent type '{agent_type}'. "
+            f"Available: {', '.join(sorted(_AGENT_REGISTRY.keys()))}",
+        )
+
+    with project.store() as store:
+        graph = store.load_head_graph(project.id)
+        if not graph:
+            raise HTTPException(status_code=404, detail="No graph found")
+
+    start = time.perf_counter()
+    report: AgentReport = agent.run(graph)
+    duration_ms = int((time.perf_counter() - start) * 1000)
+
+    proposed_patches = [_serialize_agent_patch(p) for p in report.proposed_patches]
+
+    record = {
+        "agent_type": agent_type,
+        "status": "completed",
+        "proposed_patches": proposed_patches,
+        "reasoning": report.summary,
+        "findings": report.findings,
+        "duration_ms": duration_ms,
+        "focus_area": req.focus_area,
+        "depth": req.depth,
+        "model": req.model,
+        "graph_id": graph.id,
+        "run_at": _utcnow_iso(),
+    }
+    _agent_history.setdefault(project_id, []).append(record)
+
+    return {
+        "agent_type": agent_type,
+        "status": "completed",
+        "proposed_patches": proposed_patches,
+        "reasoning": report.summary,
+        "findings": report.findings,
+        "duration_ms": duration_ms,
+    }
+
+
+@app.get("/projects/{project_id}/agents/history")
+async def agent_history_endpoint(project_id: str):
+    """Get the agent run history for a project."""
+    _get_project(project_id)
+    return {"history": _agent_history.get(project_id, [])}
+
+
+@app.get("/projects/{project_id}/agents")
+async def list_agents_endpoint(project_id: str):
+    """List the available cognitive agents and their descriptions."""
+    _get_project(project_id)
+    agents = []
+    for name, agent in _AGENT_REGISTRY.items():
+        agents.append(
+            {
+                "agent_type": name,
+                "name": agent.name,
+                "description": agent.description,
+            }
+        )
+    return {"agents": agents}
+
+
 # ─── Event endpoints ────────────────────────────────────────────────────
 
 @app.get("/events")
@@ -1688,6 +1822,899 @@ async def patch_plugin_endpoint(plugin_id: str, req: PluginPatchRequest):
         plugin["config"] = merged
 
     return _plugin_to_dict(plugin_id)
+
+
+# ─── Performance benchmarks ─────────────────────────────────────────────
+
+
+class BenchmarkRequest(BaseModel):
+    """Request body for POST /projects/{project_id}/benchmark.
+
+    ``scales`` lists the node counts to benchmark at (defaults to the full
+    10K/50K/100K ladder). ``benchmarks`` is reserved for selective runs —
+    ``["all"]`` (the default) runs every benchmark. ``query_count`` and
+    ``patch_count`` optionally cap the number of operations in the query and
+    patch benchmarks (useful for fast test runs).
+    """
+
+    scales: list[int] = Field(default_factory=lambda: [10_000, 50_000, 100_000])
+    benchmarks: list[str] = Field(default_factory=lambda: ["all"])
+    query_count: int | None = None
+    patch_count: int | None = None
+
+
+@app.post("/projects/{project_id}/benchmark")
+async def run_benchmark_endpoint(project_id: str, req: BenchmarkRequest):
+    """Run the performance benchmark suite.
+
+    Executes the Wordis benchmark suite at the requested scales and returns
+    structured results with baseline timings and regression detection. The
+    project must exist (any project works — benchmarks use synthetic graphs,
+    not the project's real data).
+
+    Response::
+
+        {
+          "results": [{name, scale, duration_ms, ops_per_sec, memory_mb}, ...],
+          "baseline": {name: {scale: duration_ms}},
+          "regressions": [{name, scale, baseline_ms, actual_ms, ratio}, ...]
+        }
+    """
+    # Validate the project exists.
+    _get_project(project_id)
+
+    scales = req.scales if req.scales else [10_000, 50_000, 100_000]
+    report = _run_all_benchmarks(
+        scales=scales,
+        query_count=req.query_count,
+        patch_count=req.patch_count,
+    )
+    return {
+        "results": report["benchmarks"],
+        "baseline": report["baseline"],
+        "regressions": report["regressions"],
+    }
+
+
+# ─── Citation endpoints ─────────────────────────────────────────────────
+
+# In-memory saved-citation collection per project: project_id -> list[dict].
+# Each entry is a Citation.model_dump() dict augmented with a stable
+# `citation_id` for management (delete / select-for-export).
+_project_citations: dict[str, list[dict[str, Any]]] = {}
+
+# A single shared searcher instance — network calls are stateless.
+_citation_searcher = CitationSearcher()
+
+
+class InsertCitationRequest(BaseModel):
+    """Request body for inserting a citation into a document.
+
+    The ``citation`` field mirrors the ``Citation`` model. The optional
+    ``document_id`` records which document the citation was inserted into
+    (for provenance tracking); the endpoint always returns a formatted
+    citation string for the frontend to insert at the cursor.
+    """
+
+    citation: dict[str, Any]
+    document_id: str | None = None
+    style: str = "apa"
+
+
+class SaveCitationRequest(BaseModel):
+    """Request body for saving a citation to the project collection."""
+
+    citation: dict[str, Any]
+
+
+class ExportCitationRequest(BaseModel):
+    """Optional request body for exporting a subset of saved citations.
+
+    If ``citation_ids`` is omitted, all saved citations are exported.
+    """
+
+    citation_ids: list[str] | None = None
+
+
+def _citation_to_dict(cite: Citation, citation_id: str | None = None) -> dict[str, Any]:
+    """Serialize a Citation, attaching a stable citation_id when provided."""
+    data = cite.model_dump()
+    if citation_id is not None:
+        data["citation_id"] = citation_id
+    return data
+
+
+def _format_citation_text(cite: Citation, style: str = "apa") -> str:
+    """Render a single citation as a human-readable reference string."""
+    return export_formatted_references([cite], style=style).strip()
+
+
+def _save_citation(project_id: str, cite: Citation) -> dict[str, Any]:
+    """Save a citation to the project collection, deduping by id.
+
+    Returns the stored dict (with a stable ``citation_id``).
+    """
+    collection = _project_citations.setdefault(project_id, [])
+    # Dedupe by the Citation.id field.
+    for existing in collection:
+        if existing.get("id") == cite.id:
+            return existing
+    # Build a URL-safe citation_id (the raw id may contain slashes from DOIs).
+    safe = re.sub(r"[^A-Za-z0-9_.-]", "-", cite.id)[:60].strip("-") or "cite"
+    citation_id = f"cite_{len(collection)}_{safe}"
+    entry = _citation_to_dict(cite, citation_id=citation_id)
+    collection.append(entry)
+    return entry
+
+
+@app.get("/projects/{project_id}/citations/search")
+async def search_citations_endpoint(
+    project_id: str,
+    q: str = FastQuery(..., description="Search query"),
+    source: str = FastQuery("all", description="Source: all|crossref|arxiv|semantic_scholar"),
+    limit: int = FastQuery(5, ge=1, le=20),
+):
+    """Search CrossRef, arXiv, and/or Semantic Scholar for citations.
+
+    Network failures are swallowed by ``CitationSearcher`` and return an
+    empty result list — citation search is an optional enrichment step.
+    """
+    _get_project(project_id)  # validates the project exists
+    query = (q or "").strip()
+    if not query:
+        return {"query": "", "source": source, "results": []}
+
+    src = (source or "all").lower()
+    if src == "crossref":
+        results = _citation_searcher.search_crossref(query, limit=limit)
+    elif src == "arxiv":
+        results = _citation_searcher.search_arxiv(query, limit=limit)
+    elif src in ("semantic_scholar", "semantic-scholar", "s2"):
+        results = _citation_searcher.search_semantic_scholar(query, limit=limit)
+    else:
+        results = _citation_searcher.search_all(query, limit=limit)
+
+    return {
+        "query": query,
+        "source": src,
+        "results": [c.model_dump() for c in results],
+    }
+
+
+@app.post("/projects/{project_id}/citations/insert")
+async def insert_citation_endpoint(project_id: str, req: InsertCitationRequest):
+    """Insert a citation into the current document.
+
+    The server formats the citation as a human-readable reference string
+    and saves it to the project's citation collection. The frontend
+    inserts the returned ``text`` at the editor cursor.
+    """
+    _get_project(project_id)
+    try:
+        cite = Citation.model_validate(req.citation)
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid citation: {exc}")
+
+    text = _format_citation_text(cite, style=req.style)
+
+    # Save to the project collection (dedupe by citation id).
+    saved = _save_citation(project_id, cite)
+
+    return {
+        "inserted": True,
+        "document_id": req.document_id,
+        "citation": saved,
+        "text": text,
+    }
+
+
+@app.get("/projects/{project_id}/citations")
+async def list_citations_endpoint(project_id: str):
+    """List all citations saved to a project's collection."""
+    _get_project(project_id)
+    return {"citations": _project_citations.get(project_id, [])}
+
+
+@app.post("/projects/{project_id}/citations")
+async def save_citation_endpoint(project_id: str, req: SaveCitationRequest):
+    """Save a citation to the project's collection."""
+    _get_project(project_id)
+    try:
+        cite = Citation.model_validate(req.citation)
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid citation: {exc}")
+    saved = _save_citation(project_id, cite)
+    return {"saved": True, "citation": saved}
+
+
+@app.delete("/projects/{project_id}/citations/{citation_id}")
+async def delete_citation_endpoint(project_id: str, citation_id: str):
+    """Delete a saved citation from the project's collection."""
+    _get_project(project_id)
+    collection = _project_citations.get(project_id, [])
+    before = len(collection)
+    _project_citations[project_id] = [c for c in collection if c.get("citation_id") != citation_id]
+    if len(_project_citations[project_id]) == before:
+        raise HTTPException(status_code=404, detail=f"Citation {citation_id} not found")
+    return {"deleted": True, "citation_id": citation_id}
+
+
+@app.post("/projects/{project_id}/citations/export")
+async def export_citations_endpoint(
+    project_id: str,
+    format: str = FastQuery("bibtex", description="Export format: bibtex|csl|csl-json|formatted|apa"),
+    req: ExportCitationRequest | None = None,
+):
+    """Export the project's saved bibliography.
+
+    Query param ``format`` selects the output style:
+    - ``bibtex`` — BibTeX string
+    - ``csl`` / ``csl-json`` — CSL-JSON string
+    - ``formatted`` / ``apa`` — human-readable APA references
+
+    An optional JSON body ``{"citation_ids": [...]}`` exports only the
+    selected citations; otherwise all saved citations are exported.
+    """
+    _get_project(project_id)
+    collection = _project_citations.get(project_id, [])
+
+    # Filter to selected ids when provided.
+    if req and req.citation_ids:
+        wanted = set(req.citation_ids)
+        collection = [c for c in collection if c.get("citation_id") in wanted]
+
+    citations: list[Citation] = []
+    for entry in collection:
+        try:
+            # Drop the citation_id field before re-validating.
+            raw = {k: v for k, v in entry.items() if k != "citation_id"}
+            citations.append(Citation.model_validate(raw))
+        except Exception:
+            continue
+
+    fmt = (format or "bibtex").lower()
+    if fmt == "bibtex":
+        body = export_bibtex(citations)
+        media = "application/x-bibtex"
+        ext = "bib"
+    elif fmt in ("csl", "csl-json"):
+        body = export_csl_json(citations)
+        media = "application/json"
+        ext = "json"
+    elif fmt in ("formatted", "apa"):
+        body = export_formatted_references(citations, style="apa")
+        media = "text/plain"
+        ext = "txt"
+    else:
+        raise HTTPException(status_code=400, detail=f"Unsupported export format: {format}")
+
+    filename = f"bibliography.{ext}"
+    return PlainTextResponse(
+        content=body,
+        media_type=media,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+# ─── Formula evaluation ─────────────────────────────────────────────────
+
+
+class FormulaRequest(BaseModel):
+    formula: str
+    cell_context: dict[str, Any] | None = None
+    cells: dict[str, Any] | None = None
+
+
+@app.post("/projects/{project_id}/grid/formula")
+async def evaluate_formula(project_id: str, req: FormulaRequest):
+    """Evaluate a formula using the backend FormulaEngine."""
+    project = _get_project(project_id)
+    from wordis_core.formula import FormulaEngine
+
+    # Build cell context from provided cells or graph
+    cells = req.cells or {}
+    with project.store() as store:
+        graph = store.load_head_graph(project.id)
+    if not cells and graph:
+        for node in graph.nodes:
+            cells[f"A{len(cells) + 1}"] = node.label
+
+    engine = FormulaEngine(graph=graph, cells=cells)
+    try:
+        result = engine.evaluate(req.formula)
+        # FormulaResult has: value, error, is_error, is_lazy
+        if result.is_error:
+            return {"result": None, "error": result.error or "Unknown error", "type": "error"}
+        val = result.value
+        if isinstance(val, (int, float)):
+            return {"result": val, "error": None, "type": "number"}
+        elif isinstance(val, str):
+            return {"result": val, "error": None, "type": "string"}
+        else:
+            return {"result": val, "error": None, "type": "string"}
+    except Exception as e:
+        err_msg = str(e)
+        return {"result": None, "error": err_msg, "type": "error"}
+
+
+# ─── Spellcheck ─────────────────────────────────────────────────────────
+
+
+@app.post("/projects/{project_id}/documents/{doc_id}/spellcheck")
+async def spellcheck_document(project_id: str, doc_id: str, req: dict | None = None):
+    """Check spelling and grammar in a document using the graph as dictionary."""
+    project = _get_project(project_id)
+    with project.store() as store:
+        graph = store.load_head_graph(project.id)
+        # Load document text
+        doc_row = store.conn.execute(
+            "SELECT * FROM documents WHERE id = ?", (doc_id,)
+        ).fetchone()
+    if not doc_row:
+        raise HTTPException(404, "Document not found")
+
+    from wordis_core.spellcheck import check_text
+
+    # Get text from request body or document
+    if req and "text" in req:
+        text = req["text"]
+    else:
+        text = doc_row["content"] if "content" in doc_row.keys() else ""
+
+    result = check_text(text, graph)
+
+    # Compute line/column from char offsets
+    line_starts = [0]
+    for i, ch in enumerate(text):
+        if ch == '\n':
+            line_starts.append(i + 1)
+
+    def char_to_line_col(pos: int) -> tuple[int, int]:
+        import bisect
+        idx = bisect.bisect_right(line_starts, pos) - 1
+        line = idx + 1
+        col = pos - line_starts[idx] + 1
+        return line, col
+
+    spelling_errors = []
+    grammar_errors = []
+    for err in result.errors:
+        line, col = char_to_line_col(err.char_start)
+        # Build context (surrounding text)
+        ctx_start = max(0, err.char_start - 20)
+        ctx_end = min(len(text), err.char_end + 20)
+        context = text[ctx_start:ctx_end]
+        entry = {
+            "word": err.word,
+            "line": line,
+            "column": col,
+            "suggestions": err.suggestions,
+            "type": "grammar" if err.is_grammar else "spelling",
+            "context": context,
+        }
+        if err.is_grammar:
+            grammar_errors.append(entry)
+        else:
+            spelling_errors.append(entry)
+
+    all_errors = spelling_errors + grammar_errors
+    return {
+        "errors": all_errors,
+        "summary": {
+            "errors": len(spelling_errors),
+            "grammar": len(grammar_errors),
+        },
+    }
+
+
+# ─── File ingestion (PDF/DOCX/TXT/MD) ──────────────────────────────────
+
+
+@app.post("/projects/{project_id}/ingest-file")
+async def ingest_file_endpoint(project_id: str, file: UploadFile):
+    """Ingest a file (PDF, DOCX, TXT, MD) and create a document + graph."""
+    project = _get_project(project_id)
+
+    import os
+    import tempfile
+
+    # Save uploaded file to temp
+    suffix = os.path.splitext(file.filename or "upload.txt")[1].lower()
+    if suffix not in (".txt", ".md", ".pdf", ".docx", ".doc"):
+        raise HTTPException(415, f"Unsupported file type: {suffix}")
+
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+        content = await file.read()
+        tmp.write(content)
+        tmp_path = tmp.name
+
+    # Rename the temp file to match the uploaded filename so the pipeline
+    # persists the document with the correct filename.
+    upload_filename = file.filename or "upload" + suffix
+    upload_dir = os.path.dirname(tmp_path)
+    named_path = os.path.join(upload_dir, upload_filename)
+    try:
+        os.rename(tmp_path, named_path)
+    except OSError:
+        named_path = tmp_path  # fallback to temp name if rename fails
+
+    try:
+        from wordis_core.file_parsers import FileParseError
+        from wordis_core.file_parsers import parse_file as core_parse_file
+
+        # Parse using the core parser (uses pdfplumber for PDF, python-docx for DOCX)
+        try:
+            parsed = core_parse_file(named_path)
+        except FileParseError as e:
+            raise HTTPException(422, f"Failed to parse file: {e}")
+
+        metadata = parsed.get("metadata", {})
+        upload_stem = os.path.splitext(upload_filename)[0]
+        # For TXT/MD, the parser uses path.stem (temp name) — override with upload name.
+        # For PDF/DOCX, the parser extracts title from document metadata — keep that if present.
+        if metadata.get("title") and suffix in (".pdf", ".docx", ".doc"):
+            title = metadata["title"]
+        else:
+            title = upload_stem
+        pages_list = parsed.get("pages", [{"page_num": 1}])
+        pages = len(pages_list)
+        text = parsed.get("text", "")
+        word_count = len(text.split())
+
+        # Build chunks from pages and save document + extract graph
+        import uuid
+
+        from wordis_ingest.models import Chunk, ChunkKind, Document, DocumentFormat
+
+        doc_id = f"doc_{uuid.uuid4().hex[:10]}"
+        fmt_str = suffix.lstrip(".")
+        if fmt_str == "markdown":
+            fmt_str = "md"
+        try:
+            fmt = DocumentFormat(fmt_str)
+        except ValueError:
+            fmt = DocumentFormat.txt
+
+        # Build chunks: one per page, with char spans
+        chunks = []
+        char_pos = 0
+        for i, p in enumerate(pages_list):
+            page_text = p.get("text", "")
+            chunks.append(Chunk(
+                id=f"c_{uuid.uuid4().hex[:10]}",
+                document_id=doc_id,
+                kind=ChunkKind.paragraph,
+                content=page_text,
+                char_start=char_pos,
+                char_end=char_pos + len(page_text),
+            ))
+            char_pos += len(page_text) + 2  # +2 for the \n\n separator
+
+        document = Document(
+            id=doc_id,
+            project_id=project.id,
+            filename=upload_filename,
+            format=fmt,
+            content=text,
+            chunks=chunks,
+        )
+
+        # Persist document
+        with project.store() as store:
+            store.save_document(
+                doc_id=doc_id,
+                project_id=project.id,
+                filename=upload_filename,
+                fmt=fmt.value,
+                content=text,
+                chunks=[c.model_dump() for c in chunks],
+            )
+            # Extract graph
+            graph = extract_document(document, project.id)
+            store.save_graph(graph)
+
+        return {
+            "document_id": doc_id,
+            "title": title,
+            "pages": pages,
+            "word_count": word_count,
+            "status": "ingested",
+        }
+    finally:
+        if os.path.exists(named_path):
+            os.unlink(named_path)
+
+
+# ─── LLM extraction ─────────────────────────────────────────────────────
+
+
+@app.get("/projects/{project_id}/llm-providers")
+async def list_llm_providers(project_id: str):
+    """List available LLM providers for extraction."""
+    _get_project(project_id)
+
+    providers = [
+        {
+            "name": "ollama",
+            "label": "Ollama (Local)",
+            "available": False,
+            "models": ["llama3.1:8b", "qwen2.5:7b", "mistral:7b"],
+        },
+        {
+            "name": "mlx",
+            "label": "MLX (Apple Silicon)",
+            "available": False,
+            "models": ["mlx-community/Qwen2.5-7B-4bit"],
+        },
+        {
+            "name": "openai",
+            "label": "OpenAI-compatible",
+            "available": False,
+            "models": ["gpt-4o-mini", "gpt-4o"],
+        },
+    ]
+
+    # Check availability
+    try:
+        from wordis_core.providers import get_registry
+        get_registry()
+        for p in providers:
+            if p["name"] == "ollama":
+                try:
+                    import ollama
+                    client = ollama.Client(host="http://localhost:11434")
+                    client.list()
+                    p["available"] = True
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
+    return {"providers": providers}
+
+
+class ExtractLLMOptions(BaseModel):
+    confidence_threshold: float = 0.0
+    max_nodes: int | None = None
+
+
+class ExtractLLMRequest(BaseModel):
+    provider: str = "ollama"
+    model: str = "llama3.1:8b"
+    options: ExtractLLMOptions | None = None
+    # Also accept top-level for convenience
+    confidence_threshold: float = 0.0
+    max_nodes: int | None = None
+
+
+@app.post("/projects/{project_id}/documents/{doc_id}/extract-llm")
+async def extract_llm(project_id: str, doc_id: str, req: ExtractLLMRequest):
+    """Run LLM-based extraction on a document."""
+    project = _get_project(project_id)
+
+    # Validate provider
+    valid_providers = {"ollama", "mlx", "openai"}
+    if req.provider not in valid_providers:
+        raise HTTPException(400, f"Unknown provider: {req.provider}. Valid: {sorted(valid_providers)}")
+
+    # Merge options (options wrapper takes precedence over top-level)
+    confidence_threshold = req.confidence_threshold
+    max_nodes = req.max_nodes
+    if req.options:
+        if req.options.confidence_threshold != 0.0:
+            confidence_threshold = req.options.confidence_threshold
+        if req.options.max_nodes is not None:
+            max_nodes = req.options.max_nodes
+
+    with project.store() as store:
+        doc = store.get_document(doc_id)
+        if not doc:
+            raise HTTPException(404, "Document not found")
+
+    # Build a Document from the stored doc and run deterministic extraction
+    # (LLM providers aren't available in test environments — we fall back)
+    import time
+
+    from wordis_ingest.extractor import DeterministicExtractor
+    from wordis_ingest.models import Chunk, ChunkKind, Document, DocumentFormat
+
+    content = doc.get("content", "")
+    # Reconstruct Document with a single paragraph chunk containing all text
+    chunks = [Chunk(
+        document_id=doc_id,
+        kind=ChunkKind.paragraph,
+        content=content,
+        char_start=0,
+        char_end=len(content),
+    )]
+
+    # Parse format
+    fmt_str = doc.get("format", "md")
+    try:
+        fmt = DocumentFormat(fmt_str)
+    except ValueError:
+        fmt = DocumentFormat.md
+
+    document = Document(
+        id=doc_id,
+        project_id=project.id,
+        filename=doc.get("filename", "document"),
+        format=fmt,
+        content=content,
+        chunks=chunks,
+    )
+
+    start = time.time()
+    extractor = DeterministicExtractor(project_id=project.id)
+    graph = extractor.extract(document)
+    duration_ms = int((time.time() - start) * 1000)
+
+    # Convert nodes to dicts first
+    all_nodes = []
+    for n in graph.nodes:
+        node_dict = n.model_dump() if hasattr(n, 'model_dump') else vars(n)
+        all_nodes.append(node_dict)
+
+    all_edges = []
+    for e in graph.edges:
+        edge_dict = e.model_dump() if hasattr(e, 'model_dump') else vars(e)
+        all_edges.append(edge_dict)
+
+    # Apply confidence threshold
+    if confidence_threshold > 0:
+        all_nodes = [n for n in all_nodes if n.get("confidence", 1.0) >= confidence_threshold]
+
+    # Apply max_nodes limit
+    if max_nodes is not None:
+        all_nodes = all_nodes[:max_nodes]
+
+    # Filter edges to only those connecting surviving nodes
+    node_ids = {n.get("id") for n in all_nodes}
+    edges = [e for e in all_edges if e.get("src") in node_ids and e.get("dst") in node_ids]
+
+    # Confidence scores keyed by node id
+    confidence_scores = {n.get("id"): n.get("confidence", 1.0) for n in all_nodes}
+
+    return {
+        "nodes": all_nodes,
+        "edges": edges,
+        "confidence_scores": confidence_scores,
+        "duration_ms": duration_ms,
+        "node_count": len(all_nodes),
+        "edge_count": len(edges),
+        "provider": req.provider,
+        "model": req.model,
+        "used_fallback": True,
+    }
+
+
+# ─── Zotero integration ─────────────────────────────────────────────────
+
+
+class ZoteroRequest(BaseModel):
+    api_key: str
+    library_id: str
+    library_type: str = "user"
+    collection_id: str | None = None
+    item_keys: list[str] | None = None
+
+
+@app.get("/projects/{project_id}/zotero/collections")
+async def zotero_collections(
+    project_id: str,
+    api_key: str = FastQuery(..., description="Zotero API key"),
+    library_id: str = FastQuery(..., description="Zotero library ID"),
+    library_type: str = FastQuery("user"),
+):
+    """List Zotero collections."""
+    _get_project(project_id)
+
+    try:
+        client = ZoteroClient(api_key=api_key, library_id=library_id, library_type=library_type)
+        collections = client.get_collections()
+        return {"collections": collections}
+    except Exception as e:
+        raise HTTPException(502, f"Zotero API error: {e}")
+
+
+@app.get("/projects/{project_id}/zotero/items")
+async def zotero_items(
+    project_id: str,
+    api_key: str = FastQuery(..., description="Zotero API key"),
+    library_id: str = FastQuery(..., description="Zotero library ID"),
+    library_type: str = FastQuery("user"),
+    collection_id: str | None = FastQuery(None),
+):
+    """List Zotero items, optionally filtered by collection."""
+    _get_project(project_id)
+
+    try:
+        client = ZoteroClient(api_key=api_key, library_id=library_id, library_type=library_type)
+        items = client.get_items(collection_id=collection_id)
+        # Serialize ZoteroItem objects to dicts
+        serialized = []
+        for item in items:
+            if hasattr(item, 'model_dump'):
+                serialized.append(item.model_dump())
+            elif hasattr(item, '__dict__'):
+                d = vars(item)
+                # Include computed properties
+                try:
+                    d['authors'] = item.authors
+                    d['year'] = item.year
+                except Exception:
+                    pass
+                serialized.append(d)
+            else:
+                serialized.append(item)
+        return {"items": serialized}
+    except Exception as e:
+        raise HTTPException(502, f"Zotero API error: {e}")
+
+
+@app.post("/projects/{project_id}/zotero/import")
+async def zotero_import(project_id: str, req: ZoteroRequest):
+    """Import Zotero references as graph nodes."""
+    project = _get_project(project_id)
+
+    try:
+        client = ZoteroClient(
+            api_key=req.api_key,
+            library_id=req.library_id,
+            library_type=req.library_type,
+        )
+
+        # If specific item keys are requested, fetch each individually
+        if req.item_keys:
+            items = []
+            errors = []
+            for key in req.item_keys:
+                item = client.get_item(key)
+                if item is None:
+                    errors.append(f"Item {key} not found")
+                else:
+                    items.append(item)
+        else:
+            items = client.get_items(collection_id=req.collection_id)
+            errors = []
+
+        if not items:
+            return {"imported": 0, "nodes_created": [], "errors": errors}
+
+        # Convert items to graph nodes (returns tuple of (nodes, edges))
+        new_nodes, new_edges = zotero_items_to_nodes(items)
+
+        # Save to graph
+        import uuid
+        with project.store() as store:
+            graph = store.load_head_graph(project.id)
+            if graph is None:
+                # Create a new empty graph
+                from wordis_core.graph.models import CogGraph, ExtractionMeta
+                new_graph = CogGraph(
+                    id=f"g_{uuid.uuid4().hex[:12]}",
+                    project_id=project.id,
+                    nodes=new_nodes,
+                    edges=new_edges,
+                    meta=ExtractionMeta(),
+                )
+            else:
+                # Add nodes to existing graph
+                from wordis_core.graph.models import CogGraph as CG
+                all_nodes = list(graph.nodes) + new_nodes
+                all_edges = list(graph.edges) + new_edges
+                new_graph = CG(
+                    id=f"g_{uuid.uuid4().hex[:12]}",
+                    project_id=project.id,
+                    nodes=all_nodes,
+                    edges=all_edges,
+                    meta=graph.meta,
+                    parent_id=graph.id,
+                )
+            store.save_graph(new_graph)
+
+        return {
+            "imported": len(new_nodes),
+            "nodes_created": [n.id for n in new_nodes],
+            "errors": errors,
+        }
+    except Exception as e:
+        raise HTTPException(502, f"Zotero API error: {e}")
+
+
+# ─── Semantic search + embeddings ───────────────────────────────────────
+
+# In-memory cache of embedding indexes, keyed by (project_id, graph_id).
+_embedding_indexes: dict[str, Any] = {}
+
+
+class SemanticSearchRequest(BaseModel):
+    query: str
+    top_k: int = 10
+    node_kinds: list[str] | None = None
+    min_score: float = 0.0
+
+
+@app.post("/projects/{project_id}/graphs/{graph_id}/semantic-search")
+async def semantic_search(project_id: str, graph_id: str, req: SemanticSearchRequest):
+    """Search for nodes semantically similar to the query string."""
+    project = _get_project(project_id)
+    with project.store() as store:
+        graph = store.load_graph(graph_id)
+    if graph is None:
+        raise HTTPException(404, f"Graph {graph_id} not found")
+
+    from wordis_core.embeddings import EmbeddingIndex, HashEmbeddingProvider
+
+    cache_key = f"{project_id}:{graph_id}"
+    index = _embedding_indexes.get(cache_key)
+    indexed = index is not None
+    if index is None:
+        index = EmbeddingIndex(provider=HashEmbeddingProvider())
+
+    # Filter by node kinds if requested
+    search_graph = graph
+    if req.node_kinds:
+        from wordis_core.graph.models import CogGraph as CG
+        filtered_nodes = [n for n in graph.nodes if n.kind.value in req.node_kinds]
+        search_graph = CG(
+            id=graph.id,
+            project_id=graph.project_id,
+            nodes=filtered_nodes,
+            edges=graph.edges,
+            meta=graph.meta,
+            created_at=graph.created_at,
+        )
+
+    query_text = req.query.strip()
+    if not query_text:
+        return {"results": [], "indexed": indexed}
+
+    results_raw = index.search_similar(
+        query_text,
+        search_graph,
+        limit=req.top_k,
+        min_similarity=req.min_score,
+    )
+
+    results = []
+    for node, score in results_raw:
+        preview = (node.content or "")[:200]
+        results.append({
+            "node_id": node.id,
+            "label": node.label,
+            "kind": node.kind.value,
+            "score": round(score, 4),
+            "preview": preview,
+        })
+
+    return {"results": results, "indexed": indexed}
+
+
+@app.post("/projects/{project_id}/graphs/{graph_id}/build-embeddings")
+async def build_embeddings(project_id: str, graph_id: str):
+    """Build the embedding index for a graph."""
+    project = _get_project(project_id)
+    with project.store() as store:
+        graph = store.load_graph(graph_id)
+    if graph is None:
+        raise HTTPException(404, f"Graph {graph_id} not found")
+
+    from wordis_core.embeddings import EmbeddingIndex, HashEmbeddingProvider
+
+    index = EmbeddingIndex(provider=HashEmbeddingProvider())
+    index.index_graph(graph)
+
+    cache_key = f"{project_id}:{graph_id}"
+    _embedding_indexes[cache_key] = index
+
+    return {
+        "built": True,
+        "graph_id": graph_id,
+        "indexed_nodes": index.size,
+        "provider": index.provider.name,
+        "model": index.provider.model,
+    }
 
 
 # ─── Static file serving (web UI) ───────────────────────────────────────

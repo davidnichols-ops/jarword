@@ -4,6 +4,8 @@ Iteration 5 — automatic superseding of contradicted beliefs.
 """
 
 import pytest
+from wordis_core.belief import BeliefRevisionEngine
+from wordis_core.deterministic_providers import DeterministicContradictionProvider
 from wordis_core.events import EventBus, EventKind
 from wordis_core.graph.models import (
     CogGraph,
@@ -15,8 +17,6 @@ from wordis_core.graph.models import (
     NodeKind,
     Provenance,
 )
-from wordis_core.belief import BeliefRevisionEngine, BeliefRevisionResult
-from wordis_core.deterministic_providers import DeterministicContradictionProvider
 
 
 @pytest.fixture

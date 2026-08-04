@@ -14,7 +14,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from wordis_core.events import Event, EventKind
+from wordis_core.events import Event
 from wordis_core.graph.models import (
     CogGraph,
     Edge,

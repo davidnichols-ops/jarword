@@ -25,14 +25,12 @@ from datetime import UTC, datetime
 from wordis_core.events import Event, EventBus, EventKind, get_bus
 from wordis_core.graph.models import (
     CogGraph,
-    Edge,
-    EdgeKind,
     EpistemicState,
     GraphPatch,
     Node,
 )
 from wordis_core.graph.patch import PatchRejectedError, apply_patch
-from wordis_core.providers import Contradiction, ContradictionProvider
+from wordis_core.providers import ContradictionProvider
 
 
 def _utcnow() -> str:

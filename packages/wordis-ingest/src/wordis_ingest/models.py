@@ -10,13 +10,13 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from pydantic import BaseModel, Field
 
 
-class DocumentFormat(str, Enum):
+class DocumentFormat(StrEnum):
     txt = "txt"
     md = "md"
     json = "json"
@@ -26,7 +26,7 @@ class DocumentFormat(str, Enum):
     xlsx = "xlsx"
 
 
-class ChunkKind(str, Enum):
+class ChunkKind(StrEnum):
     """The structural type of a chunk."""
 
     heading = "heading"

@@ -19,11 +19,9 @@ the event log. It enables time-travel queries without storing full snapshots.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
 from typing import Any
 
-from wordis_core.graph.models import CogGraph, Node, Edge, EpistemicState
-from wordis_core.graph.view import GraphView
+from wordis_core.graph.models import CogGraph, Edge, EpistemicState, Node
 
 
 @dataclass

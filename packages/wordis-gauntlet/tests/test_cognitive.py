@@ -3,12 +3,7 @@
 Iteration 8 — evaluating reasoning, contradiction detection, and belief revision.
 """
 
-import pytest
 from wordis_gauntlet.cognitive import (
-    CognitiveCheck,
-    CognitiveGauntletReport,
-    CognitiveScenario,
-    CognitiveScenarioResult,
     run_cognitive_gauntlet,
     seed_cognitive_scenarios,
 )
@@ -66,7 +61,7 @@ class TestCognitiveGauntletRunner:
         assert len(scenarios) >= 1
 
         report = run_cognitive_gauntlet(scenarios=scenarios)
-        result = report.scenario_results[0]
+        report.scenario_results[0]
 
         # Should detect contradictions (if the extractor produces same-label nodes)
         # Note: this depends on the deterministic extractor producing same-label nodes

@@ -14,19 +14,12 @@ from wordis_core.graph.models import (
     CogGraph,
     Edge,
     EdgeKind,
-    EpistemicState,
     Node,
-    NodeKind,
     Provenance,
 )
 from wordis_core.providers import (
     Contradiction,
-    ContradictionProvider,
-    EmbeddingProvider,
-    ExtractionProvider,
-    ReasoningProvider,
     VerificationResult,
-    VerificationProvider,
 )
 
 

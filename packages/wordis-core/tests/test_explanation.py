@@ -4,6 +4,9 @@ Iteration 13 — the system can explain why it believes what it believes.
 """
 
 import pytest
+from wordis_core.explanation import (
+    ExplanationEngine,
+)
 from wordis_core.graph.models import (
     CogGraph,
     Edge,
@@ -13,12 +16,6 @@ from wordis_core.graph.models import (
     Node,
     NodeKind,
     Provenance,
-)
-from wordis_core.explanation import (
-    EvidenceItem,
-    Explanation,
-    ExplanationEngine,
-    ReasoningStep,
 )
 
 

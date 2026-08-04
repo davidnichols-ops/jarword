@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
@@ -37,7 +37,7 @@ def _uid(prefix: str = "") -> str:
 # ─── Enums ──────────────────────────────────────────────────────────────
 
 
-class NodeKind(str, Enum):
+class NodeKind(StrEnum):
     """The kind of cognitive object a node represents."""
 
     concept = "concept"
@@ -58,7 +58,7 @@ class NodeKind(str, Enum):
     other = "other"
 
 
-class EdgeKind(str, Enum):
+class EdgeKind(StrEnum):
     """The type of relationship between two cognitive objects."""
 
     depends_on = "depends_on"
@@ -80,7 +80,7 @@ class EdgeKind(str, Enum):
     assumes = "assumes"
 
 
-class VerificationStatus(str, Enum):
+class VerificationStatus(StrEnum):
     """Status of a GraphPatch's verification claim."""
 
     pending = "pending"
@@ -89,7 +89,7 @@ class VerificationStatus(str, Enum):
     auto = "auto"  # runtime-verified (provenance present, schema valid)
 
 
-class EpistemicState(str, Enum):
+class EpistemicState(StrEnum):
     """The epistemic status of a node — what kind of belief is this?
 
     This is the foundation of memory quality. Without distinguishing

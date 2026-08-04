@@ -13,6 +13,7 @@ These tests exercise the full stack:
 import json
 
 import pytest
+from typer.testing import CliRunner
 from wordis_cli.main import app as cli_app
 from wordis_core.events import EventBus, EventKind
 from wordis_core.graph.models import EdgeKind, GraphPatch, NodeKind, Provenance
@@ -21,7 +22,6 @@ from wordis_core.project import create_project
 from wordis_gauntlet import generate_gauntlet, run_gauntlet
 from wordis_ingest.pipeline import ingest_text
 from wordis_widgets import default_registry
-from typer.testing import CliRunner
 
 
 @pytest.fixture

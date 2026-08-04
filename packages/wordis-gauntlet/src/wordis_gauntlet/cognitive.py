@@ -15,20 +15,21 @@ extraction accuracy.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any
 
-from wordis_core.graph.models import CogGraph, Edge, EdgeKind, EpistemicState, GraphPatch, Node, NodeKind, Provenance
+from wordis_core.graph.models import (
+    CogGraph,
+    EpistemicState,
+    GraphPatch,
+    Node,
+    NodeKind,
+    Provenance,
+)
 from wordis_core.graph.patch import apply_patch
 from wordis_core.graph.view import GraphView
 from wordis_core.orchestrator import CognitiveOrchestrator
-from wordis_core.deterministic_providers import (
-    DeterministicContradictionProvider,
-    DeterministicReasoningProvider,
-    DeterministicVerificationProvider,
-)
-
-from wordis_gauntlet.generator import GauntletScenario, ExpectedProperty
 
 
 @dataclass
@@ -386,6 +387,7 @@ def run_cognitive_gauntlet(
     """
     import tempfile
     from pathlib import Path
+
     from wordis_core.project import create_project
     from wordis_ingest.pipeline import ingest_text
 

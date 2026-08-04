@@ -17,7 +17,6 @@ and applied to future reasoning cycles.
 
 from __future__ import annotations
 
-import json
 import sqlite3
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -347,6 +346,6 @@ class ImprovementTracker:
         """Get lessons that have been applied enough times to be meaningful."""
         lessons = self._store.list_lessons()
         return [
-            l for l in lessons
-            if l.times_applied >= min_applications
+            lesson for lesson in lessons
+            if lesson.times_applied >= min_applications
         ]

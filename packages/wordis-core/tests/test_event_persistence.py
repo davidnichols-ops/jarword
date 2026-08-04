@@ -4,7 +4,7 @@ Iteration 2 — durable memory of what happened in the system.
 """
 
 import pytest
-from wordis_core.events import Event, EventBus, EventKind, PersistentEventBus
+from wordis_core.events import Event, EventKind, PersistentEventBus
 from wordis_core.graph.store import GraphStore
 
 

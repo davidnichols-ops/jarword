@@ -14,8 +14,8 @@ from wordis_core.graph.models import (
     NodeKind,
     Provenance,
 )
-from wordis_core.graph.view import GraphView
 from wordis_core.graph.store import GraphStore
+from wordis_core.graph.view import GraphView
 
 
 @pytest.fixture

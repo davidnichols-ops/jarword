@@ -12,9 +12,14 @@ These tests deliberately:
 Each test documents what broke, why, and the architectural fix.
 """
 
-import pytest
-import json
 import sqlite3
+
+import pytest
+from wordis_core.belief import BeliefRevisionEngine
+from wordis_core.deterministic_providers import (
+    DeterministicContradictionProvider,
+)
+from wordis_core.events import Event, EventBus, EventKind, PersistentEventBus
 from wordis_core.graph.models import (
     CogGraph,
     Edge,
@@ -26,17 +31,11 @@ from wordis_core.graph.models import (
     NodeKind,
     Provenance,
 )
-from wordis_core.graph.patch import apply_patch, PatchRejectedError, validate_patch
+from wordis_core.graph.patch import validate_patch
 from wordis_core.graph.store import GraphStore
 from wordis_core.graph.view import GraphView
-from wordis_core.events import Event, EventBus, EventKind, PersistentEventBus
-from wordis_core.reasoning import ReasoningEngine
-from wordis_core.belief import BeliefRevisionEngine
 from wordis_core.orchestrator import CognitiveOrchestrator
-from wordis_core.deterministic_providers import (
-    DeterministicContradictionProvider,
-    DeterministicReasoningProvider,
-)
+from wordis_core.reasoning import ReasoningEngine
 
 
 @pytest.fixture
@@ -219,10 +218,11 @@ class TestAmbiguousDocuments:
 
     def test_empty_document(self):
         """An empty document should produce a graph with minimal nodes."""
-        from wordis_core.project import create_project
-        from wordis_ingest.pipeline import ingest_text
         import tempfile
         from pathlib import Path
+
+        from wordis_core.project import create_project
+        from wordis_ingest.pipeline import ingest_text
 
         with tempfile.TemporaryDirectory() as tmpdir:
             project = create_project(Path(tmpdir) / "proj")
@@ -232,10 +232,11 @@ class TestAmbiguousDocuments:
 
     def test_very_long_document(self):
         """A very long document should not crash the pipeline."""
-        from wordis_core.project import create_project
-        from wordis_ingest.pipeline import ingest_text
         import tempfile
         from pathlib import Path
+
+        from wordis_core.project import create_project
+        from wordis_ingest.pipeline import ingest_text
 
         with tempfile.TemporaryDirectory() as tmpdir:
             project = create_project(Path(tmpdir) / "proj")
@@ -246,10 +247,11 @@ class TestAmbiguousDocuments:
 
     def test_unicode_document(self):
         """A document with unicode should not crash."""
-        from wordis_core.project import create_project
-        from wordis_ingest.pipeline import ingest_text
         import tempfile
         from pathlib import Path
+
+        from wordis_core.project import create_project
+        from wordis_ingest.pipeline import ingest_text
 
         with tempfile.TemporaryDirectory() as tmpdir:
             project = create_project(Path(tmpdir) / "proj")
@@ -259,10 +261,11 @@ class TestAmbiguousDocuments:
 
     def test_only_special_characters(self):
         """A document with only special characters should not crash."""
-        from wordis_core.project import create_project
-        from wordis_ingest.pipeline import ingest_text
         import tempfile
         from pathlib import Path
+
+        from wordis_core.project import create_project
+        from wordis_ingest.pipeline import ingest_text
 
         with tempfile.TemporaryDirectory() as tmpdir:
             project = create_project(Path(tmpdir) / "proj")

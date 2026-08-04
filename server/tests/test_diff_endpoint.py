@@ -112,7 +112,7 @@ class TestDiffEndpoint:
         pid, ingest_data = project_with_doc
         client = TestClient(app)
         base_graph_id = ingest_data["graph"]["id"]
-        doc_id = ingest_data["document"]["id"]
+        ingest_data["document"]["id"]
         nodes = ingest_data["graph"]["nodes"]
         assert len(nodes) >= 1
         node_to_remove = nodes[0]["id"]
@@ -140,7 +140,7 @@ class TestDiffEndpoint:
         pid, ingest_data = project_with_doc
         client = TestClient(app)
         base_graph_id = ingest_data["graph"]["id"]
-        doc_id = ingest_data["document"]["id"]
+        ingest_data["document"]["id"]
         nodes = ingest_data["graph"]["nodes"]
         assert len(nodes) >= 1
         original = nodes[0]

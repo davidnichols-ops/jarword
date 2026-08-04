@@ -338,3 +338,13 @@ export const FORMULA_HELP: { name: string; syntax: string; description: string }
   { name: 'LLM', syntax: '=LLM("Summarize", A1)', description: 'Run an LLM prompt on a cell (async).' },
   { name: 'GRAPH', syntax: '=GRAPH("depends_on:Neural Networks")', description: 'Query the CogGraph.' },
 ]
+
+/** Names of all supported formula functions (used for autocomplete). */
+export const FORMULA_FUNCTIONS: string[] = FORMULA_HELP.map((f) => f.name)
+
+/** Parse a cell reference like "A1" into { col, row }. Returns null if invalid. */
+export function parseCellId(ref: string): { col: string; row: number } | null {
+  const m = /^([A-Z]+)(\d+)$/.exec(ref)
+  if (!m) return null
+  return { col: m[1], row: parseInt(m[2], 10) }
+}

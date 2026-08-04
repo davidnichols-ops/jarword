@@ -20,7 +20,7 @@ Operations:
 from __future__ import annotations
 
 from collections import Counter
-from typing import Sequence
+from collections.abc import Sequence
 
 from wordis_core.graph.models import (
     CogGraph,

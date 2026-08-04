@@ -4,8 +4,8 @@ Iteration 16 — the system doesn't just learn, it applies that learning.
 """
 
 import pytest
+from wordis_core.lesson_application import LessonAdvisor
 from wordis_core.lessons import Lesson, LessonStore
-from wordis_core.lesson_application import AdvisoryResult, LessonAdvisor, Recommendation
 
 
 @pytest.fixture
@@ -89,7 +89,7 @@ class TestLessonAdvisor:
 
         # Check effectiveness was updated
         lessons = store_with_lessons.list_lessons()
-        prov_lesson = [l for l in lessons if l.slug == "always_include_provenance"][0]
+        prov_lesson = [lesson for lesson in lessons if lesson.slug == "always_include_provenance"][0]
         assert prov_lesson.times_applied == 2
         assert prov_lesson.success_rate == 1.0
 
@@ -125,7 +125,7 @@ class TestLessonAdvisor:
         relevant = advisor.most_relevant_lessons("reasoning")
         assert len(relevant) > 0
         # The provenance lesson (2 successes) should rank higher than successful_pattern (1 failure)
-        slugs = [l.slug for l in relevant]
+        slugs = [lesson.slug for lesson in relevant]
         assert "always_include_provenance" in slugs
 
     def test_contradiction_lesson_recommendation(self, store_with_lessons):

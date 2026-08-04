@@ -20,10 +20,8 @@ component works together.
 
 import pytest
 from wordis_core.events import EventBus
+from wordis_core.explanation import ExplanationEngine
 from wordis_core.graph.models import (
-    CogGraph,
-    Edge,
-    EdgeKind,
     EpistemicState,
     GraphPatch,
     Node,
@@ -31,13 +29,12 @@ from wordis_core.graph.models import (
     Provenance,
 )
 from wordis_core.graph.patch import apply_patch
+from wordis_core.lesson_application import LessonAdvisor
+from wordis_core.lessons import LessonStore
 from wordis_core.orchestrator import CognitiveOrchestrator
-from wordis_core.explanation import ExplanationEngine
+from wordis_core.project import create_project
 from wordis_core.query import Query
 from wordis_core.temporal import TemporalIndex, TemporalQuery, diff_graphs_temporal
-from wordis_core.lessons import LessonStore
-from wordis_core.lesson_application import LessonAdvisor
-from wordis_core.project import create_project
 from wordis_ingest.pipeline import ingest_text
 
 
@@ -213,7 +210,7 @@ class TestEndToEndCognitive:
 
         # Run a cognitive cycle with lesson recording
         orchestrator = CognitiveOrchestrator(bus=bus, lesson_store=store)
-        result = orchestrator.cycle(e2e_graph)
+        orchestrator.cycle(e2e_graph)
 
         # Should have recorded lessons (from successful reasoning or contradictions)
         lessons = store.list_lessons()

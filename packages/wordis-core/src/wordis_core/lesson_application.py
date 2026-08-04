@@ -101,7 +101,7 @@ class LessonAdvisor:
                 score = lesson.confidence + (overlap * 0.1)
                 scored.append((score, lesson))
             scored.sort(key=lambda x: x[0], reverse=True)
-            lessons = [l for _, l in scored[:max_recommendations * 2]]
+            lessons = [lesson for _, lesson in scored[:max_recommendations * 2]]
         else:
             lessons = lessons[:max_recommendations * 2]
 

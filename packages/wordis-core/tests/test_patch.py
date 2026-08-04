@@ -90,7 +90,7 @@ class TestPatchValidation:
         assert any("provenance" in r for r in v.reasons)
 
     def test_edge_without_provenance_rejected(self):
-        g = _make_graph()
+        _make_graph()
         n1 = Node(label="A")
         n2 = Node(label="B")
         g2 = _make_graph(nodes=[n1, n2])

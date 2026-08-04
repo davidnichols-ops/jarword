@@ -9,13 +9,12 @@ from wordis_core.graph.models import (
     CogGraph,
     Edge,
     EdgeKind,
-    EpistemicState,
     ExtractionMeta,
     Node,
     NodeKind,
     Provenance,
 )
-from wordis_core.lessons import LessonStore, FailureRecorder
+from wordis_core.lessons import LessonStore
 from wordis_core.orchestrator import CognitiveOrchestrator
 
 
@@ -64,14 +63,14 @@ class TestLearningLoop:
         bus = EventBus()
         orch = CognitiveOrchestrator(bus=bus, lesson_store=store)
 
-        result = orch.cycle(chain_graph)
+        orch.cycle(chain_graph)
 
         # Should have derived lessons
         lessons = store.list_lessons()
         assert len(lessons) > 0
 
         # Should have a successful reasoning lesson
-        success_lessons = [l for l in lessons if "successful" in l.text or "consistent" in l.text]
+        success_lessons = [lesson for lesson in lessons if "successful" in lesson.text or "consistent" in lesson.text]
         assert len(success_lessons) >= 1
 
         store.close()
@@ -90,7 +89,7 @@ class TestLearningLoop:
         bus = EventBus()
         orch = CognitiveOrchestrator(bus=bus, lesson_store=store)
 
-        result = orch.cycle(contradicted_graph)
+        orch.cycle(contradicted_graph)
 
         # Should have a contradiction lesson
         lessons = store.list_lessons(category="contradiction")
@@ -104,7 +103,7 @@ class TestLearningLoop:
         bus = EventBus()
         orch = CognitiveOrchestrator(bus=bus, lesson_store=store)
 
-        result = orch.cycle(chain_graph)
+        orch.cycle(chain_graph)
 
         # The failure recorder listens to events, so failures should be recorded
         # if any occurred during the cycle

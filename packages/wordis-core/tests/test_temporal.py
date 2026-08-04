@@ -17,11 +17,8 @@ from wordis_core.graph.models import (
 )
 from wordis_core.graph.patch import apply_patch
 from wordis_core.temporal import (
-    DiffResult,
-    GraphVersion,
     TemporalIndex,
     TemporalQuery,
-    TimelineEntry,
     diff_graphs_temporal,
 )
 

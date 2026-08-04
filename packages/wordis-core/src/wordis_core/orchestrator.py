@@ -24,20 +24,20 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from wordis_core.belief import BeliefRevisionEngine, BeliefRevisionResult
-from wordis_core.events import EventBus, get_bus
-from wordis_core.graph.models import CogGraph
-from wordis_core.reasoning import ReasoningEngine, ReasoningResult
-from wordis_core.providers import (
-    ContradictionProvider,
-    ReasoningProvider,
-    VerificationProvider,
-)
 from wordis_core.deterministic_providers import (
     DeterministicContradictionProvider,
     DeterministicReasoningProvider,
     DeterministicVerificationProvider,
 )
+from wordis_core.events import EventBus, get_bus
+from wordis_core.graph.models import CogGraph
 from wordis_core.lessons import FailureRecorder, LessonStore
+from wordis_core.providers import (
+    ContradictionProvider,
+    ReasoningProvider,
+    VerificationProvider,
+)
+from wordis_core.reasoning import ReasoningEngine, ReasoningResult
 
 
 @dataclass

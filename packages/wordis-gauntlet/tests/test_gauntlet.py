@@ -105,7 +105,7 @@ class TestGenerator:
 class TestPropertyChecks:
     def test_check_count_min(self):
         prop = ExpectedProperty("min", "desc", "count_min", 4)
-        scenario = type("S", (), {
+        type("S", (), {
             "id": "s1", "name": "test", "description": "",
             "document_content": "", "document_format": "md",
             "difficulty": "easy", "expected_properties": [prop],

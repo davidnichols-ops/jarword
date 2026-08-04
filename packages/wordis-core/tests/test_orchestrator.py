@@ -9,13 +9,12 @@ from wordis_core.graph.models import (
     CogGraph,
     Edge,
     EdgeKind,
-    EpistemicState,
     ExtractionMeta,
     Node,
     NodeKind,
     Provenance,
 )
-from wordis_core.orchestrator import CognitiveCycleResult, CognitiveOrchestrator
+from wordis_core.orchestrator import CognitiveOrchestrator
 
 
 @pytest.fixture

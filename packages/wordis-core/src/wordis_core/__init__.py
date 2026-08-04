@@ -12,7 +12,14 @@ This package provides:
 No server, no UI, no LLM. This is the deterministic substrate.
 """
 
+from wordis_core.belief import BeliefRevisionEngine, BeliefRevisionResult
 from wordis_core.events import Event, EventBus, EventKind, PersistentEventBus, get_bus
+from wordis_core.explanation import (
+    EvidenceItem,
+    Explanation,
+    ExplanationEngine,
+    ReasoningStep,
+)
 from wordis_core.graph import (
     CogGraph,
     Edge,
@@ -35,6 +42,15 @@ from wordis_core.graph.patch import (
 )
 from wordis_core.graph.store import GraphStore
 from wordis_core.graph.view import GraphView
+from wordis_core.lesson_application import AdvisoryResult, LessonAdvisor, Recommendation
+from wordis_core.lessons import (
+    FailureRecord,
+    FailureRecorder,
+    ImprovementTracker,
+    Lesson,
+    LessonStore,
+)
+from wordis_core.orchestrator import CognitiveCycleResult, CognitiveOrchestrator
 from wordis_core.plugins import Plugin, PluginRegistry, WidgetSpec, discover_plugins
 from wordis_core.project import Project, create_project, open_project
 from wordis_core.providers import (
@@ -48,16 +64,8 @@ from wordis_core.providers import (
     VerificationResult,
     get_registry,
 )
+from wordis_core.query import Query, QueryResult
 from wordis_core.reasoning import ReasoningEngine, ReasoningResult
-from wordis_core.belief import BeliefRevisionEngine, BeliefRevisionResult
-from wordis_core.lessons import (
-    FailureRecorder,
-    FailureRecord,
-    ImprovementTracker,
-    Lesson,
-    LessonStore,
-)
-from wordis_core.orchestrator import CognitiveCycleResult, CognitiveOrchestrator
 from wordis_core.temporal import (
     DiffResult,
     GraphVersion,
@@ -66,14 +74,6 @@ from wordis_core.temporal import (
     TimelineEntry,
     diff_graphs_temporal,
 )
-from wordis_core.explanation import (
-    EvidenceItem,
-    Explanation,
-    ExplanationEngine,
-    ReasoningStep,
-)
-from wordis_core.query import Query, QueryResult
-from wordis_core.lesson_application import AdvisoryResult, LessonAdvisor, Recommendation
 
 __version__ = "0.1.0"
 

@@ -20,16 +20,12 @@ Design principles:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
 
 from wordis_core.events import Event, EventBus, EventKind, get_bus
 from wordis_core.graph.models import (
     CogGraph,
-    Edge,
     EpistemicState,
     GraphPatch,
-    Node,
-    VerificationStatus,
 )
 from wordis_core.graph.patch import PatchRejectedError, apply_patch
 from wordis_core.providers import (

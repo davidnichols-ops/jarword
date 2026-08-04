@@ -21,18 +21,19 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { List, MessageSquare, Info } from 'lucide-react'
+import { List, MessageSquare, Info, Bot } from 'lucide-react'
 import { useStore } from '../store'
 import { CognitivePanel } from './CognitivePanel'
 import { NodeDetailPanel } from './NodeDetailPanel'
 import { DocumentOutline } from './DocumentOutline'
 import { ProgressiveDisclosure } from './ProgressiveDisclosure'
+import { AgentPanel } from './AgentPanel'
 
-/** The three right-panel tabs. */
-type TabId = 'outline' | 'chat' | 'details'
+/** The right-panel tabs. */
+type TabId = 'outline' | 'chat' | 'details' | 'agents'
 
 /** Ordered list of tabs — used for cycling. */
-const TAB_ORDER: TabId[] = ['outline', 'chat', 'details']
+const TAB_ORDER: TabId[] = ['outline', 'chat', 'details', 'agents']
 
 const STORAGE_KEY = 'wordis-right-tab'
 
@@ -40,7 +41,7 @@ const STORAGE_KEY = 'wordis-right-tab'
 function readStoredTab(): TabId {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw === 'outline' || raw === 'chat' || raw === 'details') return raw
+    if (raw === 'outline' || raw === 'chat' || raw === 'details' || raw === 'agents') return raw
   } catch {
     // localStorage may be unavailable — ignore.
   }
@@ -149,6 +150,7 @@ export function RightPanel({ unreadCount = 0 }: RightPanelProps) {
     { id: 'outline', label: 'Outline', icon: List },
     { id: 'chat', label: 'Chat', icon: MessageSquare, badge: unreadCount || undefined },
     { id: 'details', label: 'Details', icon: Info, badge: selectedNode ? connectionCount : undefined },
+    { id: 'agents', label: 'Agents', icon: Bot },
   ]
 
   return (
@@ -245,6 +247,20 @@ export function RightPanel({ unreadCount = 0 }: RightPanelProps) {
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+        {activeTab === 'agents' && (
+          <div
+            id="right-panel-panel-agents"
+            role="tabpanel"
+            aria-labelledby="right-panel-tab-agents"
+            className="right-panel-tabpanel"
+          >
+            <AgentPanel
+              projectId={currentProject?.id ?? null}
+              onPatchApproved={refreshGraph}
+            />
           </div>
         )}
       </div>

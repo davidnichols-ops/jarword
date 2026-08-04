@@ -4,23 +4,22 @@ Iteration 4 — the "thinking" loop: graph → reasoning → patch → events.
 """
 
 import pytest
-from wordis_core.events import EventBus, EventKind
-from wordis_core.graph.models import (
-    CogGraph,
-    Edge,
-    EdgeKind,
-    EpistemicState,
-    ExtractionMeta,
-    Node,
-    NodeKind,
-    Provenance,
-)
-from wordis_core.reasoning import ReasoningEngine, ReasoningResult
 from wordis_core.deterministic_providers import (
     DeterministicContradictionProvider,
     DeterministicReasoningProvider,
     DeterministicVerificationProvider,
 )
+from wordis_core.events import EventBus, EventKind
+from wordis_core.graph.models import (
+    CogGraph,
+    Edge,
+    EdgeKind,
+    ExtractionMeta,
+    Node,
+    NodeKind,
+    Provenance,
+)
+from wordis_core.reasoning import ReasoningEngine
 
 
 @pytest.fixture

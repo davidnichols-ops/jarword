@@ -7,7 +7,6 @@ import pytest
 from wordis_core.events import Event, EventBus, EventKind
 from wordis_core.lessons import (
     FailureRecorder,
-    FailureRecord,
     ImprovementTracker,
     Lesson,
     LessonStore,
@@ -59,7 +58,7 @@ class TestLessonStore:
 
         extraction_lessons = store.list_lessons(category="extraction")
         assert len(extraction_lessons) == 2
-        assert all(l.category == "extraction" for l in extraction_lessons)
+        assert all(lesson.category == "extraction" for lesson in extraction_lessons)
 
     def test_record_application(self, store):
         store.save_lesson(Lesson(slug="test", text="test"))
@@ -105,7 +104,7 @@ class TestFailureRecorder:
 
     def test_listens_to_patch_rejected_events(self, store):
         bus = EventBus()
-        recorder = FailureRecorder(store, bus=bus)
+        FailureRecorder(store, bus=bus)
 
         bus.publish(Event(
             kind=EventKind.patch_rejected,
@@ -119,7 +118,7 @@ class TestFailureRecorder:
 
     def test_listens_to_contradiction_events(self, store):
         bus = EventBus()
-        recorder = FailureRecorder(store, bus=bus)
+        FailureRecorder(store, bus=bus)
 
         bus.publish(Event(
             kind=EventKind.contradiction_detected,
@@ -130,7 +129,7 @@ class TestFailureRecorder:
 
     def test_listens_to_failure_observed_events(self, store):
         bus = EventBus()
-        recorder = FailureRecorder(store, bus=bus)
+        FailureRecorder(store, bus=bus)
 
         bus.publish(Event(
             kind=EventKind.failure_observed,

@@ -316,6 +316,287 @@ export const api = {
       body: JSON.stringify({ node_ids: nodeIds }),
     })
   },
+
+  // ─── Cognitive agents ─────────────────────────────────────────────────
+
+  /** Run a cognitive agent against the project's head graph. */
+  async runAgent(
+    projectId: string,
+    agentType: string,
+    options?: { focus_area?: string; depth?: number; model?: string },
+  ): Promise<AgentRunResult> {
+    return fetchJSON(`/projects/${projectId}/agents/${agentType}/run`, {
+      method: 'POST',
+      body: JSON.stringify(options ?? {}),
+    })
+  },
+
+  /** Get the agent run history for a project. */
+  async getAgentHistory(projectId: string): Promise<AgentHistoryResult> {
+    return fetchJSON(`/projects/${projectId}/agents/history`)
+  },
+
+  /** List the available cognitive agents. */
+  async listAgents(projectId: string): Promise<AgentListResult> {
+    return fetchJSON(`/projects/${projectId}/agents`)
+  },
+
+  // ─── Formula evaluation ─────────────────────────────────────────────
+
+  /** Evaluate a formula via the backend FormulaEngine. */
+  async evaluateFormula(
+    projectId: string,
+    formula: string,
+    cellContext?: { row: number; col: number; sheet?: string },
+    cells?: Record<string, unknown>,
+  ): Promise<FormulaResult> {
+    return fetchJSON(`/projects/${projectId}/grid/formula`, {
+      method: 'POST',
+      body: JSON.stringify({
+        formula,
+        cell_context: cellContext,
+        cells: cells ?? {},
+      }),
+    })
+  },
+
+  // ─── Semantic search ────────────────────────────────────────────────
+
+  /** Search for nodes semantically similar to a query string. */
+  async semanticSearch(
+    projectId: string,
+    graphId: string,
+    queryOrOptions: string | { query: string; top_k?: number; node_kinds?: string[]; min_score?: number },
+    options?: { top_k?: number; node_kinds?: string[]; min_score?: number },
+  ): Promise<SemanticSearchResult> {
+    const query = typeof queryOrOptions === 'string' ? queryOrOptions : queryOrOptions.query
+    const opts = typeof queryOrOptions === 'string' ? options : queryOrOptions
+    return fetchJSON(`/projects/${projectId}/graphs/${graphId}/semantic-search`, {
+      method: 'POST',
+      body: JSON.stringify({
+        query,
+        top_k: opts?.top_k ?? 10,
+        node_kinds: opts?.node_kinds,
+        min_score: opts?.min_score ?? 0.0,
+      }),
+    })
+  },
+
+  /** Build the embedding index for a graph. */
+  async buildEmbeddings(
+    projectId: string,
+    graphId: string,
+  ): Promise<BuildEmbeddingsResult> {
+    return fetchJSON(`/projects/${projectId}/graphs/${graphId}/build-embeddings`, {
+      method: 'POST',
+    })
+  },
+
+  // ─── Chat ────────────────────────────────────────────────────────────
+
+  /** Send a message to the chat controller. */
+  async chat(
+    projectId: string,
+    message: string,
+    options?: {
+      selected_node_id?: string
+      active_surface?: string
+      selectedNodeId?: string | null
+      activeSurface?: string
+    },
+  ): Promise<ChatResponse> {
+    return fetchJSON(`/projects/${projectId}/chat`, {
+      method: 'POST',
+      body: JSON.stringify({
+        message,
+        selected_node_id: options?.selected_node_id ?? options?.selectedNodeId ?? undefined,
+        active_surface: options?.active_surface ?? options?.activeSurface ?? 'graph',
+      }),
+    })
+  },
+
+  // ─── Citations ──────────────────────────────────────────────────────
+
+  /** Search for citations across multiple sources. */
+  async searchCitations(
+    projectId: string,
+    query: string,
+    source?: CitationSource,
+    limit?: number,
+  ): Promise<{ results: CitationSearchHit[]; query: string; source: string }> {
+    const qs = new URLSearchParams({ q: query })
+    if (source) qs.set('source', source)
+    if (limit) qs.set('limit', String(limit))
+    return fetchJSON(`/projects/${projectId}/citations/search?${qs.toString()}`)
+  },
+
+  /** Insert a citation into a document. */
+  async insertCitation(
+    projectId: string,
+    citation: CitationSearchHit | CitationData,
+    documentId?: string,
+    format?: string,
+  ): Promise<{ inserted: boolean; document_id: string | null; citation: SavedCitation; text: string }> {
+    return fetchJSON(`/projects/${projectId}/citations/insert`, {
+      method: 'POST',
+      body: JSON.stringify({ ...citation, document_id: documentId, format }),
+    })
+  },
+
+  /** List all saved citations for a project. */
+  async listCitations(projectId: string): Promise<{ citations: SavedCitation[] }> {
+    return fetchJSON(`/projects/${projectId}/citations`)
+  },
+
+  /** Save a citation to the project's citation library. */
+  async saveCitation(
+    projectId: string,
+    citation: CitationSearchHit | CitationData,
+  ): Promise<{ saved: boolean; citation: SavedCitation }> {
+    return fetchJSON(`/projects/${projectId}/citations`, {
+      method: 'POST',
+      body: JSON.stringify(citation),
+    })
+  },
+
+  /** Delete a saved citation. */
+  async deleteCitation(projectId: string, citationId: string): Promise<{ deleted: boolean; citation_id: string }> {
+    return fetchJSON(`/projects/${projectId}/citations/${citationId}`, { method: 'DELETE' })
+  },
+
+  /** Export citations in the specified format. */
+  async exportCitations(
+    projectId: string,
+    format: CitationExportFormat,
+    citationIds?: string[],
+  ): Promise<string> {
+    const qs = new URLSearchParams({ format })
+    if (citationIds && citationIds.length > 0) {
+      qs.set('citation_ids', citationIds.join(','))
+    }
+    const resp = await fetch(
+      `${API_BASE}/projects/${projectId}/citations/export?${qs.toString()}`,
+    )
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
+    return resp.text()
+  },
+
+  // ─── Spellcheck ─────────────────────────────────────────────────────
+
+  /** Check spelling and grammar in a document. */
+  async spellcheck(
+    projectId: string,
+    docId: string,
+    text?: string,
+  ): Promise<SpellcheckResult> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/spellcheck`, {
+      method: 'POST',
+      body: text ? JSON.stringify({ text }) : undefined,
+    })
+  },
+
+  // ─── File ingestion ─────────────────────────────────────────────────
+
+  /** Ingest a file (PDF, DOCX, TXT, MD) and create a document + graph. */
+  async ingestFile(projectId: string, file: File): Promise<IngestFileResult> {
+    const formData = new FormData()
+    formData.append('file', file)
+    const resp = await fetch(`${API_BASE}/projects/${projectId}/ingest-file`, {
+      method: 'POST',
+      body: formData,
+    })
+    if (!resp.ok) {
+      const error = await resp.json().catch(() => ({ detail: resp.statusText }))
+      throw new Error(error.detail || `HTTP ${resp.status}`)
+    }
+    return resp.json()
+  },
+
+  // ─── LLM extraction ─────────────────────────────────────────────────
+
+  /** List available LLM providers. */
+  async getLLMProviders(projectId: string): Promise<{ providers: LLMProviderInfo[] }> {
+    return fetchJSON(`/projects/${projectId}/llm-providers`)
+  },
+
+  /** Run LLM-based extraction on a document. */
+  async extractWithLLM(
+    projectId: string,
+    docId: string,
+    options: {
+      provider?: string
+      model?: string
+      confidence_threshold?: number
+      max_nodes?: number
+      options?: { confidence_threshold?: number; max_nodes?: number; fallback?: boolean }
+    },
+  ): Promise<LLMExtractResult> {
+    const opts = options.options ?? {
+      confidence_threshold: options.confidence_threshold,
+      max_nodes: options.max_nodes,
+    }
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/extract-llm`, {
+      method: 'POST',
+      body: JSON.stringify({
+        provider: options.provider ?? 'ollama',
+        model: options.model ?? 'llama3.1:8b',
+        options: opts,
+      }),
+    })
+  },
+
+  // ─── Zotero ─────────────────────────────────────────────────────────
+
+  /** List Zotero collections. */
+  async getZoteroCollections(
+    projectId: string,
+    apiKey: string,
+    libraryId: string,
+    libraryType?: string,
+  ): Promise<{ collections: ZoteroCollection[] }> {
+    const qs = new URLSearchParams({ api_key: apiKey, library_id: libraryId })
+    if (libraryType) qs.set('library_type', libraryType)
+    return fetchJSON(`/projects/${projectId}/zotero/collections?${qs.toString()}`)
+  },
+
+  /** List Zotero items, optionally filtered by collection. */
+  async getZoteroItems(
+    projectId: string,
+    apiKey: string,
+    libraryId: string,
+    options?: { collectionId?: string; libraryType?: string },
+  ): Promise<{ items: ZoteroItem[] }> {
+    const qs = new URLSearchParams({ api_key: apiKey, library_id: libraryId })
+    if (options?.collectionId) qs.set('collection_id', options.collectionId)
+    if (options?.libraryType) qs.set('library_type', options.libraryType)
+    return fetchJSON(`/projects/${projectId}/zotero/items?${qs.toString()}`)
+  },
+
+  /** Import Zotero references as graph nodes. */
+  async importZotero(
+    projectId: string,
+    body: { api_key: string; library_id: string; library_type?: string; collection_id?: string; item_keys?: string[] },
+  ): Promise<ZoteroImportResult> {
+    return fetchJSON(`/projects/${projectId}/zotero/import`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  },
+
+  // ─── Benchmarks ─────────────────────────────────────────────────────
+
+  /** Run performance benchmarks at the given scales. */
+  async runBenchmarks(
+    projectId: string,
+    scales?: number[],
+  ): Promise<BenchmarkResponse> {
+    return fetchJSON(`/projects/${projectId}/benchmark`, {
+      method: 'POST',
+      body: JSON.stringify({
+        scales: scales ?? [100, 1000, 10000],
+      }),
+    })
+  },
 }
 
 // ─── Google Drive types ────────────────────────────────────────────────
@@ -599,5 +880,291 @@ export interface SyncToDocResult {
   new_content: string
   summary: string
   sync_status: SyncStatus
+}
+
+// ─── Agent types ────────────────────────────────────────────────────────
+
+/** A GraphPatch-shaped proposal dict produced by a cognitive agent. */
+export interface AgentProposedPatch {
+  intent: string
+  reason: string
+  verification: string
+  add_nodes: Node[]
+  add_edges: Edge[]
+}
+
+/** A single finding from an agent's analysis. */
+export interface AgentFinding {
+  severity: 'info' | 'warning' | 'critical'
+  description: string
+  node_ids: string[]
+}
+
+/** Response from POST /projects/{id}/agents/{agent_type}/run. */
+export interface AgentRunResult {
+  agent_type: string
+  status: string
+  proposed_patches: AgentProposedPatch[]
+  reasoning: string
+  findings: AgentFinding[]
+  duration_ms: number
+}
+
+/** A single entry in the agent run history. */
+export interface AgentHistoryEntry {
+  agent_type: string
+  status: string
+  proposed_patches: AgentProposedPatch[]
+  reasoning: string
+  findings: AgentFinding[]
+  duration_ms: number
+  focus_area: string | null
+  depth: number
+  model: string | null
+  graph_id: string
+  run_at: string
+}
+
+/** Response from GET /projects/{id}/agents/history. */
+export interface AgentHistoryResult {
+  history: AgentHistoryEntry[]
+}
+
+/** A single agent descriptor returned by GET /projects/{id}/agents. */
+export interface AgentInfo {
+  agent_type: string
+  name: string
+  description: string
+}
+
+/** Response from GET /projects/{id}/agents. */
+export interface AgentListResult {
+  agents: AgentInfo[]
+}
+
+// ─── Formula types ─────────────────────────────────────────────────────
+
+/** Result of evaluating a formula via POST /projects/{id}/grid/formula. */
+export interface FormulaResult {
+  result: unknown
+  error: string | null
+  type: 'number' | 'string' | 'error'
+}
+
+// ─── Semantic search types ─────────────────────────────────────────────
+
+/** A single semantic search result. */
+export interface SemanticSearchHit {
+  node_id: string
+  label: string
+  kind: string
+  score: number
+  preview: string
+}
+
+/** Alias for SemanticSearchHit (used by some components). */
+export type SemanticSearchResultItem = SemanticSearchHit
+
+/** Response from POST /graphs/{id}/semantic-search. */
+export interface SemanticSearchResult {
+  results: SemanticSearchHit[]
+  indexed: boolean
+}
+
+/** Response from POST /graphs/{id}/build-embeddings. */
+export interface BuildEmbeddingsResult {
+  built: boolean
+  graph_id: string
+  indexed_nodes: number
+  provider: string
+  model: string
+}
+
+// ─── Chat types ────────────────────────────────────────────────────────
+
+/** Response from POST /projects/{id}/chat. */
+export interface ChatResponse {
+  message: string
+  tool_calls: ChatToolCall[]
+  patch_proposals: Array<Record<string, unknown>>
+  error: string | null
+}
+
+/** A tool call in a chat response. */
+export interface ChatToolCall {
+  name: string
+  args: Record<string, unknown>
+}
+
+// ─── Citation types ────────────────────────────────────────────────────
+
+/** A citation search hit from Crossref/arXiv/Semantic Scholar. */
+export interface CitationSearchHit {
+  id: string
+  title: string
+  authors: string[]
+  year: number | string
+  source: string
+  doi: string
+  url: string
+  abstract: string
+  relevance_score?: number
+  source_db?: string
+}
+
+/** A saved citation in the project library. */
+export interface SavedCitation {
+  id: string
+  citation_id: string
+  title: string
+  authors: string[]
+  year: number | string
+  source: string
+  doi: string
+  url: string
+  abstract: string
+  relevance_score?: number
+  source_db?: string
+}
+
+/** Citation data for insert/save operations. */
+export interface CitationData {
+  id?: string
+  doi?: string
+  url?: string
+  title: string
+  authors: string[]
+  year?: string | number
+  publication?: string
+  source?: string
+  abstract?: string
+}
+
+/** Supported citation export formats. */
+export type CitationExportFormat = 'bibtex' | 'ris' | 'json' | 'csv' | 'csl-json' | 'formatted'
+
+/** Citation source enum. */
+export type CitationSource = 'all' | 'crossref' | 'arxiv' | 'semantic_scholar'
+
+// ─── Spellcheck types ──────────────────────────────────────────────────
+
+/** A single spellcheck error. */
+export interface SpellcheckError {
+  word: string
+  line: number
+  column: number
+  suggestions: string[]
+  type: 'spelling' | 'grammar'
+  context: string
+  char_start: number
+  char_end: number
+}
+
+/** Spellcheck result. */
+export interface SpellcheckResult {
+  errors: SpellcheckError[]
+  summary: {
+    errors: number
+    grammar: number
+  }
+}
+
+// ─── File ingestion types ──────────────────────────────────────────────
+
+/** Result of POST /projects/{id}/ingest-file. */
+export interface IngestFileResult {
+  document_id: string
+  title: string
+  pages: number
+  word_count: number
+  status: string
+}
+
+// ─── LLM extraction types ──────────────────────────────────────────────
+
+/** LLM provider info. */
+export interface LLMProviderInfo {
+  name: string
+  label: string
+  available: boolean
+  models: string[]
+}
+
+/** Result of POST /documents/{id}/extract-llm. */
+export interface LLMExtractResult {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  nodes: any[]
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  edges: any[]
+  confidence_scores: Record<string, number>
+  duration_ms: number
+  node_count: number
+  edge_count: number
+  provider: string
+  model: string
+  used_fallback: boolean
+  graph_id?: string
+}
+
+// ─── Zotero types ──────────────────────────────────────────────────────
+
+/** A Zotero collection. */
+export interface ZoteroCollection {
+  key: string
+  name: string
+  parent: string
+}
+
+/** A Zotero library item. */
+export interface ZoteroItem {
+  key: string
+  item_type: string
+  title: string
+  authors: string[]
+  year: string
+  publication: string
+  doi: string
+  url: string
+  abstract: string
+  tags: string[]
+}
+
+/** Result of POST /zotero/import. */
+export interface ZoteroImportResult {
+  imported: number
+  nodes_created: string[]
+  errors: string[]
+}
+
+// ─── Benchmark types ───────────────────────────────────────────────────
+
+/** A single benchmark entry. */
+export interface BenchmarkEntry {
+  name: string
+  scale: number
+  duration_ms: number
+  ops_per_sec: number
+  memory_mb: number
+  iterations?: number
+  metadata?: Record<string, unknown>
+}
+
+/** A benchmark regression comparison. */
+export interface BenchmarkRegression {
+  name: string
+  scale: number
+  baseline_ms: number
+  actual_ms: number
+  ratio: number
+  is_regression: boolean
+}
+
+/** Response from POST /projects/{id}/benchmark. */
+export interface BenchmarkResponse {
+  results: BenchmarkEntry[]
+  baseline: Record<string, Record<string, number>>
+  regressions: BenchmarkRegression[]
+  timestamp: string
+  duration_ms: number
 }
 

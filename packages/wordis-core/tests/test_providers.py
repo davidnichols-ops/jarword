@@ -4,6 +4,12 @@ Iteration 3 — pluggable intelligence for Wordis.
 """
 
 import pytest
+from wordis_core.deterministic_providers import (
+    DeterministicContradictionProvider,
+    DeterministicReasoningProvider,
+    DeterministicVerificationProvider,
+    HashEmbeddingProvider,
+)
 from wordis_core.graph.models import (
     CogGraph,
     Edge,
@@ -15,16 +21,8 @@ from wordis_core.graph.models import (
     Provenance,
 )
 from wordis_core.providers import (
-    Contradiction,
     ProviderRegistry,
-    VerificationResult,
     get_registry,
-)
-from wordis_core.deterministic_providers import (
-    DeterministicContradictionProvider,
-    DeterministicReasoningProvider,
-    DeterministicVerificationProvider,
-    HashEmbeddingProvider,
 )
 
 

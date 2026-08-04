@@ -22,7 +22,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Protocol, runtime_checkable
 
-from wordis_core.graph.models import CogGraph, Node, Edge
+from wordis_core.graph.models import CogGraph, Edge, Node
 
 
 @runtime_checkable

@@ -14,7 +14,7 @@ from wordis_core.graph.models import (
     NodeKind,
     Provenance,
 )
-from wordis_core.query import Query, QueryResult
+from wordis_core.query import Query
 
 
 @pytest.fixture

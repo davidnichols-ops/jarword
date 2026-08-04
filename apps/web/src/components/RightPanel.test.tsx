@@ -220,13 +220,16 @@ describe('RightPanel', () => {
     render(<RightPanel />)
     // Start on chat.
     expect(screen.getByRole('tab', { name: /chat/i })).toHaveAttribute('aria-selected', 'true')
-    // First cycle: chat → details (TAB_ORDER is outline, chat, details).
+    // First cycle: chat → details (TAB_ORDER is outline, chat, details, agents).
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
     expect(screen.getByRole('tab', { name: /details/i })).toHaveAttribute('aria-selected', 'true')
-    // Second cycle: details → outline.
+    // Second cycle: details → agents.
+    fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
+    expect(screen.getByRole('tab', { name: /agents/i })).toHaveAttribute('aria-selected', 'true')
+    // Third cycle: agents → outline.
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
     expect(screen.getByRole('tab', { name: /outline/i })).toHaveAttribute('aria-selected', 'true')
-    // Third cycle: outline → chat (wraps around).
+    // Fourth cycle: outline → chat (wraps around).
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
     expect(screen.getByRole('tab', { name: /chat/i })).toHaveAttribute('aria-selected', 'true')
   })

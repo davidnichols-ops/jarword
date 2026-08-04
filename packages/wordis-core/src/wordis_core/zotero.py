@@ -137,16 +137,81 @@ class ZoteroClient:
             data = self._get(f"/{self.library_type}s/{self.library_id}/collections")
             return [{"key": c.get("key", ""), "name": c.get("data", {}).get("name", "")} for c in data]
 
-    def get_items(self, collection_key: str | None = None, limit: int = 100) -> list[ZoteroItem]:
-        """Get items from the library, optionally filtered by collection."""
+    def get_collections(self) -> list[dict[str, str]]:
+        """Alias for list_collections — returns collections with key/name/parent."""
+        if self.is_local:
+            try:
+                data = self._get("/api/users/0/collections")
+                return [
+                    {
+                        "key": c.get("key", ""),
+                        "name": c.get("data", {}).get("name", c.get("name", "")),
+                        "parent": c.get("data", {}).get("parentCollection", c.get("parentCollection", "")),
+                    }
+                    for c in data
+                ]
+            except Exception:
+                return []
+        else:
+            data = self._get(f"/{self.library_type}s/{self.library_id}/collections")
+            return [
+                {
+                    "key": c.get("key", ""),
+                    "name": c.get("data", {}).get("name", c.get("name", "")),
+                    "parent": c.get("data", {}).get("parentCollection", c.get("parentCollection", "")),
+                }
+                for c in data
+            ]
+
+    def get_item(self, key: str) -> ZoteroItem | None:
+        """Get a single item by its Zotero key."""
+        if self.is_local:
+            path = f"/api/users/0/items/{key}"
+        else:
+            path = f"/{self.library_type}s/{self.library_id}/items/{key}"
+
+        try:
+            data = self._get(path)
+        except Exception as e:
+            logger.warning(f"Failed to get Zotero item {key}: {e}")
+            return None
+
+        item_data = data.get("data", data)
+        item_type = item_data.get("itemType", "unknown")
+        if item_type in ("attachment", "note"):
+            return None
+
+        return ZoteroItem(
+            key=data.get("key", key),
+            item_type=item_type,
+            title=item_data.get("title", ""),
+            creators=item_data.get("creators", []),
+            date=item_data.get("date", ""),
+            publication=item_data.get("publicationTitle", item_data.get("bookTitle", "")),
+            volume=item_data.get("volume", ""),
+            issue=item_data.get("issue", ""),
+            pages=item_data.get("pages", ""),
+            doi=item_data.get("DOI", ""),
+            url=item_data.get("url", ""),
+            abstract=item_data.get("abstractNote", ""),
+            tags=[t.get("tag", "") for t in item_data.get("tags", [])],
+        )
+
+    def get_items(self, collection_key: str | None = None, collection_id: str | None = None, limit: int = 100) -> list[ZoteroItem]:
+        """Get items from the library, optionally filtered by collection.
+
+        Accepts both `collection_key` and `collection_id` kwargs (alias).
+        """
+        # Normalize: collection_id is an alias for collection_key
+        ck = collection_key or collection_id
         if self.is_local:
             path = "/api/users/0/items"
         else:
             path = f"/{self.library_type}s/{self.library_id}/items"
 
         params: dict[str, str] = {"limit": str(limit), "format": "json"}
-        if collection_key:
-            params["collectionKey"] = collection_key
+        if ck:
+            params["collectionKey"] = ck
 
         try:
             data = self._get(path, params=params)

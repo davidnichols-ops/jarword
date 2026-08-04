@@ -22,11 +22,11 @@ from pathlib import Path
 from typing import Any
 
 from wordis_core.events import Event, EventBus, EventKind, get_bus
-from wordis_core.graph.models import CogGraph, Edge, EdgeKind, Node, NodeKind
+from wordis_core.graph.models import CogGraph, Edge, Node
 from wordis_core.project import Project
 
 from wordis_ingest.extractor import DeterministicExtractor, extract_document
-from wordis_ingest.models import Chunk, ChunkKind, Document
+from wordis_ingest.models import Chunk, Document
 from wordis_ingest.parsers import parse_file, stream_parse_file
 
 # Batch size for streaming extraction — process N chunks at a time

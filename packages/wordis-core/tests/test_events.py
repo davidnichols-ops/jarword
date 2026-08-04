@@ -25,7 +25,8 @@ class TestEventBus:
     def test_unsubscribe(self):
         bus = EventBus()
         received = []
-        handler = lambda e: received.append(e)
+        def handler(e):
+            return received.append(e)
         bus.subscribe(EventKind.node_created, handler)
         bus.unsubscribe(EventKind.node_created, handler)
         bus.publish(Event(kind=EventKind.node_created))

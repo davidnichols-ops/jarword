@@ -1,5 +1,13 @@
 """wordis-gauntlet — Operator Gauntlet evaluation artifact for Wordis."""
 
+from wordis_gauntlet.cognitive import (
+    CognitiveCheck,
+    CognitiveGauntletReport,
+    CognitiveScenario,
+    CognitiveScenarioResult,
+    run_cognitive_gauntlet,
+    seed_cognitive_scenarios,
+)
 from wordis_gauntlet.generator import (
     ExpectedProperty,
     GauntletRun,
@@ -19,14 +27,6 @@ from wordis_gauntlet.runner import (
     GauntletReport,
     ScenarioResult,
     run_gauntlet,
-)
-from wordis_gauntlet.cognitive import (
-    CognitiveCheck,
-    CognitiveGauntletReport,
-    CognitiveScenario,
-    CognitiveScenarioResult,
-    run_cognitive_gauntlet,
-    seed_cognitive_scenarios,
 )
 
 __all__ = [
