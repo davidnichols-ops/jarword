@@ -2,12 +2,12 @@ name: Deploy to Cloudflare Pages
 
 on:
   push:
-    branches: [main]
+    branches: [master]
     paths:
       - 'apps/web/**'
       - '.github/workflows/deploy.yml'
   pull_request:
-    branches: [main]
+    branches: [master]
     paths:
       - 'apps/web/**'
 
