@@ -70,7 +70,7 @@ export function GoogleDriveConnect({
     setError(null)
     setLoading(true)
     try {
-      const redirectUri = `${window.location.origin}/callback/`
+      const redirectUri = `${window.location.origin}/callback.html`
       const { auth_url } = await api.getGoogleAuthUrl(redirectUri)
 
       const popup = window.open(auth_url, 'google-auth', 'width=500,height=650')

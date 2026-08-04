@@ -1,6 +1,5 @@
 # Auth callback (static HTML page for OAuth popup)
-/callback  /callback/index.html  200
-/callback/  /callback/index.html  200
+/callback.html  /callback.html  200
 
 # Docs (static files)
 /docs/*  /docs/:splat  200
