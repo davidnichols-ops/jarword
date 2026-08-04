@@ -8,9 +8,9 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 
-// Service worker disabled — was causing stale cache issues for users.
-// To re-enable, uncomment the block below and bump CACHE_VERSION in sw.js.
-/*
+// Register the self-destructing service worker. It deletes all old caches
+// and unregisters itself, then passes through all requests (no caching).
+// This is a one-time cleanup for users who have the old caching SW.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
     navigator.serviceWorker
@@ -18,15 +18,5 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
       .catch((err) => {
         console.warn('Service worker registration failed:', err)
       })
-  })
-}
-*/
-
-// Unregister any existing service workers from previous deployments.
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.getRegistrations().then((registrations) => {
-      registrations.forEach((reg) => reg.unregister())
-    })
   })
 }
