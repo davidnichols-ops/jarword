@@ -2,15 +2,20 @@
  *
  * Uses the graphVersions timeline from the store. Undo navigates to the
  * parent (previous) graph version; redo navigates to the child (next).
+ * The "Compare versions" button opens the VersionDiffViewer modal.
  *
  * Keyboard shortcuts: Cmd/Ctrl+Z (undo), Cmd/Ctrl+Shift+Z (redo).
  */
 
 import { useEffect } from 'react'
-import { Undo2, Redo2 } from 'lucide-react'
+import { Undo2, Redo2, GitCompare } from 'lucide-react'
 import { useStore } from '../store'
 
-export function UndoRedoBar() {
+interface UndoRedoBarProps {
+  onCompareVersions?: () => void
+}
+
+export function UndoRedoBar({ onCompareVersions }: UndoRedoBarProps = {}) {
   const undo = useStore((s) => s.undo)
   const redo = useStore((s) => s.redo)
   const canUndo = useStore((s) => s.canUndo)
@@ -77,6 +82,16 @@ export function UndoRedoBar() {
         <span className="undo-redo-version" aria-label={`Version ${currentIdx + 1} of ${graphVersions.length}`}>
           {versionLabel}
         </span>
+      )}
+      {onCompareVersions && (
+        <button
+          className="btn btn-sm undo-redo-compare-btn"
+          onClick={onCompareVersions}
+          aria-label="Compare versions (Cmd+D)"
+          title="Compare versions (Cmd+D)"
+        >
+          <GitCompare size={14} aria-hidden="true" />
+        </button>
       )}
     </div>
   )

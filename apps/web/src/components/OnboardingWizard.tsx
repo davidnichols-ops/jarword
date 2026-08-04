@@ -10,8 +10,9 @@
  * onboarding (e.g. a "Show Onboarding Again" button in settings).
  */
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
+import { useFocusTrap } from '../hooks/useFocusTrap'
 import {
   ONBOARDED_KEY,
   isOnboarded,
@@ -69,6 +70,24 @@ export function OnboardingWizard({ onComplete, onImportDrive }: OnboardingWizard
   const [text, setText] = useState(SAMPLE_DOCUMENT)
   const [creating, setCreating] = useState(false)
   const ingestText = useStore((s) => s.ingestText)
+  const wizardRef = useRef<HTMLDivElement>(null)
+
+  // Trap keyboard focus inside the wizard while it is open.
+  useFocusTrap(wizardRef, true)
+
+  // Escape completes (skips) the onboarding wizard.
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        finish()
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const finish = () => {
     markOnboarded()
@@ -97,7 +116,7 @@ export function OnboardingWizard({ onComplete, onImportDrive }: OnboardingWizard
 
   return (
     <div className="onboarding-overlay" role="dialog" aria-modal="true" aria-label="Wordis onboarding">
-      <div className="onboarding-wizard">
+      <div className="onboarding-wizard" ref={wizardRef}>
         {/* Progress indicator */}
         <div className="onboarding-progress" aria-label="Onboarding progress">
           {[0, 1, 2].map((i) => (

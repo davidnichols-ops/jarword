@@ -19,10 +19,12 @@ import { CommandPalette } from './components/CommandPalette'
 import { GlobalSearch } from './components/GlobalSearch'
 import { ViewSwitcher } from './components/ViewSwitcher'
 import { UndoRedoBar } from './components/UndoRedoBar'
+import { VersionDiffViewer } from './components/VersionDiffViewer'
 import { UserLevel } from './components/UserLevel'
 import { ThemeToggle } from './components/ThemeToggle'
 import { SplitLayout } from './components/SplitLayout'
 import { SettingsModal } from './components/SettingsModal'
+import { ExportDialog } from './components/ExportDialog'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { ToastContainer } from './components/Toast'
 import { MobileTabBar } from './components/MobileTabBar'
@@ -65,6 +67,8 @@ export default function App() {
   const [showGdriveImport, setShowGdriveImport] = useState(false)
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  const [showExport, setShowExport] = useState(false)
+  const [showVersionDiff, setShowVersionDiff] = useState(false)
   const viewport = useViewport()
 
   useEffect(() => {
@@ -80,6 +84,32 @@ export default function App() {
     const handler = () => setShowSettings(true)
     window.addEventListener('wordis:open-settings', handler)
     return () => window.removeEventListener('wordis:open-settings', handler)
+  }, [])
+
+  // Listen for the command palette's "Export graph…" event.
+  useEffect(() => {
+    const handler = () => setShowExport(true)
+    window.addEventListener('wordis:open-export-dialog', handler)
+    return () => window.removeEventListener('wordis:open-export-dialog', handler)
+  }, [])
+
+  // Listen for the command palette's "Compare graph versions…" event.
+  useEffect(() => {
+    const handler = () => setShowVersionDiff(true)
+    window.addEventListener('wordis:open-version-diff', handler)
+    return () => window.removeEventListener('wordis:open-version-diff', handler)
+  }, [])
+
+  // Cmd+D / Ctrl+D opens the version diff viewer.
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd') {
+        e.preventDefault()
+        setShowVersionDiff(true)
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
   }, [])
 
   /** Re-trigger the onboarding wizard (used by the settings/UserLevel menu). */
@@ -102,7 +132,7 @@ export default function App() {
       <div className="app-toolbar" role="toolbar" aria-label="Main toolbar">
         <ViewSwitcher />
         <div className="app-toolbar-right">
-          <UndoRedoBar />
+          <UndoRedoBar onCompareVersions={() => setShowVersionDiff(true)} />
           <ThemeToggle />
           <UserLevel onShowOnboarding={showOnboardingAgain} />
           <button
@@ -176,6 +206,14 @@ export default function App() {
         open={showSettings}
         onClose={() => setShowSettings(false)}
         onShowOnboarding={showOnboardingAgain}
+      />
+      <ExportDialog
+        open={showExport}
+        onClose={() => setShowExport(false)}
+      />
+      <VersionDiffViewer
+        open={showVersionDiff}
+        onClose={() => setShowVersionDiff(false)}
       />
       {showGdriveImport && currentProject && (
         <Suspense fallback={<LazyFallback />}>

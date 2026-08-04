@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, type GlobalSearchDocument, type GlobalSearchNode } from '../api/client'
 import { useStore } from '../store'
 import type { Document, Node } from '../types'
+import { useFocusTrap } from '../hooks/useFocusTrap'
 
 /** localStorage key for recent search queries. */
 const RECENT_KEY = 'wordis-recent-searches'
@@ -114,10 +115,15 @@ export function GlobalSearch() {
   const [docResults, setDocResults] = useState<DocResult[]>([])
   const [nodeResults, setNodeResults] = useState<NodeResult[]>([])
   const [recent, setRecent] = useState<string[]>([])
+  const [activeIndex, setActiveIndex] = useState(-1)
 
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const modalRef = useRef<HTMLDivElement>(null)
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const reqId = useRef(0)
+
+  // Trap keyboard focus inside the search modal while open.
+  useFocusTrap(modalRef, open)
 
   const documents = useStore((s) => s.documents)
   const currentGraph = useStore((s) => s.currentGraph)
@@ -167,6 +173,7 @@ export function GlobalSearch() {
       setDocResults([])
       setNodeResults([])
       setLoading(false)
+      setActiveIndex(-1)
       setRecent(loadRecentSearches())
       requestAnimationFrame(() => inputRef.current?.focus())
     }
@@ -312,11 +319,69 @@ export function GlobalSearch() {
     setQuery(q)
   }, [])
 
-  if (!open) return null
-
   const hasQuery = query.trim() !== ''
   const hasResults = docResults.length > 0 || nodeResults.length > 0
   const showRecent = !hasQuery && recent.length > 0
+
+  // ── Flat list of navigable items for arrow-key navigation ──
+  // Each entry is tagged so the keyboard handler can dispatch the right action.
+  type NavItem =
+    | { kind: 'doc'; doc: DocResult }
+    | { kind: 'node'; node: NodeResult }
+    | { kind: 'recent'; query: string }
+
+  const navItems = useMemo<NavItem[]>(() => {
+    if (hasQuery) {
+      return [
+        ...docResults.map((doc) => ({ kind: 'doc' as const, doc })),
+        ...nodeResults.map((node) => ({ kind: 'node' as const, node })),
+      ]
+    }
+    if (showRecent) {
+      return recent.map((q) => ({ kind: 'recent' as const, query: q }))
+    }
+    return []
+  }, [hasQuery, showRecent, docResults, nodeResults, recent])
+
+  // Reset the active index whenever the navigable list changes.
+  useEffect(() => {
+    setActiveIndex(navItems.length > 0 ? 0 : -1)
+  }, [navItems])
+
+  /** Activate the navigable item at `index` (Enter / click). */
+  const activateIndex = useCallback(
+    (index: number) => {
+      const item = navItems[index]
+      if (!item) return
+      if (item.kind === 'doc') handleDocClick(item.doc)
+      else if (item.kind === 'node') handleNodeClick(item.node)
+      else handleRecentClick(item.query)
+    },
+    [navItems, handleDocClick, handleNodeClick, handleRecentClick],
+  )
+
+  /** Arrow-key navigation on the search input. */
+  const handleSearchKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === 'ArrowDown') {
+        if (navItems.length === 0) return
+        e.preventDefault()
+        setActiveIndex((i) => (i + 1) % navItems.length)
+      } else if (e.key === 'ArrowUp') {
+        if (navItems.length === 0) return
+        e.preventDefault()
+        setActiveIndex((i) => (i - 1 + navItems.length) % navItems.length)
+      } else if (e.key === 'Enter') {
+        if (activeIndex >= 0 && activeIndex < navItems.length) {
+          e.preventDefault()
+          activateIndex(activeIndex)
+        }
+      }
+    },
+    [navItems, activeIndex, activateIndex],
+  )
+
+  if (!open) return null
 
   return (
     <div
@@ -328,6 +393,7 @@ export function GlobalSearch() {
     >
       <div
         className="global-search-modal"
+        ref={modalRef}
         onClick={(e) => e.stopPropagation()}
       >
         <input
@@ -337,10 +403,17 @@ export function GlobalSearch() {
           placeholder="Search documents and graph…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={handleSearchKeyDown}
           aria-label="Search query"
+          role="combobox"
+          aria-expanded={navItems.length > 0}
+          aria-controls="global-search-results"
+          aria-activedescendant={
+            activeIndex >= 0 ? `global-search-item-${activeIndex}` : undefined
+          }
         />
 
-        <div className="global-search-results" aria-live="polite">
+        <div className="global-search-results" id="global-search-results" aria-live="polite">
           {loading && <div className="global-search-loading">Searching…</div>}
 
           {!loading && !hasQuery && !showRecent && (
@@ -351,10 +424,11 @@ export function GlobalSearch() {
             <div className="global-search-group">
               <div className="global-search-group-title">Recent searches</div>
               <div className="global-search-recent">
-                {recent.map((q) => (
+                {recent.map((q, i) => (
                   <button
                     key={q}
-                    className="global-search-item"
+                    id={`global-search-item-${i}`}
+                    className={`global-search-item ${i === activeIndex ? 'active' : ''}`}
                     onClick={() => handleRecentClick(q)}
                   >
                     <span className="global-search-item-icon" aria-hidden="true">⏱</span>
@@ -374,10 +448,11 @@ export function GlobalSearch() {
               {docResults.length > 0 && (
                 <div className="global-search-group">
                   <div className="global-search-group-title">Documents</div>
-                  {docResults.map((doc) => (
+                  {docResults.map((doc, i) => (
                     <button
                       key={`doc-${doc.id}`}
-                      className="global-search-item"
+                      id={`global-search-item-${i}`}
+                      className={`global-search-item ${i === activeIndex ? 'active' : ''}`}
                       onClick={() => handleDocClick(doc)}
                     >
                       <span className="global-search-item-icon" aria-hidden="true">📄</span>
@@ -397,23 +472,27 @@ export function GlobalSearch() {
               {nodeResults.length > 0 && (
                 <div className="global-search-group">
                   <div className="global-search-group-title">Graph Nodes</div>
-                  {nodeResults.map((node) => (
-                    <button
-                      key={`node-${node.id}`}
-                      className="global-search-item"
-                      onClick={() => handleNodeClick(node)}
-                    >
-                      <span className="global-search-item-icon" aria-hidden="true">◉</span>
-                      <span className="global-search-item-title">
-                        <Highlight text={node.label} query={query} />
-                      </span>
-                      {node.snippet && (
-                        <span className="global-search-item-snippet">
-                          <Highlight text={node.snippet} query={query} />
+                  {nodeResults.map((node, i) => {
+                    const idx = docResults.length + i
+                    return (
+                      <button
+                        key={`node-${node.id}`}
+                        id={`global-search-item-${idx}`}
+                        className={`global-search-item ${idx === activeIndex ? 'active' : ''}`}
+                        onClick={() => handleNodeClick(node)}
+                      >
+                        <span className="global-search-item-icon" aria-hidden="true">◉</span>
+                        <span className="global-search-item-title">
+                          <Highlight text={node.label} query={query} />
                         </span>
-                      )}
-                    </button>
-                  ))}
+                        {node.snippet && (
+                          <span className="global-search-item-snippet">
+                            <Highlight text={node.snippet} query={query} />
+                          </span>
+                        )}
+                      </button>
+                    )
+                  })}
                 </div>
               )}
             </>

@@ -1,6 +1,6 @@
 /** API client — talks to the Wordis FastAPI server. */
 
-import type { CogGraph, Document, IngestResponse, PatchResponse, ProjectInfo } from '../types'
+import type { CogGraph, Document, Edge, IngestResponse, Node, PatchResponse, ProjectInfo } from '../types'
 
 const API_BASE = '/api'
 
@@ -119,6 +119,12 @@ export const api = {
     return fetchJSON(`/projects/${projectId}/graphs/${graphId1}/diff/${graphId2}`)
   },
 
+  /** Structural diff between two graph versions (added/removed/changed nodes & edges). */
+  async diffGraphVersions(projectId: string, fromId: string, toId: string): Promise<VersionDiffResult> {
+    const qs = new URLSearchParams({ from: fromId, to: toId })
+    return fetchJSON(`/projects/${projectId}/graphs/diff?${qs.toString()}`)
+  },
+
   // ─── Async ingestion with job tracking ──────────────────────────────
 
   async uploadFileAsync(projectId: string, file: File): Promise<{ job_id: string; status: string; file_size: number }> {
@@ -202,6 +208,66 @@ export const api = {
     return fetchJSON(`/drive/import/${userId}/${fileId}?project_id=${encodeURIComponent(projectId)}`, {
       method: 'POST',
     })
+  },
+
+  // ─── Templates + export ──────────────────────────────────────────────
+
+  /** List all available document templates. */
+  async getTemplates(): Promise<{ templates: TemplateInfo[] }> {
+    return fetchJSON('/templates')
+  },
+
+  /**
+   * Export a graph in the specified format. Returns the raw exported
+   * content as a string. The server sets a Content-Disposition header
+   * for download; the caller decides whether to trigger a download or
+   * show a preview.
+   */
+  async exportToFormat(
+    projectId: string,
+    graphId: string,
+    format: ExportFormat,
+    templateId?: string,
+  ): Promise<string> {
+    const qs = new URLSearchParams()
+    if (templateId) qs.set('template', templateId)
+    const suffix = qs.toString() ? `?${qs.toString()}` : ''
+    const resp = await fetch(
+      `${API_BASE}/projects/${projectId}/graphs/${graphId}/export/${format}${suffix}`,
+    )
+    if (!resp.ok) {
+      const error = await resp.json().catch(() => ({ detail: resp.statusText }))
+      throw new Error(error.detail || `HTTP ${resp.status}`)
+    }
+    return resp.text()
+  },
+
+  // ─── Doc↔Graph sync ──────────────────────────────────────────────────
+
+  async syncToGraph(
+    projectId: string,
+    docId: string,
+    body?: { old_text?: string; new_text?: string },
+  ): Promise<SyncToGraphResult> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/sync-to-graph`, {
+      method: 'POST',
+      body: body ? JSON.stringify(body) : undefined,
+    })
+  },
+
+  async syncToDoc(
+    projectId: string,
+    graphId: string,
+    body?: { document_id?: string },
+  ): Promise<SyncToDocResult> {
+    return fetchJSON(`/projects/${projectId}/graphs/${graphId}/sync-to-doc`, {
+      method: 'POST',
+      body: body ? JSON.stringify(body) : undefined,
+    })
+  },
+
+  async getSyncStatus(projectId: string, docId: string): Promise<SyncStatus> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/sync-status`)
   },
 }
 
@@ -308,6 +374,26 @@ export interface DiffResult {
   epistemic_changes: any[]
 }
 
+/** Structural diff between two graph versions (from the /graphs/diff endpoint). */
+export interface VersionDiffSummary {
+  node_additions: number
+  node_removals: number
+  node_changes: number
+  edge_additions: number
+  edge_removals: number
+  edge_changes: number
+}
+
+export interface VersionDiffResult {
+  added_nodes: Node[]
+  removed_nodes: Node[]
+  changed_nodes: Node[]
+  added_edges: Edge[]
+  removed_edges: Edge[]
+  changed_edges: Edge[]
+  summary: VersionDiffSummary
+}
+
 export interface IngestionJob {
   job_id: string
   project_id: string
@@ -346,3 +432,80 @@ export interface GlobalSearchResult {
   nodes: GlobalSearchNode[]
   query: string
 }
+
+// ─── Export + template types ───────────────────────────────────────────
+
+/** Supported graph export formats. */
+export type ExportFormat = 'markdown' | 'latex' | 'html' | 'json' | 'mermaid' | 'csv'
+
+/** A single template section returned by the /templates endpoint. */
+export interface TemplateSectionInfo {
+  title: string
+  node_kinds: string[]
+  edge_kinds: string[]
+  order: number
+  required: boolean
+}
+
+/** A document template returned by the /templates endpoint. */
+export interface TemplateInfo {
+  id: string
+  name: string
+  description: string
+  sections: TemplateSectionInfo[]
+  style: string
+  export_format: string
+}
+
+// ─── Sync types ──────────────────────────────────────────────────────────
+
+/** A single conflict between document and graph during sync. */
+export interface SyncConflictItem {
+  node_id: string
+  doc_text: string
+  graph_label: string
+  description: string
+}
+
+/** Sync status for a document. */
+export interface SyncStatus {
+  last_synced: string | null
+  has_conflicts: boolean
+  conflict_count: number
+  conflicts: SyncConflictItem[]
+}
+
+/** A document change produced by a sync operation. */
+export interface SyncDocChange {
+  change_type: 'replace' | 'insert' | 'delete'
+  char_start: number
+  char_end: number
+  old_text: string
+  new_text: string
+  node_id: string | null
+  reason: string
+}
+
+/** Result of a sync-to-graph operation. */
+export interface SyncToGraphResult {
+  synced: boolean
+  document_id: string
+  graph_id: string
+  patches: Record<string, unknown>[]
+  doc_changes: SyncDocChange[]
+  conflicts: SyncConflictItem[]
+  summary: string
+  sync_status: SyncStatus
+}
+
+/** Result of a sync-to-doc operation. */
+export interface SyncToDocResult {
+  synced: boolean
+  document_id: string
+  graph_id: string
+  doc_changes: SyncDocChange[]
+  new_content: string
+  summary: string
+  sync_status: SyncStatus
+}
+

@@ -35,18 +35,34 @@ except ImportError:  # pragma: no cover - python-dotenv is a declared dep
     pass
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import Query as FastQuery
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from wordis_core.doc_sync import (
+    DocToGraphSync,
+    GraphToDocSync,
+    SyncConflict,
+    SyncResult,
+)
 from wordis_core.events import Event, EventKind, get_bus
 from wordis_core.explanation import ExplanationEngine
+from wordis_core.exporters import (
+    export_graph_to_csv,
+    export_graph_to_html,
+    export_graph_to_json,
+    export_graph_to_latex,
+    export_graph_to_markdown,
+    export_graph_to_mermaid,
+)
 from wordis_core.graph.models import CogGraph, GraphPatch, NodeKind
 from wordis_core.graph.patch import PatchRejectedError, apply_patch, diff_graphs
 from wordis_core.graph.view import GraphView
 from wordis_core.orchestrator import CognitiveOrchestrator
 from wordis_core.project import Project, create_project
 from wordis_core.query import Query
+from wordis_core.templates import Template, default_registry
 from wordis_core.temporal import TemporalIndex, TemporalQuery
 from wordis_ingest.pipeline import ingest_file, ingest_file_streaming, ingest_text
 
@@ -78,6 +94,19 @@ bus = get_bus()
 # Project registry: id -> Project
 _projects_by_id: dict[str, Project] = {}
 
+# Template registry — pre-loaded with the five built-in templates.
+_template_registry = default_registry()
+
+# Supported export formats and their media types / file extensions.
+_EXPORT_FORMATS: dict[str, tuple[str, str]] = {
+    "markdown": ("text/markdown", "md"),
+    "latex": ("application/x-tex", "tex"),
+    "html": ("text/html", "html"),
+    "json": ("application/json", "json"),
+    "mermaid": ("text/plain", "mmd"),
+    "csv": ("text/csv", "csv"),
+}
+
 
 def _get_project(project_id: str) -> Project:
     """Get a project by ID, opening from disk if needed."""
@@ -89,6 +118,33 @@ def _get_project(project_id: str) -> Project:
 
 # Wire the project resolver into the Drive router (avoids circular import).
 set_project_resolver(_get_project)
+
+# In-memory sync status tracker: doc_id -> {last_synced, has_conflicts, conflict_count, conflicts}
+_sync_status: dict[str, dict[str, Any]] = {}
+
+
+def _record_sync_status(doc_id: str, result: SyncResult) -> None:
+    """Record the sync status for a document after a sync operation."""
+    _sync_status[doc_id] = {
+        "last_synced": _utcnow_iso(),
+        "has_conflicts": len(result.conflicts) > 0,
+        "conflict_count": len(result.conflicts),
+        "conflicts": [_conflict_to_dict(c) for c in result.conflicts],
+    }
+
+
+def _utcnow_iso() -> str:
+    from datetime import UTC, datetime
+    return datetime.now(UTC).isoformat()
+
+
+def _conflict_to_dict(c: SyncConflict) -> dict[str, Any]:
+    return {
+        "node_id": c.node_id,
+        "doc_text": c.doc_text,
+        "graph_label": c.graph_label,
+        "description": c.description,
+    }
 
 
 # ─── Request/Response models ────────────────────────────────────────────
@@ -208,6 +264,211 @@ async def get_document_endpoint(project_id: str, doc_id: str):
         return doc
 
 
+# ─── Sync endpoints (doc ↔ graph) ───────────────────────────────────────
+
+
+class SyncToGraphRequest(BaseModel):
+    """Optional request body for sync-to-graph.
+
+    If `old_text` is omitted, the stored document content is used as the
+    baseline so that the entire document is re-analysed against the graph.
+    """
+    old_text: str | None = None
+    new_text: str | None = None
+
+
+@app.post("/projects/{project_id}/documents/{doc_id}/sync-to-graph")
+async def sync_to_graph_endpoint(project_id: str, doc_id: str, req: SyncToGraphRequest | None = None):
+    """Sync document content to the graph.
+
+    Re-extracts / proposes graph changes from the document content. Uses
+    ``DocToGraphSync`` to analyse the text against the current head graph
+    and returns proposed patches, doc changes, and any conflicts.
+    """
+    project = _get_project(project_id)
+    with project.store() as store:
+        doc = store.get_document(doc_id)
+        if not doc:
+            raise HTTPException(status_code=404, detail="Document not found")
+
+        graph = store.load_head_graph(project.id)
+        if not graph:
+            raise HTTPException(status_code=404, detail="No graph found. Ingest a document first.")
+
+        doc_content = doc.get("content", "")
+        old_text = req.old_text if req and req.old_text is not None else doc_content
+        new_text = req.new_text if req and req.new_text is not None else doc_content
+
+        syncer = DocToGraphSync(graph)
+        result = syncer.sync_edit(old_text, new_text, document_id=doc_id)
+
+        _record_sync_status(doc_id, result)
+
+        return {
+            "synced": True,
+            "document_id": doc_id,
+            "graph_id": graph.id,
+            "patches": [p.model_dump() for p in result.patches],
+            "doc_changes": [
+                {
+                    "change_type": c.change_type,
+                    "char_start": c.char_start,
+                    "char_end": c.char_end,
+                    "old_text": c.old_text,
+                    "new_text": c.new_text,
+                    "node_id": c.node_id,
+                    "reason": c.reason,
+                }
+                for c in result.doc_changes
+            ],
+            "conflicts": [_conflict_to_dict(c) for c in result.conflicts],
+            "summary": result.summary,
+            "sync_status": _sync_status.get(doc_id, {
+                "last_synced": _utcnow_iso(),
+                "has_conflicts": len(result.conflicts) > 0,
+                "conflict_count": len(result.conflicts),
+                "conflicts": [_conflict_to_dict(c) for c in result.conflicts],
+            }),
+        }
+
+
+class SyncToDocRequest(BaseModel):
+    """Optional request body for sync-to-doc.
+
+    If `document_id` is provided it overrides the graph's first document id.
+    """
+    document_id: str | None = None
+
+
+@app.post("/projects/{project_id}/graphs/{graph_id}/sync-to-doc")
+async def sync_to_doc_endpoint(project_id: str, graph_id: str, req: SyncToDocRequest | None = None):
+    """Sync graph changes back to the document.
+
+    Regenerates document text from the graph by applying all node
+    additions, removals, and label edits to the document. Uses
+    ``GraphToDocSync`` to compute the document changes and persists the
+    updated document content.
+    """
+    project = _get_project(project_id)
+    with project.store() as store:
+        graph = store.load_graph(graph_id)
+        if not graph:
+            raise HTTPException(status_code=404, detail="Graph not found")
+
+        # Determine which document to sync back to.
+        doc_id = req.document_id if req and req.document_id else (
+            graph.document_ids[0] if graph.document_ids else None
+        )
+        if not doc_id:
+            raise HTTPException(status_code=404, detail="No document associated with this graph")
+
+        doc = store.get_document(doc_id)
+        if not doc:
+            raise HTTPException(status_code=404, detail="Document not found")
+
+        doc_content = doc.get("content", "")
+
+        syncer = GraphToDocSync(graph, document_text=doc_content, document_id=doc_id)
+
+        # Build a synthetic patch that represents the *entire* graph state
+        # relative to an empty base — this regenerates the document from
+        # all current nodes.  In practice the caller will usually have a
+        # specific patch, but for the "sync to doc" button we regenerate.
+        all_nodes_patch = GraphPatch(
+            base_id=graph.id,
+            author="sync-to-doc",
+            intent="regenerate document from graph",
+            reason="User requested graph-to-document sync",
+            verification="auto",
+            add_nodes=graph.nodes,
+        )
+        changes = syncer.sync_patch(all_nodes_patch)
+
+        # Apply changes to the document text
+        new_text = doc_content
+        for change in sorted(changes, key=lambda c: c.char_start, reverse=True):
+            if change.change_type == "replace":
+                new_text = (
+                    new_text[:change.char_start]
+                    + change.new_text
+                    + new_text[change.char_end:]
+                )
+            elif change.change_type == "delete":
+                new_text = new_text[:change.char_start] + new_text[change.char_end:]
+            elif change.change_type == "insert":
+                new_text = (
+                    new_text[:change.char_start]
+                    + change.new_text
+                    + new_text[change.char_start:]
+                )
+
+        # Persist the updated document content
+        chunks = doc.get("chunks", [])
+        store.save_document(
+            doc_id=doc_id,
+            project_id=project.id,
+            filename=doc.get("filename", "document.md"),
+            fmt=doc.get("format", "md"),
+            content=new_text,
+            chunks=chunks if isinstance(chunks, list) else [],
+        )
+
+        # Record sync status (no conflicts on graph→doc direction)
+        result = SyncResult(doc_changes=changes, summary=f"Applied {len(changes)} document changes from graph")
+        _record_sync_status(doc_id, result)
+
+        return {
+            "synced": True,
+            "document_id": doc_id,
+            "graph_id": graph.id,
+            "doc_changes": [
+                {
+                    "change_type": c.change_type,
+                    "char_start": c.char_start,
+                    "char_end": c.char_end,
+                    "old_text": c.old_text,
+                    "new_text": c.new_text,
+                    "node_id": c.node_id,
+                    "reason": c.reason,
+                }
+                for c in changes
+            ],
+            "new_content": new_text,
+            "summary": result.summary,
+            "sync_status": _sync_status.get(doc_id, {
+                "last_synced": _utcnow_iso(),
+                "has_conflicts": False,
+                "conflict_count": 0,
+                "conflicts": [],
+            }),
+        }
+
+
+@app.get("/projects/{project_id}/documents/{doc_id}/sync-status")
+async def sync_status_endpoint(project_id: str, doc_id: str):
+    """Get the sync status for a document.
+
+    Returns ``last_synced``, ``has_conflicts``, ``conflict_count``, and
+    the list of conflicts (if any). If the document has never been synced,
+    returns a default "never synced" status.
+    """
+    project = _get_project(project_id)
+    with project.store() as store:
+        doc = store.get_document(doc_id)
+        if not doc:
+            raise HTTPException(status_code=404, detail="Document not found")
+
+    status = _sync_status.get(doc_id)
+    if status:
+        return status
+    return {
+        "last_synced": None,
+        "has_conflicts": False,
+        "conflict_count": 0,
+        "conflicts": [],
+    }
+
+
 # ─── Graph endpoints ────────────────────────────────────────────────────
 
 @app.get("/projects/{project_id}/graphs")
@@ -227,6 +488,68 @@ async def get_head_graph_endpoint(project_id: str):
         if not graph:
             raise HTTPException(status_code=404, detail="No graph found. Ingest a document first.")
         return _graph_to_dict(graph)
+
+
+@app.get("/projects/{project_id}/graphs/diff")
+async def diff_graph_versions_endpoint(
+    project_id: str,
+    from_id: str = FastQuery(..., alias="from"),
+    to_id: str = FastQuery(..., alias="to"),
+):
+    """Compute a structural diff between two graph versions.
+
+    Query params:
+        from  — the older graph id
+        to    — the newer graph id
+
+    Uses ``diff_graphs`` from the patch module and supplements it with
+    changed-edge detection. Returns a JSON object with added/removed/changed
+    nodes and edges plus a summary count block.
+    """
+    project = _get_project(project_id)
+    with project.store() as store:
+        old_graph = store.load_graph(from_id)
+        if not old_graph:
+            raise HTTPException(status_code=404, detail=f"Graph {from_id} not found")
+        new_graph = store.load_graph(to_id)
+        if not new_graph:
+            raise HTTPException(status_code=404, detail=f"Graph {to_id} not found")
+
+        base = diff_graphs(old_graph, new_graph)
+
+        # diff_graphs reports updated nodes as "updated_nodes" and does not
+        # detect changed edges. Compute changed edges (same id, different
+        # content) here so the UI can highlight them.
+        old_edges = {e.id: e for e in old_graph.edges}
+        new_edges = {e.id: e for e in new_graph.edges}
+        changed_edges = [
+            new_edges[eid]
+            for eid in new_edges
+            if eid in old_edges and old_edges[eid] != new_edges[eid]
+        ]
+
+        added_nodes = base["added_nodes"]
+        removed_nodes = base["removed_nodes"]
+        changed_nodes = base["updated_nodes"]
+        added_edges = base["added_edges"]
+        removed_edges = base["removed_edges"]
+
+        return {
+            "added_nodes": added_nodes,
+            "removed_nodes": removed_nodes,
+            "changed_nodes": changed_nodes,
+            "added_edges": added_edges,
+            "removed_edges": removed_edges,
+            "changed_edges": [e.model_dump() for e in changed_edges],
+            "summary": {
+                "node_additions": len(added_nodes),
+                "node_removals": len(removed_nodes),
+                "node_changes": len(changed_nodes),
+                "edge_additions": len(added_edges),
+                "edge_removals": len(removed_edges),
+                "edge_changes": len(changed_edges),
+            },
+        }
 
 
 @app.get("/projects/{project_id}/graphs/{graph_id}")
@@ -250,6 +573,81 @@ async def graph_stats_endpoint(project_id: str, graph_id: str):
             raise HTTPException(status_code=404, detail="Graph not found")
         view = GraphView(graph)
         return view.stats()
+
+
+# ─── Template + export endpoints ────────────────────────────────────────
+
+@app.get("/templates")
+async def list_templates_endpoint():
+    """List all available document templates."""
+    return {
+        "templates": [t.model_dump() for t in _template_registry.list_templates()],
+    }
+
+
+@app.get("/projects/{project_id}/graphs/{graph_id}/export/{format}")
+async def export_graph_endpoint(
+    project_id: str,
+    graph_id: str,
+    format: str,
+    template: str | None = FastQuery(default=None),
+):
+    """Export a graph in the specified format.
+
+    Supported formats: markdown, latex, html, json, mermaid, csv.
+    An optional ?template=<template_id> query param applies a document
+    template (only meaningful for markdown, latex, and html). The
+    response is returned as text with a Content-Disposition header so
+    browsers offer it as a download.
+    """
+    if format not in _EXPORT_FORMATS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported export format: {format}. "
+            f"Supported: {', '.join(sorted(_EXPORT_FORMATS))}",
+        )
+
+    project = _get_project(project_id)
+    with project.store() as store:
+        graph = store.load_graph(graph_id)
+        if not graph:
+            raise HTTPException(status_code=404, detail="Graph not found")
+
+    # Resolve an optional template.
+    tmpl: Template | None = None
+    if template:
+        tmpl = _template_registry.get(template)
+        if tmpl is None:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unknown template: {template}",
+            )
+
+    # Dispatch to the appropriate exporter.
+    if format == "markdown":
+        content = export_graph_to_markdown(graph, tmpl)
+    elif format == "latex":
+        content = export_graph_to_latex(graph, tmpl)
+    elif format == "html":
+        content = export_graph_to_html(graph, tmpl)
+    elif format == "json":
+        content = export_graph_to_json(graph)
+    elif format == "mermaid":
+        content = export_graph_to_mermaid(graph)
+    else:  # csv
+        content = export_graph_to_csv(graph)
+
+    media_type, ext = _EXPORT_FORMATS[format]
+    filename = f"{graph_id}.{ext}"
+    headers = {
+        "Content-Disposition": f'attachment; filename="{filename}"',
+    }
+
+    if format == "html":
+        return Response(content=content, media_type="text/html", headers=headers)
+    if format == "json":
+        return Response(content=content, media_type="application/json", headers=headers)
+    return PlainTextResponse(content=content, media_type=media_type, headers=headers)
 
 
 # ─── Node endpoints ─────────────────────────────────────────────────────

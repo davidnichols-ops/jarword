@@ -5,9 +5,10 @@
  * ImportProgress is shown inside the picker during the import phase.
  */
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { GoogleDriveConnect } from './GoogleDriveConnect'
 import { GoogleDrivePicker } from './GoogleDrivePicker'
+import { useFocusTrap } from '../hooks/useFocusTrap'
 
 export interface GoogleDriveImportProps {
   userId?: string
@@ -18,6 +19,24 @@ export interface GoogleDriveImportProps {
 
 export function GoogleDriveImport({ userId = 'local-user', projectId, onClose, onImported }: GoogleDriveImportProps) {
   const [connected, setConnected] = useState(false)
+  const importRef = useRef<HTMLDivElement>(null)
+
+  // Trap keyboard focus inside the import dialog while it is open.
+  useFocusTrap(importRef, true)
+
+  // Escape closes the import dialog.
+  useEffect(() => {
+    if (!onClose) return
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [onClose])
 
   const handleConnected = useCallback(() => {
     setConnected(true)
@@ -28,7 +47,7 @@ export function GoogleDriveImport({ userId = 'local-user', projectId, onClose, o
   }, [])
 
   return (
-    <div className="gdrive-import" role="dialog" aria-modal="true" aria-label="Import from Google Drive">
+    <div className="gdrive-import" ref={importRef} role="dialog" aria-modal="true" aria-label="Import from Google Drive">
       {!connected ? (
         <div className="gdrive-import-connect">
           <div className="gdrive-import-header">

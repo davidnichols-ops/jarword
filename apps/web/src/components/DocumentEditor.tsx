@@ -24,7 +24,7 @@ import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight'
 import TaskList from '@tiptap/extension-task-list'
 import TaskItem from '@tiptap/extension-task-item'
 import { createLowlight, common } from 'lowlight'
-import { Download, Eye, Pencil, Check, Loader2, FileText } from 'lucide-react'
+import { Download, Eye, Pencil, Check, Loader2, FileText, RefreshCw } from 'lucide-react'
 import { useStore } from '../store'
 import type { Document } from '../types'
 import { EditorToolbar } from './EditorToolbar'
@@ -33,6 +33,8 @@ import { contentToMarkdown, contentToText, countWords } from '../utils/markdown'
 import { SlashMenuExtension } from './document/SlashMenuExtension'
 import { SlashMenu } from './document/SlashMenu'
 import { exportDocumentToPdf } from '../lib/exportPdf'
+import { SyncIndicator } from './SyncIndicator'
+import { SyncConflictDialog, type ResolvedConflict } from './SyncConflictDialog'
 
 const lowlight = createLowlight(common)
 
@@ -51,6 +53,10 @@ export function DocumentEditor({ readOnly = false }: DocumentEditorProps) {
     currentGraph,
     setSearchNodes,
     setEditor,
+    syncStatus,
+    syncing,
+    syncToGraph,
+    loadSyncStatus,
   } = useStore()
 
   const [editMode, setEditMode] = useState(!readOnly)
@@ -59,6 +65,7 @@ export function DocumentEditor({ readOnly = false }: DocumentEditorProps) {
   const [searchText, setSearchText] = useState('')
   const [searchMatches, setSearchMatches] = useState<number[]>([])
   const [pdfStatus, setPdfStatus] = useState<'idle' | 'preparing'>('idle')
+  const [conflictDialogOpen, setConflictDialogOpen] = useState(false)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -94,7 +101,10 @@ export function DocumentEditor({ readOnly = false }: DocumentEditorProps) {
       if (saveTimer.current) clearTimeout(saveTimer.current)
       saveTimer.current = setTimeout(() => {
         setSaveStatus('saved')
-        // Auto-save to store document content if a document is loaded
+        // Auto-save to store document content if a document is loaded.
+        // Guard against the editor being destroyed before the timer fires
+        // (e.g. component unmounted during the debounce window).
+        if (editor.isDestroyed) return
         const doc = useStore.getState().currentDocument
         if (doc) {
           useStore.setState({
@@ -135,6 +145,13 @@ export function DocumentEditor({ readOnly = false }: DocumentEditorProps) {
     const text = contentToText(editor.getJSON())
     setWordCount(countWords(text))
   }, [editor, currentDocument?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Load sync status when a document is loaded
+  useEffect(() => {
+    if (currentDocument) {
+      loadSyncStatus()
+    }
+  }, [currentDocument?.id, loadSyncStatus]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Press / to focus document search (only in read mode)
   useEffect(() => {
@@ -249,6 +266,17 @@ export function DocumentEditor({ readOnly = false }: DocumentEditorProps) {
       })
   }, [editor, currentDocument])
 
+  const handleSyncToGraph = useCallback(() => {
+    syncToGraph()
+  }, [syncToGraph])
+
+  const handleResolveConflicts = useCallback((_resolutions: ResolvedConflict[]) => {
+    // For now, re-sync to graph after resolution. A full implementation
+    // would apply per-conflict resolutions via a patch.
+    setConflictDialogOpen(false)
+    syncToGraph()
+  }, [syncToGraph])
+
   // Build provenance overlay segments from the raw document content
   const provenanceSegments = useMemo(() => {
     if (!currentDocument) return []
@@ -282,6 +310,28 @@ export function DocumentEditor({ readOnly = false }: DocumentEditorProps) {
         {currentDocument.lossy && <span className="badge warning">lossy</span>}
         <span className="badge">{currentDocument.chunks.length} chunks</span>
         <div className="pane-header-actions">
+          <SyncIndicator
+            status={syncStatus}
+            syncing={syncing}
+            onSync={handleSyncToGraph}
+            onResolveConflicts={() => setConflictDialogOpen(true)}
+          />
+          {!readOnly && (
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={handleSyncToGraph}
+              disabled={syncing}
+              aria-label="Sync to graph"
+              title="Sync document to graph"
+            >
+              {syncing ? (
+                <Loader2 size={14} className="spin" />
+              ) : (
+                <RefreshCw size={14} />
+              )}
+            </button>
+          )}
           {!readOnly && (
             <button
               type="button"
@@ -402,7 +452,11 @@ export function DocumentEditor({ readOnly = false }: DocumentEditorProps) {
           </span>
         )}
         {isEditing && (
-          <span className={`save-status save-${saveStatus}`}>
+          <span
+            className={`save-status save-${saveStatus}`}
+            role="status"
+            aria-live="polite"
+          >
             {saveStatus === 'saving' && (
               <>
                 <Loader2 size={12} className="spin" /> Saving…
@@ -417,6 +471,13 @@ export function DocumentEditor({ readOnly = false }: DocumentEditorProps) {
           </span>
         )}
       </div>
+
+      <SyncConflictDialog
+        open={conflictDialogOpen}
+        conflicts={syncStatus?.conflicts ?? []}
+        onClose={() => setConflictDialogOpen(false)}
+        onApply={handleResolveConflicts}
+      />
     </div>
   )
 }

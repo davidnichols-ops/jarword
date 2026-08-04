@@ -47,3 +47,9 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
     dispatchEvent: () => false,
   })) as unknown as typeof window.matchMedia
 }
+
+// Polyfill URL.createObjectURL / revokeObjectURL for jsdom (required by download tests)
+if (typeof URL !== 'undefined' && !URL.createObjectURL) {
+  URL.createObjectURL = (() => 'blob:mock-url') as typeof URL.createObjectURL
+  URL.revokeObjectURL = (() => {}) as typeof URL.revokeObjectURL
+}

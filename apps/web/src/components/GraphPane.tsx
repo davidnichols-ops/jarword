@@ -21,6 +21,7 @@ import {
   Position,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
+import { RefreshCw, Loader2 } from 'lucide-react'
 import { useStore } from '../store'
 import type { Node, NodeKind, EdgeKind } from '../types'
 import { EmptyGraph } from './empty-states/EmptyGraph'
@@ -123,7 +124,7 @@ interface GraphPaneProps {
 }
 
 export function GraphPane({ loading }: GraphPaneProps) {
-  const { currentGraph, selectedNode, selectNode, graphVersions, loadGraphVersion, focusedNodeId, searchNodeIds, setView } = useStore()
+  const { currentGraph, selectedNode, selectNode, graphVersions, loadGraphVersion, focusedNodeId, searchNodeIds, setView, syncToDoc, syncing } = useStore()
 
   // Search/filter state
   const [searchText, setSearchText] = useState('')
@@ -393,7 +394,7 @@ export function GraphPane({ loading }: GraphPaneProps) {
         <div className="pane-header">
           <h2>Cognitive Graph</h2>
         </div>
-        <div className="pane-body loading">
+        <div className="pane-body loading" role="status" aria-live="polite">
           <div className="spinner" />
           <p>Loading graph…</p>
         </div>
@@ -512,6 +513,20 @@ export function GraphPane({ loading }: GraphPaneProps) {
           title="Download graph as JSON"
         >
           Export
+        </button>
+        <button
+          className="btn btn-sm"
+          onClick={syncToDoc}
+          disabled={syncing}
+          aria-label="Sync to document"
+          title="Sync graph back to document"
+        >
+          {syncing ? (
+            <Loader2 size={12} className="spin" />
+          ) : (
+            <RefreshCw size={12} />
+          )}{' '}
+          Sync to doc
         </button>
       </div>
 

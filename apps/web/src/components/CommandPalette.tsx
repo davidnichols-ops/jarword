@@ -11,6 +11,7 @@ import { Command } from 'cmdk'
 import { useStore, type ViewMode } from '../store'
 import type { Document } from '../types'
 import { exportDocumentToPdf } from '../lib/exportPdf'
+import { useFocusTrap } from '../hooks/useFocusTrap'
 
 /** localStorage key for recent command palette items. */
 const RECENT_KEY = 'wordis-command-recent'
@@ -43,6 +44,7 @@ interface CommandContext {
   redo: () => Promise<void>
   setUserLevel: (level: 'beginner' | 'intermediate' | 'advanced') => void
   exportPdf: () => void
+  openExportDialog: () => void
   close: () => void
   recordRecent: (item: RecentItem) => void
 }
@@ -87,6 +89,7 @@ const COMMANDS: CommandDef[] = [
   { id: 'action-undo', label: 'Undo', group: 'Actions', shortcut: '⌘Z', keywords: ['revert', 'back'], run: (c) => { c.undo(); c.recordRecent({ id: 'action-undo', label: 'Undo', commandId: 'action-undo' }) } },
   { id: 'action-redo', label: 'Redo', group: 'Actions', shortcut: '⌘⇧Z', keywords: ['forward', 'repeat'], run: (c) => { c.redo(); c.recordRecent({ id: 'action-redo', label: 'Redo', commandId: 'action-redo' }) } },
   { id: 'action-export-pdf', label: 'Export PDF', group: 'Actions', keywords: ['pdf', 'print', 'save', 'download', 'document'], run: (c) => { c.exportPdf(); c.recordRecent({ id: 'action-export-pdf', label: 'Export PDF', commandId: 'action-export-pdf' }) } },
+  { id: 'action-export-graph', label: 'Export graph…', group: 'Actions', keywords: ['export', 'graph', 'markdown', 'latex', 'html', 'json', 'mermaid', 'csv', 'download', 'save'], run: (c) => { c.openExportDialog(); c.recordRecent({ id: 'action-export-graph', label: 'Export graph…', commandId: 'action-export-graph' }) } },
 
   // Settings
   { id: 'settings-open', label: 'Open Settings', group: 'Settings', keywords: ['preferences', 'config'], run: (c) => { window.dispatchEvent(new CustomEvent('wordis:open-settings')); c.recordRecent({ id: 'settings-open', label: 'Open Settings', commandId: 'settings-open' }) } },
@@ -100,6 +103,10 @@ export function CommandPalette() {
   const [search, setSearch] = useState('')
   const [recent, setRecent] = useState<RecentItem[]>([])
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const modalRef = useRef<HTMLDivElement>(null)
+
+  // Trap keyboard focus inside the palette while open.
+  useFocusTrap(modalRef, open)
 
   const setView = useStore((s) => s.setView)
   const toggleTheme = useStore((s) => s.toggleTheme)
@@ -170,13 +177,17 @@ export function CommandPalette() {
     })
   }, [editor, currentDocument])
 
+  const openExportDialog = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('wordis:open-export-dialog'))
+  }, [])
+
   const runCommand = useCallback(
     (def: CommandDef) => {
-      const ctx: CommandContext = { setView, toggleTheme, undo, redo, setUserLevel, exportPdf, close, recordRecent }
+      const ctx: CommandContext = { setView, toggleTheme, undo, redo, setUserLevel, exportPdf, openExportDialog, close, recordRecent }
       def.run(ctx)
       close()
     },
-    [setView, toggleTheme, undo, redo, setUserLevel, exportPdf, close, recordRecent],
+    [setView, toggleTheme, undo, redo, setUserLevel, exportPdf, openExportDialog, close, recordRecent],
   )
 
   const runDocument = useCallback(
@@ -218,6 +229,7 @@ export function CommandPalette() {
     >
       <div
         className="command-palette"
+        ref={modalRef}
         onClick={(e) => e.stopPropagation()}
       >
         <Command

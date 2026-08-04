@@ -394,7 +394,7 @@
     "id": "version-diff-ui",
     "name": "Graph version diff viewer UI",
     "priority": 24,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create VersionDiffViewer component (modal with side-by-side graph comparison)",
       "Add version selector dropdowns (left: older, right: newer)",
@@ -412,7 +412,7 @@
     "id": "export-formats",
     "name": "Multi-format export (Markdown, LaTeX, HTML, CSV, Mermaid)",
     "priority": 25,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Add ExportDialog component with format selector dropdown",
       "Add backend endpoints for each format: /projects/{id}/graphs/{graph_id}/export/{format}",
@@ -448,7 +448,7 @@
     "id": "api-caching",
     "name": "API response caching with React Query",
     "priority": 27,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Install @tanstack/react-query for API caching and deduplication",
       "Replace direct api calls with useQuery hooks (useProjects, useDocuments, useGraph)",
@@ -466,7 +466,7 @@
     "id": "keyboard-nav-enhanced",
     "name": "Enhanced keyboard navigation (tab cycles, focus traps)",
     "priority": 28,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Add focus trap to all modals (Settings, CommandPalette, GlobalSearch, DiffViewer)",
       "Implement tab cycle order: sidebar then main content then right panel then toolbar",
@@ -520,7 +520,7 @@
     "id": "doc-graph-sync-ui",
     "name": "Document to graph bidirectional sync UI",
     "priority": 31,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Wire existing doc_sync.py module to backend endpoints",
       "Add POST /projects/{id}/documents/{doc_id}/sync-to-graph endpoint",

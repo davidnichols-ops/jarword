@@ -3,7 +3,7 @@
 import { create } from 'zustand'
 import type { Editor } from '@tiptap/react'
 import type { CogGraph, Document, Node, ProjectInfo } from '../types'
-import { api, type IngestionJob, type TimelineVersion } from '../api/client'
+import { api, type IngestionJob, type SyncStatus, type TimelineVersion } from '../api/client'
 import { toast } from '../lib/toast'
 
 /** View modes for the main content area. */
@@ -52,6 +52,10 @@ interface WordisState {
   // Ingestion job
   ingestionJob: IngestionJob | null
 
+  // Sync state
+  syncStatus: SyncStatus | null
+  syncing: boolean
+
   // View + progressive disclosure
   view: ViewMode
   userLevel: UserLevel
@@ -85,6 +89,9 @@ interface WordisState {
   redo: () => Promise<void>
   canUndo: boolean
   canRedo: boolean
+  syncToGraph: () => Promise<void>
+  syncToDoc: () => Promise<void>
+  loadSyncStatus: () => Promise<void>
 }
 
 export const useStore = create<WordisState>((set, get) => ({
@@ -103,6 +110,8 @@ export const useStore = create<WordisState>((set, get) => ({
   searchNodeIds: null,
   theme: (localStorage.getItem('wordis-theme') as 'dark' | 'light') || 'dark',
   ingestionJob: null,
+  syncStatus: null,
+  syncing: false,
   view: 'document',
   userLevel: (localStorage.getItem('wordis-user-level') as UserLevel) || 'beginner',
   canUndo: false,
@@ -417,5 +426,69 @@ export const useStore = create<WordisState>((set, get) => ({
     if (idx < 0 || idx >= graphVersions.length - 1) return
     const next = graphVersions[idx + 1]
     await loadGraphVersion(next.graph_id)
+  },
+
+  syncToGraph: async () => {
+    const project = get().currentProject
+    const doc = get().currentDocument
+    if (!project || !doc) {
+      toast.error('No document selected to sync')
+      return
+    }
+    set({ syncing: true })
+    try {
+      const result = await api.syncToGraph(project.id, doc.id)
+      set({ syncStatus: result.sync_status, syncing: false })
+      if (result.sync_status.has_conflicts) {
+        toast.warning(`Synced with ${result.sync_status.conflict_count} conflict(s)`)
+      } else {
+        toast.success('Document synced to graph')
+      }
+    } catch (e) {
+      const msg = (e as Error).message
+      set({ syncing: false })
+      toast.error(`Sync to graph failed: ${msg}`)
+    }
+  },
+
+  syncToDoc: async () => {
+    const project = get().currentProject
+    const graph = get().currentGraph
+    if (!project || !graph) {
+      toast.error('No graph selected to sync')
+      return
+    }
+    set({ syncing: true })
+    try {
+      const result = await api.syncToDoc(project.id, graph.id)
+      // Update the current document with the new content
+      const currentDoc = get().currentDocument
+      if (currentDoc && currentDoc.id === result.document_id) {
+        set({
+          currentDocument: { ...currentDoc, content: result.new_content },
+          syncStatus: result.sync_status,
+          syncing: false,
+        })
+      } else {
+        set({ syncStatus: result.sync_status, syncing: false })
+      }
+      toast.success('Graph synced to document')
+    } catch (e) {
+      const msg = (e as Error).message
+      set({ syncing: false })
+      toast.error(`Sync to document failed: ${msg}`)
+    }
+  },
+
+  loadSyncStatus: async () => {
+    const project = get().currentProject
+    const doc = get().currentDocument
+    if (!project || !doc) return
+    try {
+      const status = await api.getSyncStatus(project.id, doc.id)
+      set({ syncStatus: status })
+    } catch {
+      // Silent fail — sync status is optional
+    }
   },
 }))

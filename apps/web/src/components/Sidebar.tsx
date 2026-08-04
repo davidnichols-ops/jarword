@@ -76,17 +76,29 @@ export function Sidebar({ collapsed = false, onImportGoogleDrive }: SidebarProps
   const [search, setSearch] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
+  const docListRef = useRef<HTMLDivElement>(null)
 
-  // Close the project dropdown when clicking outside.
+  // Close the project dropdown when clicking outside or pressing Escape.
   useEffect(() => {
     if (!projectDropdownOpen) return
-    const handler = (e: MouseEvent) => {
+    const clickHandler = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setProjectDropdownOpen(false)
       }
     }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
+    const keyHandler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        setProjectDropdownOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', clickHandler)
+    window.addEventListener('keydown', keyHandler)
+    return () => {
+      document.removeEventListener('mousedown', clickHandler)
+      window.removeEventListener('keydown', keyHandler)
+    }
   }, [projectDropdownOpen])
 
   // Load documents whenever the current project changes.
@@ -133,6 +145,38 @@ export function Sidebar({ collapsed = false, onImportGoogleDrive }: SidebarProps
 
   const handleDocClick = (doc: Document) => {
     selectDocument(doc.id)
+  }
+
+  /** Arrow-key navigation within the document list.
+   *
+   * Up/Down move focus between document items (wrapping at the edges);
+   * Enter opens the focused document (native button behaviour, but we
+   * handle it explicitly so it works even when focus was moved via arrows). */
+  const handleDocListKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const list = docListRef.current
+    if (!list) return
+    const items = Array.from(
+      list.querySelectorAll<HTMLButtonElement>('button.sidebar-doc-item'),
+    )
+    if (items.length === 0) return
+    const currentIndex = items.findIndex(
+      (item) => item === document.activeElement,
+    )
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      const nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % items.length
+      items[nextIndex].focus()
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      const prevIndex =
+        currentIndex <= 0 ? items.length - 1 : currentIndex - 1
+      items[prevIndex].focus()
+    } else if (e.key === 'Enter' && currentIndex >= 0) {
+      // The focused button opens its document.
+      e.preventDefault()
+      const doc = visibleDocs[currentIndex]
+      if (doc) selectDocument(doc.id)
+    }
   }
 
   const handleFileImport = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -318,7 +362,13 @@ export function Sidebar({ collapsed = false, onImportGoogleDrive }: SidebarProps
           </button>
         </div>
 
-        <div className="sidebar-doc-list" role="list" aria-label="Document list">
+        <div
+          className="sidebar-doc-list"
+          ref={docListRef}
+          role="list"
+          aria-label="Document list"
+          onKeyDown={handleDocListKeyDown}
+        >
           {!currentProject ? (
             <div className="sidebar-empty">Select a project to view documents</div>
           ) : visibleDocs.length === 0 ? (

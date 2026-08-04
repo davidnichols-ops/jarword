@@ -14,6 +14,8 @@ import { ThemeToggle } from './ThemeToggle'
 import { UserLevel } from './UserLevel'
 import { GoogleDriveConnect } from './GoogleDriveConnect'
 import { useStore, type UserLevel as UserLevelType } from '../store'
+import { useFocusTrap } from '../hooks/useFocusTrap'
+import { cachedApi } from '../api/cachedClient'
 import pkg from '../../package.json'
 
 /** Section ids for the settings sidebar. */
@@ -42,6 +44,7 @@ const KEYS = {
   fontSize: 'wordis-font-size',
   spellcheck: 'wordis-spellcheck',
   autosave: 'wordis-autosave',
+  autosync: 'wordis-autosync',
   lineNumbers: 'wordis-line-numbers',
   onboarded: 'wordis-onboarded',
 } as const
@@ -103,10 +106,14 @@ export function SettingsModal({ open, onClose, onShowOnboarding }: SettingsModal
   )
   const [spellcheck, setSpellcheck] = useState<boolean>(() => readBoolFlag(KEYS.spellcheck, true))
   const [autosave, setAutosave] = useState<boolean>(() => readBoolFlag(KEYS.autosave, true))
+  const [autosync, setAutosync] = useState<boolean>(() => readBoolFlag(KEYS.autosync, false))
   const [lineNumbers, setLineNumbers] = useState<boolean>(() => readBoolFlag(KEYS.lineNumbers, false))
 
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeBtnRef = useRef<HTMLButtonElement>(null)
+
+  // Trap keyboard focus inside the modal while open.
+  useFocusTrap(dialogRef, open)
 
   // Store access for the user level selector + onboarding reset.
   const userLevel = useStore((s) => s.userLevel)
@@ -180,6 +187,15 @@ export function SettingsModal({ open, onClose, onShowOnboarding }: SettingsModal
     }
   }, [])
 
+  const handleAutosyncChange = useCallback((value: boolean) => {
+    setAutosync(value)
+    try {
+      localStorage.setItem(KEYS.autosync, String(value))
+    } catch {
+      // Ignore
+    }
+  }, [])
+
   const handleLineNumbersChange = useCallback((value: boolean) => {
     setLineNumbers(value)
     try {
@@ -217,6 +233,7 @@ export function SettingsModal({ open, onClose, onShowOnboarding }: SettingsModal
     setFontSize(DEFAULT_FONT_SIZE)
     setSpellcheck(true)
     setAutosave(true)
+    setAutosync(false)
     setLineNumbers(false)
     onClose()
   }, [onClose])
@@ -293,6 +310,8 @@ export function SettingsModal({ open, onClose, onShowOnboarding }: SettingsModal
                 onSpellcheckChange={handleSpellcheckChange}
                 autosave={autosave}
                 onAutosaveChange={handleAutosaveChange}
+                autosync={autosync}
+                onAutosyncChange={handleAutosyncChange}
                 lineNumbers={lineNumbers}
                 onLineNumbersChange={handleLineNumbersChange}
               />
@@ -430,6 +449,8 @@ interface EditorSectionProps {
   onSpellcheckChange: (value: boolean) => void
   autosave: boolean
   onAutosaveChange: (value: boolean) => void
+  autosync: boolean
+  onAutosyncChange: (value: boolean) => void
   lineNumbers: boolean
   onLineNumbersChange: (value: boolean) => void
 }
@@ -441,6 +462,8 @@ function EditorSection({
   onSpellcheckChange,
   autosave,
   onAutosaveChange,
+  autosync,
+  onAutosyncChange,
   lineNumbers,
   onLineNumbersChange,
 }: EditorSectionProps) {
@@ -498,6 +521,22 @@ function EditorSection({
             checked={autosave}
             onChange={onAutosaveChange}
             label="Auto-save"
+          />
+        </div>
+      </div>
+
+      <div className="settings-item">
+        <div className="settings-label-group">
+          <span className="settings-label">Auto-sync</span>
+          <span className="settings-description">
+            Automatically sync document changes to the graph.
+          </span>
+        </div>
+        <div className="settings-control">
+          <ToggleSwitch
+            checked={autosync}
+            onChange={onAutosyncChange}
+            label="Auto-sync"
           />
         </div>
       </div>
@@ -661,6 +700,18 @@ function AboutSection({ version, onShowOnboarding, onResetAll }: AboutSectionPro
 
       <div className="settings-item">
         <div className="settings-label-group">
+          <span className="settings-label">Cache</span>
+          <span className="settings-description">
+            API response cache statistics and management.
+          </span>
+        </div>
+        <div className="settings-control">
+          <CacheStatsControl />
+        </div>
+      </div>
+
+      <div className="settings-item">
+        <div className="settings-label-group">
           <span className="settings-label">Reset</span>
           <span className="settings-description">
             Clear all Wordis preferences from localStorage. This cannot be undone.
@@ -681,3 +732,42 @@ function AboutSection({ version, onShowOnboarding, onResetAll }: AboutSectionPro
 }
 
 export { ACCENT_COLORS, KEYS }
+
+/** Cache statistics control — shows hit rate and a clear cache button. */
+function CacheStatsControl() {
+  const [stats, setStats] = useState(() => cachedApi.getCacheStats())
+  const [tick, setTick] = useState(0)
+
+  // Refresh stats when the section is opened or cache is cleared
+  useEffect(() => {
+    setStats(cachedApi.getCacheStats())
+  }, [tick])
+
+  const handleClear = () => {
+    cachedApi.clearCache()
+    setTick((t) => t + 1)
+  }
+
+  const hitRatePct = (stats.hitRate * 100).toFixed(0)
+  return (
+    <div className="settings-cache-control">
+      <span className="settings-cache-stat" data-testid="cache-size">
+        {stats.size} entries
+      </span>
+      <span className="settings-cache-stat" data-testid="cache-hitrate">
+        {hitRatePct}% hit rate
+      </span>
+      <span className="settings-cache-stat" data-testid="cache-requests">
+        {stats.requests} requests
+      </span>
+      <button
+        type="button"
+        className="btn btn-sm settings-cache-clear"
+        onClick={handleClear}
+        aria-label="Clear API cache"
+      >
+        Clear Cache
+      </button>
+    </div>
+  )
+}

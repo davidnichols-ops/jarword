@@ -116,7 +116,7 @@ describe('GlobalSearch', () => {
   it('renders the search input', () => {
     render(<GlobalSearch />)
     pressCmdShiftF()
-    expect(screen.getByRole('textbox', { name: 'Search query' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Search query' })).toBeInTheDocument()
   })
 
   it('shows the empty state when input is empty and no recent searches', () => {
@@ -130,7 +130,7 @@ describe('GlobalSearch', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     render(<GlobalSearch />)
     pressCmdShiftF()
-    const input = screen.getByRole('textbox', { name: 'Search query' })
+    const input = screen.getByRole('combobox', { name: 'Search query' })
     await user.type(input, 'YOLO')
     // While debouncing, loading should be shown
     expect(screen.getByText('Searching…')).toBeInTheDocument()
@@ -146,7 +146,7 @@ describe('GlobalSearch', () => {
     const user = userEvent.setup()
     render(<GlobalSearch />)
     pressCmdShiftF()
-    const input = screen.getByRole('textbox', { name: 'Search query' })
+    const input = screen.getByRole('combobox', { name: 'Search query' })
     await user.type(input, 'roadmap')
     // Wait for debounce (300ms) + async search to settle
     // Highlight splits text into <mark> + <span>, so match partial text
@@ -165,7 +165,7 @@ describe('GlobalSearch', () => {
     const user = userEvent.setup()
     render(<GlobalSearch />)
     pressCmdShiftF()
-    const input = screen.getByRole('textbox', { name: 'Search query' })
+    const input = screen.getByRole('combobox', { name: 'Search query' })
     await user.type(input, 'CoreML')
     expect(await screen.findByText('CoreML', {}, { timeout: 3000 })).toBeInTheDocument()
     expect(screen.getByText('Graph Nodes')).toBeInTheDocument()
@@ -182,7 +182,7 @@ describe('GlobalSearch', () => {
     const user = userEvent.setup()
     render(<GlobalSearch />)
     pressCmdShiftF()
-    const input = screen.getByRole('textbox', { name: 'Search query' })
+    const input = screen.getByRole('combobox', { name: 'Search query' })
     await user.type(input, 'notes')
     // Wait for the Documents group to appear, then click the result button
     await screen.findByText('Documents', {}, { timeout: 3000 })
@@ -206,7 +206,7 @@ describe('GlobalSearch', () => {
     const user = userEvent.setup()
     render(<GlobalSearch />)
     pressCmdShiftF()
-    const input = screen.getByRole('textbox', { name: 'Search query' })
+    const input = screen.getByRole('combobox', { name: 'Search query' })
     await user.type(input, 'YOLO')
     // Wait for Graph Nodes group, then click the result button
     await screen.findByText('Graph Nodes', {}, { timeout: 3000 })
@@ -224,7 +224,7 @@ describe('GlobalSearch', () => {
     const user = userEvent.setup()
     render(<GlobalSearch />)
     pressCmdShiftF()
-    const input = screen.getByRole('textbox', { name: 'Search query' })
+    const input = screen.getByRole('combobox', { name: 'Search query' })
     await user.type(input, 'arch')
     const mark = await screen.findByText('arch', {}, { timeout: 3000 })
     expect(mark.tagName).toBe('MARK')
@@ -246,7 +246,7 @@ describe('GlobalSearch', () => {
     render(<GlobalSearch />)
     pressCmdShiftF()
     fireEvent.click(screen.getByText('YOLO'))
-    expect(screen.getByRole('textbox', { name: 'Search query' })).toHaveValue('YOLO')
+    expect(screen.getByRole('combobox', { name: 'Search query' })).toHaveValue('YOLO')
   })
 
   it('shows no-results state when nothing matches', async () => {
@@ -257,7 +257,7 @@ describe('GlobalSearch', () => {
     const user = userEvent.setup()
     render(<GlobalSearch />)
     pressCmdShiftF()
-    const input = screen.getByRole('textbox', { name: 'Search query' })
+    const input = screen.getByRole('combobox', { name: 'Search query' })
     await user.type(input, 'zzzzzzzz')
     expect(await screen.findByText(/No results for/, {}, { timeout: 3000 })).toBeInTheDocument()
   })
@@ -285,7 +285,7 @@ describe('GlobalSearch', () => {
     const user = userEvent.setup()
     render(<GlobalSearch />)
     pressCmdShiftF()
-    const input = screen.getByRole('textbox', { name: 'Search query' })
+    const input = screen.getByRole('combobox', { name: 'Search query' })
     await user.type(input, 'notes')
     await screen.findByText('Documents', {}, { timeout: 3000 })
     const docBtn = screen.getByText('notes').closest('button')!
