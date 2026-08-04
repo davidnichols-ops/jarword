@@ -8,7 +8,7 @@
  * converts the edited grid back into a patch and submits it via the API.
  */
 
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Workbook, type WorkbookInstance } from '@fortune-sheet/react'
 import type { Sheet } from '@fortune-sheet/core'
 import '@fortune-sheet/react/dist/index.css'
@@ -22,6 +22,7 @@ import {
   csvRowsToSheets,
   parseCsv,
   readFileAsText,
+  toWorkbookSheets,
 } from '../lib/gridData'
 import { GridToolbar } from './GridToolbar'
 import { EmptyGrid } from './empty-states/EmptyGrid'
@@ -34,15 +35,25 @@ export function GridSurface() {
   const [syncing, setSyncing] = useState(false)
 
   // Rebuild sheets when the loaded graph changes (e.g. after ingest/sync).
-  // We track the graph id so local edits aren't clobbered on every render.
-  const [lastGraphId, setLastGraphId] = useState<string | null>(currentGraph?.id ?? null)
-  if (currentGraph && currentGraph.id !== lastGraphId) {
-    setLastGraphId(currentGraph.id)
-    setSheets(graphToSheets(currentGraph))
-  }
+  // We track the graph id with a ref so local edits aren't clobbered on every render.
+  const graphIdRef = useRef<string | null>(currentGraph?.id ?? null)
+  useEffect(() => {
+    if (!currentGraph || currentGraph.id === graphIdRef.current) return
+    graphIdRef.current = currentGraph.id
+    const newSheets = graphToSheets(currentGraph)
+    setSheets(newSheets)
+    workbookRef.current?.updateSheet(toWorkbookSheets(newSheets))
+  }, [currentGraph])
+
+  const workbookData = useMemo(() => toWorkbookSheets(sheets), [sheets])
 
   const onChange = useCallback((data: Sheet[]) => {
     setSheets(data)
+  }, [])
+
+  const handleUpdateWorkbook = useCallback((updated: Sheet[]) => {
+    setSheets(updated)
+    workbookRef.current?.updateSheet(toWorkbookSheets(updated))
   }, [])
 
   const handleExportCsv = useCallback(() => {
@@ -55,12 +66,11 @@ export function GridSurface() {
       const text = await readFileAsText(file)
       const rows = parseCsv(text)
       const imported = csvRowsToSheets(rows)
-      setSheets(imported)
-      workbookRef.current?.updateSheet(imported)
+      handleUpdateWorkbook(imported)
     } catch (e) {
       setError((e as Error).message)
     }
-  }, [setError])
+  }, [handleUpdateWorkbook, setError])
 
   const handleAddRow = useCallback(() => {
     const nodesSheet = sheets.find((s) => s.name === 'Nodes') ?? sheets[0]
@@ -71,9 +81,8 @@ export function GridSurface() {
     const updated: Sheet[] = sheets.map((s) =>
       s.id === nodesSheet.id ? { ...s, data } : s,
     )
-    setSheets(updated)
-    workbookRef.current?.updateSheet(updated)
-  }, [sheets])
+    handleUpdateWorkbook(updated)
+  }, [sheets, handleUpdateWorkbook])
 
   const handleDeleteRow = useCallback(() => {
     const selection = workbookRef.current?.getSelection()
@@ -89,9 +98,8 @@ export function GridSurface() {
     const updated: Sheet[] = sheets.map((s) =>
       s.id === nodesSheet.id ? { ...s, data } : s,
     )
-    setSheets(updated)
-    workbookRef.current?.updateSheet(updated)
-  }, [sheets])
+    handleUpdateWorkbook(updated)
+  }, [sheets, handleUpdateWorkbook])
 
   const handleSyncToGraph = useCallback(async () => {
     const project = currentProject
@@ -108,13 +116,21 @@ export function GridSurface() {
     }
   }, [sheets, currentProject, refreshGraph, setError])
 
+  const nonEmptyDataRows = useCallback((sheet: Sheet | undefined) => {
+    if (!sheet?.data) return 0
+    return sheet.data.reduce((count, row, idx) => {
+      if (idx === 0) return count
+      const first = row?.[0]
+      const value = first?.m ?? first?.v ?? ''
+      return count + (String(value).trim() !== '' ? 1 : 0)
+    }, 0)
+  }, [])
+
   const stats = useMemo(() => {
     const nodesSheet = sheets.find((s) => s.name === 'Nodes')
-    const rowCount = Math.max(0, (nodesSheet?.data?.length ?? 1) - 1)
     const edgeSheet = sheets.find((s) => s.name === 'Edges')
-    const edgeCount = Math.max(0, (edgeSheet?.data?.length ?? 1) - 1)
-    return { rowCount, edgeCount }
-  }, [sheets])
+    return { rowCount: nonEmptyDataRows(nodesSheet), edgeCount: nonEmptyDataRows(edgeSheet) }
+  }, [sheets, nonEmptyDataRows])
 
   return (
     <div className="pane grid-surface" role="region" aria-label="Grid surface">
@@ -156,7 +172,7 @@ export function GridSurface() {
           <div className="grid-body">
             <Workbook
               ref={workbookRef}
-              data={sheets}
+              data={workbookData}
               onChange={onChange}
               showToolbar={true}
               showFormulaBar={true}

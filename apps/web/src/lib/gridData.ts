@@ -6,7 +6,7 @@
  * GraphPatch (the only mutation path — TD-11).
  */
 
-import type { Cell, Sheet } from '@fortune-sheet/core'
+import type { Cell, CellWithRowAndCol, Sheet } from '@fortune-sheet/core'
 import type { CogGraph, Edge, Node } from '../types'
 
 // ─── Column layouts ────────────────────────────────────────────────────────
@@ -35,6 +35,45 @@ function cell(value: string | number | boolean | null | undefined): Cell {
 /** Build a header row. */
 function headerRow(columns: readonly string[]): (Cell | null)[] {
   return columns.map((c) => ({ m: c, v: c, bl: 1, bg: 'var(--bg-panel)' }))
+}
+
+/** Convert a 2D cell matrix into Fortune-sheet's initial `celldata` format. */
+export function dataToCelldata(data: (Cell | null)[][]): CellWithRowAndCol[] {
+  const celldata: CellWithRowAndCol[] = []
+  for (let r = 0; r < data.length; r += 1) {
+    const row = data[r]
+    if (!row) continue
+    for (let c = 0; c < row.length; c += 1) {
+      const cell = row[c]
+      if (!cell) continue
+      const m = cell.m
+      const v = cell.v
+      if ((m === '' || m === undefined) && (v === '' || v === undefined || v === null)) continue
+      celldata.push({ r, c, v: cell })
+    }
+  }
+  return celldata
+}
+
+/** Convert internal sheets (data matrix) into the format Fortune-sheet's
+ * Workbook expects for initial render: `celldata` plus explicit `row`/`column`
+ * dimensions. */
+export function toWorkbookSheets(sheets: Sheet[]): Sheet[] {
+  return sheets.map((sheet) => {
+    const data = sheet.data ?? []
+    const rowCount = data.length
+    const colCount = data.reduce((max, row) => Math.max(max, row?.length ?? 0), 0)
+    const row = sheet.row ?? Math.max(rowCount + 20, 30)
+    const column = sheet.column ?? Math.max(colCount + 3, 10)
+    const workbookSheet: Sheet = {
+      ...sheet,
+      row,
+      column,
+      celldata: dataToCelldata(data),
+    }
+    delete (workbookSheet as { data?: unknown }).data
+    return workbookSheet
+  })
 }
 
 // ─── CogGraph -> Fortune-sheet ─────────────────────────────────────────────
@@ -76,6 +115,8 @@ export function buildNodesSheet(graph: CogGraph | null): Sheet {
     status: 1,
     order: 0,
     data: rows,
+    row: Math.max(rows.length + 20, 30),
+    column: Math.max(NODE_COLUMNS.length + 3, 10),
     config: {
       columnlen: { '0': 200, '1': 120, '2': 100, '3': 320, '4': 100 },
     },
@@ -96,6 +137,8 @@ export function buildEdgesSheet(graph: CogGraph | null): Sheet {
     status: 0,
     order: 1,
     data: rows,
+    row: Math.max(rows.length + 20, 30),
+    column: Math.max(EDGE_COLUMNS.length + 3, 10),
     config: {
       columnlen: { '0': 200, '1': 200, '2': 120, '3': 100 },
     },
@@ -130,6 +173,8 @@ export function buildStatsSheet(graph: CogGraph | null): Sheet {
     status: 0,
     order: 2,
     data: rows,
+    row: Math.max(rows.length + 10, 20),
+    column: 6,
     config: {
       columnlen: { '0': 200, '1': 100 },
     },
@@ -215,11 +260,15 @@ export function sheetsToCsv(sheets: Sheet[], sheetName = 'Nodes'): string {
   const sheet = sheets.find((s) => s.name === sheetName) ?? sheets[0]
   const data = sheet?.data ?? []
   const lines: string[] = []
-  for (const row of data) {
+  let lastNonEmpty = -1
+  for (let i = 0; i < data.length; i += 1) {
+    const row = data[i]
     const fields = (row ?? []).map((c) => csvField(cellValue(c)))
-    lines.push(fields.join(','))
+    const line = fields.join(',')
+    lines.push(line)
+    if (line.trim() !== '') lastNonEmpty = i
   }
-  return lines.join('\n')
+  return lines.slice(0, lastNonEmpty + 1).join('\n')
 }
 
 /** Export a CogGraph directly to a CSV string of its nodes. */
@@ -305,9 +354,9 @@ export function csvRowsToSheets(rows: string[][]): Sheet[] {
     ])
   }
   return [
-    { name: 'Nodes', id: 'nodes', status: 1, order: 0, data },
-    { name: 'Edges', id: 'edges', status: 0, order: 1, data: [headerRow(EDGE_COLUMNS)] },
-    { name: 'Stats', id: 'stats', status: 0, order: 2, data: [[cell('Metric'), cell('Value')]] },
+    { name: 'Nodes', id: 'nodes', status: 1, order: 0, data, row: Math.max(data.length + 20, 30), column: Math.max(NODE_COLUMNS.length + 3, 10) },
+    { name: 'Edges', id: 'edges', status: 0, order: 1, data: [headerRow(EDGE_COLUMNS)], row: 30, column: Math.max(EDGE_COLUMNS.length + 3, 10) },
+    { name: 'Stats', id: 'stats', status: 0, order: 2, data: [[cell('Metric'), cell('Value')]], row: 20, column: 6 },
   ]
 }
 
