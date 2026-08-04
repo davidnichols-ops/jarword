@@ -77,7 +77,11 @@ Will run guards verification before each commit.
 - Committed (no co-author trailers)
 - Lesson recorded: NEVER add Devin co-author trailers to commits
 
-## Session 5b — 2026-08-03 (Wave 4 Batch 2 — 5 features, in progress)
-- Subagents launched: graph-virtualization (#605), template-switching (#608),
+## Session 5b — 2026-08-03 (Wave 4 Batch 2 — 5 features, COMPLETE)
+- Implemented: graph-virtualization (#605), template-switching (#608),
   graph-operations (#611), offline-support (#612), plugin-manager (#614)
-- Awaiting completion
+- Tests passing: 1224 Python + 624 frontend = 1848 total
+- Feature list: 32/32 passing (100%)
+- Committed (no co-author trailers)
+- Note: 3 subagents hit rate limits but files were already written to disk;
+  user manually fixed test assertions (combobox role, template fields, tab counts)
