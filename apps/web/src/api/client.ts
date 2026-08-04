@@ -415,6 +415,265 @@ export const api = {
     })
   },
 
+  // ─── Track Changes ───────────────────────────────────────────────────
+
+  /** List tracked changes for a document. */
+  async listTrackChanges(
+    projectId: string,
+    docId: string,
+    status?: 'pending' | 'accepted' | 'rejected',
+  ): Promise<{ changes: TrackChange[] }> {
+    const qs = new URLSearchParams()
+    if (status) qs.set('status', status)
+    const q = qs.toString()
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/changes${q ? `?${q}` : ''}`)
+  },
+
+  /** Record a new tracked change. */
+  async createTrackChange(
+    projectId: string,
+    docId: string,
+    change: {
+      author: string
+      change_type: 'insert' | 'delete'
+      char_start: number
+      char_end: number
+      old_text?: string
+      new_text?: string
+      note?: string
+    },
+  ): Promise<TrackChange> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/changes`, {
+      method: 'POST',
+      body: JSON.stringify(change),
+    })
+  },
+
+  /** Accept a tracked change. */
+  async acceptTrackChange(
+    projectId: string,
+    docId: string,
+    changeId: string,
+  ): Promise<TrackChange> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/changes/${changeId}/accept`, {
+      method: 'POST',
+    })
+  },
+
+  /** Reject a tracked change. */
+  async rejectTrackChange(
+    projectId: string,
+    docId: string,
+    changeId: string,
+  ): Promise<TrackChange> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/changes/${changeId}/reject`, {
+      method: 'POST',
+    })
+  },
+
+  /** Accept all pending changes. */
+  async acceptAllTrackChanges(
+    projectId: string,
+    docId: string,
+  ): Promise<{ accepted: number }> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/changes/accept-all`, {
+      method: 'POST',
+    })
+  },
+
+  /** Reject all pending changes. */
+  async rejectAllTrackChanges(
+    projectId: string,
+    docId: string,
+  ): Promise<{ rejected: number }> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/changes/reject-all`, {
+      method: 'POST',
+    })
+  },
+
+  // ─── Inline Comments ─────────────────────────────────────────────────
+
+  /** List comment threads for a document. */
+  async listComments(
+    projectId: string,
+    docId: string,
+  ): Promise<{ threads: CommentThread[] }> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/comments`)
+  },
+
+  /** Create a new comment on a text range. */
+  async createComment(
+    projectId: string,
+    docId: string,
+    comment: {
+      author: string
+      char_start: number
+      char_end: number
+      text: string
+      parent_id?: string
+      thread_id?: string
+    },
+  ): Promise<Comment> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/comments`, {
+      method: 'POST',
+      body: JSON.stringify(comment),
+    })
+  },
+
+  /** Reply to an existing comment thread. */
+  async replyToComment(
+    projectId: string,
+    docId: string,
+    threadId: string,
+    reply: { author: string; text: string },
+  ): Promise<Comment> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/comments/${threadId}/reply`, {
+      method: 'POST',
+      body: JSON.stringify(reply),
+    })
+  },
+
+  /** Resolve a comment thread. */
+  async resolveComment(
+    projectId: string,
+    docId: string,
+    threadId: string,
+  ): Promise<{ resolved: number }> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/comments/${threadId}/resolve`, {
+      method: 'POST',
+    })
+  },
+
+  /** Unresolve a comment thread. */
+  async unresolveComment(
+    projectId: string,
+    docId: string,
+    threadId: string,
+  ): Promise<{ unresolved: number }> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/comments/${threadId}/unresolve`, {
+      method: 'POST',
+    })
+  },
+
+  /** Delete a single comment. */
+  async deleteComment(
+    projectId: string,
+    docId: string,
+    commentId: string,
+  ): Promise<{ deleted: boolean }> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/comments/${commentId}`, {
+      method: 'DELETE',
+    })
+  },
+
+  /** Delete an entire comment thread. */
+  async deleteCommentThread(
+    projectId: string,
+    docId: string,
+    threadId: string,
+  ): Promise<{ deleted: number }> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/comments/threads/${threadId}`, {
+      method: 'DELETE',
+    })
+  },
+
+  // ─── Version History ─────────────────────────────────────────────────
+
+  /** List all version snapshots for a document. */
+  async listVersions(
+    projectId: string,
+    docId: string,
+  ): Promise<{ versions: DocumentVersion[] }> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/versions`)
+  },
+
+  /** Get a specific version snapshot. */
+  async getVersion(
+    projectId: string,
+    docId: string,
+    version: number,
+  ): Promise<DocumentVersion> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/versions/${version}`)
+  },
+
+  /** Create a new version snapshot. */
+  async createVersion(
+    projectId: string,
+    docId: string,
+    snapshot: {
+      content: string
+      title?: string
+      graph_id?: string
+      author?: string
+    },
+  ): Promise<DocumentVersion> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/versions`, {
+      method: 'POST',
+      body: JSON.stringify(snapshot),
+    })
+  },
+
+  /** Restore a document to a specific version. */
+  async restoreVersion(
+    projectId: string,
+    docId: string,
+    version: number,
+  ): Promise<{ restored: boolean; version: number; content: string }> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/versions/${version}/restore`, {
+      method: 'POST',
+    })
+  },
+
+  /** Delete a version snapshot. */
+  async deleteVersion(
+    projectId: string,
+    docId: string,
+    version: number,
+  ): Promise<{ deleted: boolean }> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/versions/${version}`, {
+      method: 'DELETE',
+    })
+  },
+
+  // ─── Find & Replace ──────────────────────────────────────────────────
+
+  /** Find matches in a document. */
+  async findInDocument(
+    projectId: string,
+    docId: string,
+    query: string,
+    options?: Omit<FindReplaceOptions, 'apply'>,
+  ): Promise<FindReplaceResult> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/find-replace`, {
+      method: 'POST',
+      body: JSON.stringify({ query, ...options }),
+    })
+  },
+
+  /** Replace in a document. */
+  async replaceInDocument(
+    projectId: string,
+    docId: string,
+    query: string,
+    replacement: string,
+    options?: FindReplaceOptions,
+  ): Promise<FindReplaceResult> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/find-replace`, {
+      method: 'POST',
+      body: JSON.stringify({ query, replacement, ...options }),
+    })
+  },
+
+  // ─── Table of Contents ───────────────────────────────────────────────
+
+  /** Get the table of contents for a document. */
+  async getTableOfContents(
+    projectId: string,
+    docId: string,
+  ): Promise<{ entries: TOCEntry[] }> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/toc`)
+  },
+
   // ─── Citations ──────────────────────────────────────────────────────
 
   /** Search for citations across multiple sources. */
@@ -994,6 +1253,104 @@ export interface ChatResponse {
 export interface ChatToolCall {
   name: string
   args: Record<string, unknown>
+}
+
+// ─── Track Changes types ───────────────────────────────────────────────
+
+/** A single tracked change record. */
+export interface TrackChange {
+  id: string
+  document_id: string
+  author: string
+  timestamp: string
+  change_type: 'insert' | 'delete'
+  char_start: number
+  char_end: number
+  old_text: string
+  new_text: string
+  status: 'pending' | 'accepted' | 'rejected'
+  note: string
+}
+
+// ─── Inline Comments types ─────────────────────────────────────────────
+
+/** A single comment in a thread. */
+export interface Comment {
+  id: string
+  document_id: string
+  thread_id: string
+  author: string
+  timestamp: string
+  char_start: number
+  char_end: number
+  text: string
+  resolved: boolean
+  parent_id: string | null
+}
+
+/** A comment thread with its replies. */
+export interface CommentThread {
+  thread_id: string
+  comments: Comment[]
+  char_start: number
+  char_end: number
+  resolved: boolean
+  author: string
+}
+
+// ─── Version History types ─────────────────────────────────────────────
+
+/** A document version snapshot. */
+export interface DocumentVersion {
+  id: string
+  document_id: string
+  version: number
+  content: string
+  title: string
+  graph_id: string | null
+  timestamp: string
+  author: string
+}
+
+// ─── Find & Replace types ──────────────────────────────────────────────
+
+/** A find match with position. */
+export interface FindMatch {
+  char_start: number
+  char_end: number
+  text: string
+  groups: string[]
+}
+
+/** Result of a find/replace operation. */
+export interface FindReplaceResult {
+  matches: FindMatch[]
+  count: number
+  content: string
+  replaced: number
+}
+
+/** Options for find/replace. */
+export interface FindReplaceOptions {
+  case_sensitive?: boolean
+  whole_word?: boolean
+  regex?: boolean
+  replace_all?: boolean
+  apply?: boolean
+}
+
+// ─── Table of Contents types ───────────────────────────────────────────
+
+/** A TOC entry with optional children. */
+export interface TOCEntry {
+  node_id: string
+  label: string
+  kind: string
+  level: number
+  char_start: number | null
+  char_end: number | null
+  document_id: string | null
+  children: TOCEntry[]
 }
 
 // ─── Citation types ────────────────────────────────────────────────────

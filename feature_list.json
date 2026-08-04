@@ -732,5 +732,71 @@
       "Write 8+ tests for benchmark suite",
       "Build passes, all tests pass"
     ]
+  },
+  {
+    "id": "track-changes",
+    "name": "Track Changes \u2014 Suggesting mode with accept/reject (MS Word)",
+    "priority": 43,
+    "passes": true,
+    "steps": [
+      "Create TrackChanges core module with ChangeRecord model (author, timestamp, type, range, old_text, new_text, status)",
+      "Add backend endpoints: GET /projects/{id}/documents/{doc_id}/changes, POST /projects/{id}/documents/{doc_id}/changes/{change_id}/accept, POST /projects/{id}/documents/{doc_id}/changes/{change_id}/reject",
+      "Create TrackChange TipTap extension that marks inserted/deleted text with visual styling",
+      "Create TrackChangesPanel component showing all changes with accept/reject buttons",
+      "Add suggesting mode toggle in editor toolbar",
+      "Write tests for core module and endpoints"
+    ]
+  },
+  {
+    "id": "inline-comments",
+    "name": "Inline Comments \u2014 Threaded comments on text selections (Word/Docs)",
+    "priority": 44,
+    "passes": true,
+    "steps": [
+      "Create Comments core module with Comment and CommentThread models",
+      "Add backend endpoints: GET/POST /projects/{id}/documents/{doc_id}/comments, DELETE /projects/{id}/documents/{doc_id}/comments/{comment_id}, POST .../comments/{comment_id}/reply",
+      "Create CommentMark TipTap extension that highlights commented text ranges",
+      "Create CommentsPanel component with threaded comment display and reply",
+      "Write tests for core module and endpoints"
+    ]
+  },
+  {
+    "id": "version-history",
+    "name": "Version History + Restore \u2014 Document snapshots with restore (Google Docs)",
+    "priority": 45,
+    "passes": true,
+    "steps": [
+      "Create VersionHistory core module with DocumentSnapshot model (doc_id, version, content, graph_id, timestamp, author)",
+      "Add backend endpoints: GET /projects/{id}/documents/{doc_id}/versions, GET /projects/{id}/documents/{doc_id}/versions/{version}, POST /projects/{id}/documents/{doc_id}/versions/{version}/restore",
+      "Create VersionHistoryPanel component with version list and restore button",
+      "Auto-snapshot on document save",
+      "Write tests for core module and endpoints"
+    ]
+  },
+  {
+    "id": "find-replace",
+    "name": "Find & Replace \u2014 Full find/replace with regex (Word/Docs)",
+    "priority": 46,
+    "passes": true,
+    "steps": [
+      "Create FindReplace core module with find, replace, replaceAll functions supporting regex",
+      "Add backend endpoint: POST /projects/{id}/documents/{doc_id}/find-replace",
+      "Create FindReplaceBar component with find input, replace input, match count, replace/replace-all buttons",
+      "Support regex mode, case-sensitive toggle, whole word toggle",
+      "Write tests for core module and endpoints"
+    ]
+  },
+  {
+    "id": "table-of-contents",
+    "name": "Table of Contents \u2014 Auto-generated TOC from graph structure (Word TOC)",
+    "priority": 47,
+    "passes": true,
+    "steps": [
+      "Create TableOfContents core module that generates TOC from CogGraph node hierarchy",
+      "Add backend endpoint: GET /projects/{id}/documents/{doc_id}/toc",
+      "Create TableOfContentsPanel component with clickable TOC entries",
+      "TOC entries link to document positions via node provenance spans",
+      "Write tests for core module and endpoints"
+    ]
   }
 ]

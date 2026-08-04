@@ -57,6 +57,7 @@ from wordis_core.citations import (
     export_csl_json,
     export_formatted_references,
 )
+from wordis_core.comments import CommentStore
 from wordis_core.doc_sync import (
     DocToGraphSync,
     GraphToDocSync,
@@ -73,6 +74,7 @@ from wordis_core.exporters import (
     export_graph_to_markdown,
     export_graph_to_mermaid,
 )
+from wordis_core.find_replace import FindOptions, find_and_replace
 from wordis_core.graph.models import CogGraph, GraphPatch, NodeKind
 from wordis_core.graph.patch import PatchRejectedError, apply_patch, diff_graphs
 from wordis_core.graph.view import GraphView
@@ -85,8 +87,15 @@ from wordis_core.graph_operations import (
 from wordis_core.orchestrator import CognitiveOrchestrator
 from wordis_core.project import Project, create_project
 from wordis_core.query import Query
+from wordis_core.table_of_contents import generate_toc, toc_to_dict
 from wordis_core.templates import Template, TemplateSection, default_registry
 from wordis_core.temporal import TemporalIndex, TemporalQuery
+from wordis_core.track_changes import (
+    ChangeStatus,
+    ChangeType,
+    TrackChangesStore,
+)
+from wordis_core.version_history import VersionHistoryStore
 from wordis_core.zotero import ZoteroClient, zotero_items_to_nodes
 from wordis_ingest.extractor import extract_document
 from wordis_ingest.pipeline import ingest_file, ingest_file_streaming, ingest_text
@@ -2715,6 +2724,336 @@ async def build_embeddings(project_id: str, graph_id: str):
         "provider": index.provider.name,
         "model": index.provider.model,
     }
+
+
+# ─── Track Changes ─────────────────────────────────────────────────────
+
+
+def _get_track_changes_store(project_id: str) -> TrackChangesStore:
+    """Get the track changes store for a project."""
+    project = _get_project(project_id)
+    store = project.store()
+    return TrackChangesStore(store.conn)
+
+
+@app.get("/projects/{project_id}/documents/{doc_id}/changes")
+async def list_track_changes(
+    project_id: str,
+    doc_id: str,
+    status: str | None = None,
+) -> dict:
+    """List tracked changes for a document."""
+    store = _get_track_changes_store(project_id)
+    filter_status = ChangeStatus(status) if status else None
+    changes = store.get_changes(doc_id, status=filter_status)
+    return {"changes": [c.to_dict() for c in changes]}
+
+
+@app.post("/projects/{project_id}/documents/{doc_id}/changes")
+async def create_track_change(
+    project_id: str,
+    doc_id: str,
+    body: dict,
+) -> dict:
+    """Record a new tracked change."""
+    store = _get_track_changes_store(project_id)
+    change = store.record_change(
+        document_id=doc_id,
+        author=body.get("author", "unknown"),
+        change_type=ChangeType(body["change_type"]),
+        char_start=body["char_start"],
+        char_end=body["char_end"],
+        old_text=body.get("old_text", ""),
+        new_text=body.get("new_text", ""),
+        note=body.get("note", ""),
+    )
+    return change.to_dict()
+
+
+@app.post("/projects/{project_id}/documents/{doc_id}/changes/{change_id}/accept")
+async def accept_track_change(
+    project_id: str,
+    doc_id: str,
+    change_id: str,
+) -> dict:
+    """Accept a tracked change."""
+    store = _get_track_changes_store(project_id)
+    change = store.accept_change(change_id)
+    if not change:
+        raise HTTPException(status_code=404, detail="Change not found")
+    return change.to_dict()
+
+
+@app.post("/projects/{project_id}/documents/{doc_id}/changes/{change_id}/reject")
+async def reject_track_change(
+    project_id: str,
+    doc_id: str,
+    change_id: str,
+) -> dict:
+    """Reject a tracked change."""
+    store = _get_track_changes_store(project_id)
+    change = store.reject_change(change_id)
+    if not change:
+        raise HTTPException(status_code=404, detail="Change not found")
+    return change.to_dict()
+
+
+@app.post("/projects/{project_id}/documents/{doc_id}/changes/accept-all")
+async def accept_all_track_changes(
+    project_id: str,
+    doc_id: str,
+) -> dict:
+    """Accept all pending changes for a document."""
+    store = _get_track_changes_store(project_id)
+    count = store.accept_all(doc_id)
+    return {"accepted": count}
+
+
+@app.post("/projects/{project_id}/documents/{doc_id}/changes/reject-all")
+async def reject_all_track_changes(
+    project_id: str,
+    doc_id: str,
+) -> dict:
+    """Reject all pending changes for a document."""
+    store = _get_track_changes_store(project_id)
+    count = store.reject_all(doc_id)
+    return {"rejected": count}
+
+
+# ─── Inline Comments ───────────────────────────────────────────────────
+
+
+def _get_comment_store(project_id: str) -> CommentStore:
+    """Get the comment store for a project."""
+    project = _get_project(project_id)
+    store = project.store()
+    return CommentStore(store.conn)
+
+
+@app.get("/projects/{project_id}/documents/{doc_id}/comments")
+async def list_comments(project_id: str, doc_id: str) -> dict:
+    """List all comment threads for a document."""
+    store = _get_comment_store(project_id)
+    threads = store.get_threads(doc_id)
+    return {"threads": threads}
+
+
+@app.post("/projects/{project_id}/documents/{doc_id}/comments")
+async def create_comment(project_id: str, doc_id: str, body: dict) -> dict:
+    """Create a new comment on a text range."""
+    store = _get_comment_store(project_id)
+    comment = store.add_comment(
+        document_id=doc_id,
+        author=body.get("author", "unknown"),
+        char_start=body["char_start"],
+        char_end=body["char_end"],
+        text=body["text"],
+        parent_id=body.get("parent_id"),
+        thread_id=body.get("thread_id"),
+    )
+    return comment.to_dict()
+
+
+@app.post("/projects/{project_id}/documents/{doc_id}/comments/{thread_id}/reply")
+async def reply_to_comment(project_id: str, doc_id: str, thread_id: str, body: dict) -> dict:
+    """Reply to an existing comment thread."""
+    store = _get_comment_store(project_id)
+    comment = store.reply_to_thread(
+        thread_id=thread_id,
+        author=body.get("author", "unknown"),
+        text=body["text"],
+    )
+    if not comment:
+        raise HTTPException(status_code=404, detail="Thread not found")
+    return comment.to_dict()
+
+
+@app.post("/projects/{project_id}/documents/{doc_id}/comments/{thread_id}/resolve")
+async def resolve_comment(project_id: str, doc_id: str, thread_id: str) -> dict:
+    """Resolve a comment thread."""
+    store = _get_comment_store(project_id)
+    count = store.resolve_thread(thread_id)
+    return {"resolved": count}
+
+
+@app.post("/projects/{project_id}/documents/{doc_id}/comments/{thread_id}/unresolve")
+async def unresolve_comment(project_id: str, doc_id: str, thread_id: str) -> dict:
+    """Unresolve a comment thread."""
+    store = _get_comment_store(project_id)
+    count = store.unresolve_thread(thread_id)
+    return {"unresolved": count}
+
+
+@app.delete("/projects/{project_id}/documents/{doc_id}/comments/{comment_id}")
+async def delete_comment(project_id: str, doc_id: str, comment_id: str) -> dict:
+    """Delete a single comment."""
+    store = _get_comment_store(project_id)
+    deleted = store.delete_comment(comment_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Comment not found")
+    return {"deleted": True}
+
+
+@app.delete("/projects/{project_id}/documents/{doc_id}/comments/threads/{thread_id}")
+async def delete_comment_thread(project_id: str, doc_id: str, thread_id: str) -> dict:
+    """Delete an entire comment thread."""
+    store = _get_comment_store(project_id)
+    count = store.delete_thread(thread_id)
+    return {"deleted": count}
+
+
+# ─── Version History ───────────────────────────────────────────────────
+
+
+def _get_version_store(project_id: str) -> VersionHistoryStore:
+    """Get the version history store for a project."""
+    project = _get_project(project_id)
+    store = project.store()
+    return VersionHistoryStore(store.conn)
+
+
+@app.get("/projects/{project_id}/documents/{doc_id}/versions")
+async def list_versions(project_id: str, doc_id: str) -> dict:
+    """List all version snapshots for a document."""
+    store = _get_version_store(project_id)
+    versions = store.get_versions(doc_id)
+    return {"versions": [v.to_dict() for v in versions]}
+
+
+@app.get("/projects/{project_id}/documents/{doc_id}/versions/{version}")
+async def get_version(project_id: str, doc_id: str, version: int) -> dict:
+    """Get a specific version snapshot."""
+    store = _get_version_store(project_id)
+    snap = store.get_by_version(doc_id, version)
+    if not snap:
+        raise HTTPException(status_code=404, detail="Version not found")
+    return snap.to_dict()
+
+
+@app.post("/projects/{project_id}/documents/{doc_id}/versions")
+async def create_version(project_id: str, doc_id: str, body: dict) -> dict:
+    """Create a new version snapshot."""
+    store = _get_version_store(project_id)
+    snap = store.create_snapshot(
+        document_id=doc_id,
+        content=body.get("content", ""),
+        title=body.get("title", ""),
+        graph_id=body.get("graph_id"),
+        author=body.get("author", "system"),
+    )
+    return snap.to_dict()
+
+
+@app.post("/projects/{project_id}/documents/{doc_id}/versions/{version}/restore")
+async def restore_version(project_id: str, doc_id: str, version: int) -> dict:
+    """Restore a document to a specific version. Returns the snapshot content."""
+    store = _get_version_store(project_id)
+    snap = store.get_by_version(doc_id, version)
+    if not snap:
+        raise HTTPException(status_code=404, detail="Version not found")
+    # Update the document content in the store
+    project = _get_project(project_id)
+    with project.store() as s:
+        s.conn.execute(
+            "UPDATE documents SET content = ? WHERE id = ?",
+            (snap.content, doc_id),
+        )
+        s.conn.commit()
+    return {"restored": True, "version": version, "content": snap.content}
+
+
+@app.delete("/projects/{project_id}/documents/{doc_id}/versions/{version}")
+async def delete_version(project_id: str, doc_id: str, version: int) -> dict:
+    """Delete a specific version snapshot."""
+    store = _get_version_store(project_id)
+    snap = store.get_by_version(doc_id, version)
+    if not snap:
+        raise HTTPException(status_code=404, detail="Version not found")
+    store.delete_snapshot(snap.id)
+    return {"deleted": True}
+
+
+# ─── Find & Replace ────────────────────────────────────────────────────
+
+
+@app.post("/projects/{project_id}/documents/{doc_id}/find-replace")
+async def find_replace_endpoint(project_id: str, doc_id: str, body: dict) -> dict:
+    """Find and optionally replace text in a document.
+
+    Body:
+        query: str — the search query
+        replacement: str — the replacement text (optional, for find-only)
+        case_sensitive: bool — default False
+        whole_word: bool — default False
+        regex: bool — default False
+        replace_all: bool — default False
+        apply: bool — if True, save the replaced content to the document
+    """
+    query = body.get("query", "")
+    replacement = body.get("replacement", "")
+    has_replacement = "replacement" in body
+    options = FindOptions(
+        case_sensitive=body.get("case_sensitive", False),
+        whole_word=body.get("whole_word", False),
+        regex=body.get("regex", False),
+    )
+    do_replace_all = body.get("replace_all", False)
+
+    # Get current document content
+    project = _get_project(project_id)
+    with project.store() as store:
+        row = store.conn.execute(
+            "SELECT content FROM documents WHERE id = ?", (doc_id,)
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Document not found")
+        content = row["content"]
+
+    if has_replacement:
+        result = find_and_replace(content, query, replacement, options, do_replace_all)
+    else:
+        # Find-only mode
+        from wordis_core.find_replace import find
+        matches = find(content, query, options)
+        result = {
+            "matches": [m.to_dict() for m in matches],
+            "count": len(matches),
+            "content": content,
+            "replaced": 0,
+        }
+
+    # If apply is True and there were replacements, save the new content
+    if body.get("apply", False) and result["replaced"] > 0:
+        project = _get_project(project_id)
+        with project.store() as store:
+            store.conn.execute(
+                "UPDATE documents SET content = ? WHERE id = ?",
+                (result["content"], doc_id),
+            )
+            store.conn.commit()
+
+    return result
+
+
+# ─── Table of Contents ─────────────────────────────────────────────────
+
+
+@app.get("/projects/{project_id}/documents/{doc_id}/toc")
+async def get_toc_endpoint(project_id: str, doc_id: str) -> dict:
+    """Generate a table of contents from the project's graph structure.
+
+    The TOC is built from the graph's node hierarchy (part_of edges).
+    """
+    project = _get_project(project_id)
+    with project.store() as store:
+        graph = store.load_head_graph(project.id)
+        if not graph:
+            raise HTTPException(
+                status_code=404,
+                detail="No graph found. Ingest a document first.",
+            )
+    entries = generate_toc(graph)
+    return toc_to_dict(entries)
 
 
 # ─── Static file serving (web UI) ───────────────────────────────────────
