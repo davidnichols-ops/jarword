@@ -57,6 +57,7 @@ from wordis_core.citations import (
     export_csl_json,
     export_formatted_references,
 )
+from wordis_core.collaboration import CollaborationManager
 from wordis_core.comments import CommentStore
 from wordis_core.doc_sync import (
     DocToGraphSync,
@@ -84,6 +85,8 @@ from wordis_core.graph_operations import (
     merge_nodes,
     split_node,
 )
+from wordis_core.jupyter import CodeExecutor, JupyterKernelManager
+from wordis_core.obsidian import ObsidianExporter, ObsidianImporter
 from wordis_core.orchestrator import CognitiveOrchestrator
 from wordis_core.project import Project, create_project
 from wordis_core.query import Query
@@ -167,6 +170,15 @@ _AGENT_REGISTRY = {
     "teacher": TeacherAgent(),
 }
 
+# Collaboration session manager — module-level singleton.
+_collab_manager = CollaborationManager()
+
+# Jupyter kernel manager + code executor — module-level singletons shared
+# across all projects. The manager degrades to a mock when Jupyter is not
+# installed, so the endpoints always respond.
+_jupyter_kernel_manager = JupyterKernelManager()
+_jupyter_executor = CodeExecutor(_jupyter_kernel_manager)
+
 
 def _record_sync_status(doc_id: str, result: SyncResult) -> None:
     """Record the sync status for a document after a sync operation."""
@@ -232,6 +244,15 @@ class AgentRunRequest(BaseModel):
     focus_area: str | None = None
     depth: int = 1
     model: str | None = None
+
+
+class StartKernelRequest(BaseModel):
+    kernel_name: str = "python3"
+
+
+class ExecuteCodeRequest(BaseModel):
+    code: str
+    timeout: int = 30
 
 
 class ProjectInfo(BaseModel):
@@ -3054,6 +3075,228 @@ async def get_toc_endpoint(project_id: str, doc_id: str) -> dict:
             )
     entries = generate_toc(graph)
     return toc_to_dict(entries)
+
+
+# ─── Collaboration ──────────────────────────────────────────────────────
+
+
+class AddParticipantRequest(BaseModel):
+    participant_id: str = Field(..., min_length=1)
+
+
+@app.post("/projects/{project_id}/collaboration/sessions")
+async def create_collaboration_session_endpoint(project_id: str) -> dict[str, Any]:
+    """Create a new collaboration session for a project."""
+    _get_project(project_id)  # validates the project exists
+    session = _collab_manager.create_session(project_id)
+    return {
+        "session_id": session.session_id,
+        "project_id": session.project_id,
+        "participants": list(session.participants),
+        "created_at": session.created_at,
+    }
+
+
+@app.get("/projects/{project_id}/collaboration/sessions")
+async def list_collaboration_sessions_endpoint(project_id: str) -> dict[str, Any]:
+    """List all open collaboration sessions for a project."""
+    _get_project(project_id)
+    sessions = _collab_manager.list_sessions(project_id)
+    return {"sessions": [s.to_dict() for s in sessions]}
+
+
+@app.get("/projects/{project_id}/collaboration/sessions/{session_id}")
+async def get_collaboration_session_endpoint(project_id: str, session_id: str) -> dict[str, Any]:
+    """Get the details of a single collaboration session."""
+    _get_project(project_id)
+    session = _collab_manager.get_session(session_id)
+    if session is None or session.project_id != project_id:
+        raise HTTPException(status_code=404, detail="Collaboration session not found")
+    return session.to_dict()
+
+
+@app.post("/projects/{project_id}/collaboration/sessions/{session_id}/participants")
+async def add_collaboration_participant_endpoint(
+    project_id: str,
+    session_id: str,
+    req: AddParticipantRequest,
+) -> dict[str, Any]:
+    """Add a participant to a collaboration session."""
+    _get_project(project_id)
+    session = _collab_manager.get_session(session_id)
+    if session is None or session.project_id != project_id:
+        raise HTTPException(status_code=404, detail="Collaboration session not found")
+    if session.is_closed:
+        raise HTTPException(status_code=400, detail="Session is closed")
+    _collab_manager.add_participant(session_id, req.participant_id)
+    return session.to_dict()
+
+
+@app.delete(
+    "/projects/{project_id}/collaboration/sessions/{session_id}/participants/{participant_id}"
+)
+async def remove_collaboration_participant_endpoint(
+    project_id: str,
+    session_id: str,
+    participant_id: str,
+) -> dict[str, Any]:
+    """Remove a participant from a collaboration session."""
+    _get_project(project_id)
+    session = _collab_manager.get_session(session_id)
+    if session is None or session.project_id != project_id:
+        raise HTTPException(status_code=404, detail="Collaboration session not found")
+    removed = _collab_manager.remove_participant(session_id, participant_id)
+    if not removed:
+        raise HTTPException(status_code=404, detail="Participant not found in session")
+    return session.to_dict()
+
+
+@app.post("/projects/{project_id}/collaboration/sessions/{session_id}/close")
+async def close_collaboration_session_endpoint(
+    project_id: str,
+    session_id: str,
+) -> dict[str, Any]:
+    """Close a collaboration session."""
+    _get_project(project_id)
+    session = _collab_manager.get_session(session_id)
+    if session is None or session.project_id != project_id:
+        raise HTTPException(status_code=404, detail="Collaboration session not found")
+    closed = _collab_manager.close_session(session_id)
+    if not closed:
+        raise HTTPException(status_code=400, detail="Session is already closed")
+    return session.to_dict()
+
+
+# ─── Obsidian import/export ─────────────────────────────────────────────
+
+
+class ObsidianExportRequest(BaseModel):
+    output_dir: str
+
+
+class ObsidianImportRequest(BaseModel):
+    vault_dir: str
+
+
+@app.post("/projects/{project_id}/obsidian/export")
+async def obsidian_export_endpoint(project_id: str, req: ObsidianExportRequest):
+    """Export the project's head graph to an Obsidian vault on disk.
+
+    Writes one ``.md`` file per node under ``output_dir``. Returns the
+    absolute path written and the number of nodes exported.
+    """
+    project = _get_project(project_id)
+    with project.store() as store:
+        graph = store.load_head_graph(project.id)
+        if not graph:
+            raise HTTPException(
+                status_code=404,
+                detail="No graph found. Ingest a document first.",
+            )
+
+    exporter = ObsidianExporter()
+    out_path = exporter.export_graph_to_vault(graph, req.output_dir)
+    return {"path": str(out_path), "nodes_exported": len(graph.nodes)}
+
+
+@app.post("/projects/{project_id}/obsidian/import")
+async def obsidian_import_endpoint(project_id: str, req: ObsidianImportRequest):
+    """Import an Obsidian vault folder as a Wordis document.
+
+    Reads every ``.md`` file under ``vault_dir`` and assembles a single
+    :class:`Document` with one chunk per note. Returns the document.
+    """
+    _get_project(project_id)
+    vault = Path(req.vault_dir)
+    if not vault.exists():
+        raise HTTPException(
+            status_code=404,
+            detail=f"Vault directory not found: {req.vault_dir}",
+        )
+
+    importer = ObsidianImporter()
+    doc = importer.import_vault(req.vault_dir)
+    return {"document": doc.model_dump()}
+
+
+# ─── Jupyter kernel endpoints ───────────────────────────────────────────
+
+
+@app.get("/projects/{project_id}/jupyter/status")
+async def jupyter_status_endpoint(project_id: str) -> dict[str, Any]:
+    """Return Jupyter availability and the list of running kernels."""
+    _get_project(project_id)
+    return {
+        "available": _jupyter_kernel_manager._available,  # noqa: SLF001
+        "kernels": _jupyter_kernel_manager.list_kernels(),
+    }
+
+
+@app.post("/projects/{project_id}/jupyter/kernels")
+async def start_jupyter_kernel_endpoint(
+    project_id: str,
+    req: StartKernelRequest,
+) -> dict[str, str]:
+    """Start a new Jupyter kernel and return its id."""
+    _get_project(project_id)
+    kernel_id = _jupyter_kernel_manager.start_kernel(kernel_name=req.kernel_name)
+    return {"kernel_id": kernel_id}
+
+
+@app.get("/projects/{project_id}/jupyter/kernels")
+async def list_jupyter_kernels_endpoint(project_id: str) -> dict[str, Any]:
+    """List all running Jupyter kernels."""
+    _get_project(project_id)
+    return {"kernels": _jupyter_kernel_manager.list_kernels()}
+
+
+@app.delete("/projects/{project_id}/jupyter/kernels/{kernel_id}")
+async def stop_jupyter_kernel_endpoint(
+    project_id: str,
+    kernel_id: str,
+) -> dict[str, bool]:
+    """Stop a running Jupyter kernel."""
+    _get_project(project_id)
+    stopped = _jupyter_kernel_manager.stop_kernel(kernel_id)
+    if not stopped:
+        raise HTTPException(status_code=404, detail=f"Kernel {kernel_id} not found or not running")
+    return {"stopped": True}
+
+
+@app.post("/projects/{project_id}/jupyter/kernels/{kernel_id}/restart")
+async def restart_jupyter_kernel_endpoint(
+    project_id: str,
+    kernel_id: str,
+) -> dict[str, bool]:
+    """Restart a running Jupyter kernel."""
+    _get_project(project_id)
+    restarted = _jupyter_kernel_manager.restart_kernel(kernel_id)
+    if not restarted:
+        raise HTTPException(status_code=404, detail=f"Kernel {kernel_id} not found or not running")
+    return {"restarted": True}
+
+
+@app.post("/projects/{project_id}/jupyter/kernels/{kernel_id}/execute")
+async def execute_jupyter_code_endpoint(
+    project_id: str,
+    kernel_id: str,
+    req: ExecuteCodeRequest,
+) -> dict[str, Any]:
+    """Execute code in a Jupyter kernel and return the ExecutionResult."""
+    _get_project(project_id)
+    if not _jupyter_kernel_manager.is_kernel_available(kernel_id):
+        raise HTTPException(status_code=404, detail=f"Kernel {kernel_id} not found or not running")
+    result = _jupyter_executor.execute(kernel_id, req.code, timeout=req.timeout)
+    return {
+        "status": result.status,
+        "stdout": result.stdout,
+        "stderr": result.stderr,
+        "result": result.result,
+        "execution_count": result.execution_count,
+        "error_name": result.error_name,
+        "error_value": result.error_value,
+        "traceback": result.traceback,
+    }
 
 
 # ─── Static file serving (web UI) ───────────────────────────────────────

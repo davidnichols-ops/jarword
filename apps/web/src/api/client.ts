@@ -263,6 +263,24 @@ export const api = {
     return resp.text()
   },
 
+  // ─── Obsidian export/import ──────────────────────────────────────────
+
+  /** Export the project's head graph to an Obsidian vault on disk. */
+  async exportToObsidian(projectId: string, outputDir: string): Promise<ObsidianExportResult> {
+    return fetchJSON(`/projects/${projectId}/obsidian/export`, {
+      method: 'POST',
+      body: JSON.stringify({ output_dir: outputDir }),
+    })
+  },
+
+  /** Import an Obsidian vault folder as a Wordis document. */
+  async importFromObsidian(projectId: string, vaultDir: string): Promise<ObsidianImportResult> {
+    return fetchJSON(`/projects/${projectId}/obsidian/import`, {
+      method: 'POST',
+      body: JSON.stringify({ vault_dir: vaultDir }),
+    })
+  },
+
   // ─── Doc↔Graph sync ──────────────────────────────────────────────────
 
   async syncToGraph(
@@ -856,6 +874,126 @@ export const api = {
       }),
     })
   },
+
+  // ─── Jupyter kernels ─────────────────────────────────────────────────
+
+  /** Get Jupyter availability and the list of running kernels. */
+  async getJupyterStatus(
+    projectId: string,
+  ): Promise<{ available: boolean; kernels: JupyterKernel[] }> {
+    return fetchJSON(`/projects/${projectId}/jupyter/status`)
+  },
+
+  /** Start a new Jupyter kernel. Returns the kernel id. */
+  async startJupyterKernel(
+    projectId: string,
+    kernelName: string = 'python3',
+  ): Promise<{ kernel_id: string }> {
+    return fetchJSON(`/projects/${projectId}/jupyter/kernels`, {
+      method: 'POST',
+      body: JSON.stringify({ kernel_name: kernelName }),
+    })
+  },
+
+  /** List all running Jupyter kernels. */
+  async listJupyterKernels(
+    projectId: string,
+  ): Promise<{ kernels: JupyterKernel[] }> {
+    return fetchJSON(`/projects/${projectId}/jupyter/kernels`)
+  },
+
+  /** Stop a running Jupyter kernel. */
+  async stopJupyterKernel(
+    projectId: string,
+    kernelId: string,
+  ): Promise<{ stopped: boolean }> {
+    return fetchJSON(`/projects/${projectId}/jupyter/kernels/${kernelId}`, {
+      method: 'DELETE',
+    })
+  },
+
+  /** Restart a running Jupyter kernel. */
+  async restartJupyterKernel(
+    projectId: string,
+    kernelId: string,
+  ): Promise<{ restarted: boolean }> {
+    return fetchJSON(`/projects/${projectId}/jupyter/kernels/${kernelId}/restart`, {
+      method: 'POST',
+    })
+  },
+
+  /** Execute code in a Jupyter kernel and return the ExecutionResult. */
+  async executeJupyterCode(
+    projectId: string,
+    kernelId: string,
+    code: string,
+    timeout: number = 30,
+  ): Promise<ExecutionResult> {
+    return fetchJSON(`/projects/${projectId}/jupyter/kernels/${kernelId}/execute`, {
+      method: 'POST',
+      body: JSON.stringify({ code, timeout }),
+    })
+  },
+
+  // ─── Collaboration ──────────────────────────────────────────────────
+
+  /** Create a new collaboration session for a project. */
+  async createCollaborationSession(
+    projectId: string,
+  ): Promise<CollaborationSession> {
+    return fetchJSON(`/projects/${projectId}/collaboration/sessions`, {
+      method: 'POST',
+    })
+  },
+
+  /** List all open collaboration sessions for a project. */
+  async listCollaborationSessions(
+    projectId: string,
+  ): Promise<{ sessions: CollaborationSession[] }> {
+    return fetchJSON(`/projects/${projectId}/collaboration/sessions`)
+  },
+
+  /** Get the details of a single collaboration session. */
+  async getCollaborationSession(
+    projectId: string,
+    sessionId: string,
+  ): Promise<CollaborationSession> {
+    return fetchJSON(`/projects/${projectId}/collaboration/sessions/${sessionId}`)
+  },
+
+  /** Add a participant to a collaboration session. */
+  async addCollaborationParticipant(
+    projectId: string,
+    sessionId: string,
+    participantId: string,
+  ): Promise<CollaborationSession> {
+    return fetchJSON(`/projects/${projectId}/collaboration/sessions/${sessionId}/participants`, {
+      method: 'POST',
+      body: JSON.stringify({ participant_id: participantId }),
+    })
+  },
+
+  /** Remove a participant from a collaboration session. */
+  async removeCollaborationParticipant(
+    projectId: string,
+    sessionId: string,
+    participantId: string,
+  ): Promise<CollaborationSession> {
+    return fetchJSON(
+      `/projects/${projectId}/collaboration/sessions/${sessionId}/participants/${participantId}`,
+      { method: 'DELETE' },
+    )
+  },
+
+  /** Close a collaboration session. */
+  async closeCollaborationSession(
+    projectId: string,
+    sessionId: string,
+  ): Promise<CollaborationSession> {
+    return fetchJSON(`/projects/${projectId}/collaboration/sessions/${sessionId}/close`, {
+      method: 'POST',
+    })
+  },
 }
 
 // ─── Google Drive types ────────────────────────────────────────────────
@@ -1023,7 +1161,7 @@ export interface GlobalSearchResult {
 // ─── Export + template types ───────────────────────────────────────────
 
 /** Supported graph export formats. */
-export type ExportFormat = 'markdown' | 'latex' | 'html' | 'json' | 'mermaid' | 'csv'
+export type ExportFormat = 'markdown' | 'latex' | 'html' | 'json' | 'mermaid' | 'csv' | 'obsidian'
 
 /** A single template section returned by the /templates endpoint. */
 export interface TemplateSectionInfo {
@@ -1525,3 +1663,62 @@ export interface BenchmarkResponse {
   duration_ms: number
 }
 
+// ─── Jupyter types ─────────────────────────────────────────────────────
+
+/** A running Jupyter kernel session. */
+export interface JupyterKernel {
+  kernel_id: string
+  kernel_name: string
+  status: string
+  started_at: number
+  mock: boolean
+}
+
+/** The outcome of executing a code string in a kernel. */
+export interface ExecutionResult {
+  status: 'ok' | 'error' | 'timeout'
+  stdout: string
+  stderr: string
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  result: any
+  execution_count: number
+  error_name: string | null
+  error_value: string | null
+  traceback: string[]
+}
+
+/** A single notebook cell after execution. */
+export interface CellResult {
+  cell_type: string
+  source: string
+  outputs: Record<string, unknown>[]
+  execution_count: number
+  metadata: Record<string, unknown>
+}
+
+
+// ─── Collaboration types ───────────────────────────────────────────────
+
+/** A collaboration session (full detail from GET /sessions/{id}). */
+export interface CollaborationSession {
+  session_id: string
+  project_id: string
+  participants: string[]
+  document_state: Record<string, unknown>
+  created_at: string
+  closed: boolean
+  update_count: number
+}
+
+// ─── Obsidian types ────────────────────────────────────────────────────
+
+/** Result of POST /projects/{id}/obsidian/export. */
+export interface ObsidianExportResult {
+  path: string
+  nodes_exported: number
+}
+
+/** Result of POST /projects/{id}/obsidian/import. */
+export interface ObsidianImportResult {
+  document: Document
+}

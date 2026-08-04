@@ -23,6 +23,11 @@ import Placeholder from '@tiptap/extension-placeholder'
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight'
 import TaskList from '@tiptap/extension-task-list'
 import TaskItem from '@tiptap/extension-task-item'
+import { Table } from '@tiptap/extension-table'
+import { TableRow } from '@tiptap/extension-table-row'
+import { TableCell } from '@tiptap/extension-table-cell'
+import { TableHeader } from '@tiptap/extension-table-header'
+import Image from '@tiptap/extension-image'
 import { createLowlight, common } from 'lowlight'
 import { Download, Eye, Pencil, Check, Loader2, FileText, RefreshCw } from 'lucide-react'
 import { useStore } from '../store'
@@ -34,6 +39,7 @@ import { SlashMenuExtension } from './document/SlashMenuExtension'
 import { SlashMenu } from './document/SlashMenu'
 import { exportDocumentToPdf } from '../lib/exportPdf'
 import { SyncIndicator } from './SyncIndicator'
+import { FindReplaceBar } from './FindReplaceBar'
 import { SyncConflictDialog, type ResolvedConflict } from './SyncConflictDialog'
 
 const lowlight = createLowlight(common)
@@ -48,6 +54,7 @@ interface DocumentEditorProps {
 export function DocumentEditor({ readOnly = false }: DocumentEditorProps) {
   const {
     currentDocument,
+    currentProject,
     highlightedSpans,
     selectedNode,
     currentGraph,
@@ -87,6 +94,11 @@ export function DocumentEditor({ readOnly = false }: DocumentEditorProps) {
       }),
       TaskList,
       TaskItem.configure({ nested: true }),
+      Table.configure({ resizable: true }),
+      TableRow,
+      TableCell,
+      TableHeader,
+      Image.configure({ inline: false, allowBase64: true }),
       MathInline,
       MathBlock,
       SlashMenuExtension,
@@ -401,6 +413,10 @@ export function DocumentEditor({ readOnly = false }: DocumentEditorProps) {
           </button>
         )}
       </div>
+
+      {currentProject && currentDocument && (
+        <FindReplaceBar projectId={currentProject.id} documentId={currentDocument.id} />
+      )}
 
       <div className="pane-body document-editor-body" ref={scrollRef}>
         {selectedNode && (

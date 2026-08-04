@@ -21,19 +21,25 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { List, MessageSquare, Info, Bot } from 'lucide-react'
+import { List, MessageSquare, Info, Bot, Terminal, Users, GitBranch, MessageCircle, History, BookOpen } from 'lucide-react'
 import { useStore } from '../store'
 import { CognitivePanel } from './CognitivePanel'
 import { NodeDetailPanel } from './NodeDetailPanel'
 import { DocumentOutline } from './DocumentOutline'
 import { ProgressiveDisclosure } from './ProgressiveDisclosure'
 import { AgentPanel } from './AgentPanel'
+import { JupyterPanel } from './JupyterPanel'
+import { CollaborationPanel } from './CollaborationPanel'
+import { TrackChangesPanel } from './TrackChangesPanel'
+import { CommentsPanel } from './CommentsPanel'
+import { VersionHistoryPanel } from './VersionHistoryPanel'
+import { TableOfContentsPanel } from './TableOfContentsPanel'
 
 /** The right-panel tabs. */
-type TabId = 'outline' | 'chat' | 'details' | 'agents'
+type TabId = 'outline' | 'chat' | 'details' | 'agents' | 'jupyter' | 'collab' | 'changes' | 'comments' | 'history' | 'toc'
 
 /** Ordered list of tabs — used for cycling. */
-const TAB_ORDER: TabId[] = ['outline', 'chat', 'details', 'agents']
+const TAB_ORDER: TabId[] = ['outline', 'chat', 'details', 'agents', 'jupyter', 'collab', 'changes', 'comments', 'history', 'toc']
 
 const STORAGE_KEY = 'wordis-right-tab'
 
@@ -41,7 +47,8 @@ const STORAGE_KEY = 'wordis-right-tab'
 function readStoredTab(): TabId {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw === 'outline' || raw === 'chat' || raw === 'details' || raw === 'agents') return raw
+    const valid: TabId[] = ['outline', 'chat', 'details', 'agents', 'jupyter', 'collab', 'changes', 'comments', 'history', 'toc']
+    if (valid.includes(raw as TabId)) return raw as TabId
   } catch {
     // localStorage may be unavailable — ignore.
   }
@@ -66,6 +73,7 @@ export function RightPanel({ unreadCount = 0 }: RightPanelProps) {
   const selectedNode = useStore((s) => s.selectedNode)
   const currentGraph = useStore((s) => s.currentGraph)
   const currentProject = useStore((s) => s.currentProject)
+  const currentDocument = useStore((s) => s.currentDocument)
   const editor = useStore((s) => s.editor)
   const view = useStore((s) => s.view)
   const refreshGraph = useStore((s) => s.refreshGraph)
@@ -151,6 +159,12 @@ export function RightPanel({ unreadCount = 0 }: RightPanelProps) {
     { id: 'chat', label: 'Chat', icon: MessageSquare, badge: unreadCount || undefined },
     { id: 'details', label: 'Details', icon: Info, badge: selectedNode ? connectionCount : undefined },
     { id: 'agents', label: 'Agents', icon: Bot },
+    { id: 'jupyter', label: 'Jupyter', icon: Terminal },
+    { id: 'collab', label: 'Collaboration', icon: Users },
+    { id: 'changes', label: 'Changes', icon: GitBranch },
+    { id: 'comments', label: 'Comments', icon: MessageCircle },
+    { id: 'history', label: 'History', icon: History },
+    { id: 'toc', label: 'TOC', icon: BookOpen },
   ]
 
   return (
@@ -260,6 +274,84 @@ export function RightPanel({ unreadCount = 0 }: RightPanelProps) {
             <AgentPanel
               projectId={currentProject?.id ?? null}
               onPatchApproved={refreshGraph}
+            />
+          </div>
+        )}
+
+        {activeTab === 'jupyter' && (
+          <div
+            id="right-panel-panel-jupyter"
+            role="tabpanel"
+            aria-labelledby="right-panel-tab-jupyter"
+            className="right-panel-tabpanel"
+          >
+            <JupyterPanel projectId={currentProject?.id ?? null} />
+          </div>
+        )}
+
+        {activeTab === 'collab' && (
+          <div
+            id="right-panel-panel-collab"
+            role="tabpanel"
+            aria-labelledby="right-panel-tab-collab"
+            className="right-panel-tabpanel"
+          >
+            <CollaborationPanel projectId={currentProject?.id ?? null} />
+          </div>
+        )}
+
+        {activeTab === 'changes' && (
+          <div
+            id="right-panel-panel-changes"
+            role="tabpanel"
+            aria-labelledby="right-panel-tab-changes"
+            className="right-panel-tabpanel"
+          >
+            <TrackChangesPanel
+              projectId={currentProject?.id ?? null}
+              documentId={currentDocument?.id ?? null}
+            />
+          </div>
+        )}
+
+        {activeTab === 'comments' && (
+          <div
+            id="right-panel-panel-comments"
+            role="tabpanel"
+            aria-labelledby="right-panel-tab-comments"
+            className="right-panel-tabpanel"
+          >
+            <CommentsPanel
+              projectId={currentProject?.id ?? null}
+              documentId={currentDocument?.id ?? null}
+            />
+          </div>
+        )}
+
+        {activeTab === 'history' && (
+          <div
+            id="right-panel-panel-history"
+            role="tabpanel"
+            aria-labelledby="right-panel-tab-history"
+            className="right-panel-tabpanel"
+          >
+            <VersionHistoryPanel
+              projectId={currentProject?.id ?? null}
+              documentId={currentDocument?.id ?? null}
+            />
+          </div>
+        )}
+
+        {activeTab === 'toc' && (
+          <div
+            id="right-panel-panel-toc"
+            role="tabpanel"
+            aria-labelledby="right-panel-tab-toc"
+            className="right-panel-tabpanel"
+          >
+            <TableOfContentsPanel
+              projectId={currentProject?.id ?? null}
+              documentId={currentDocument?.id ?? null}
             />
           </div>
         )}

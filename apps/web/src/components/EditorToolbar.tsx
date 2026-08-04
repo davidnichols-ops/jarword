@@ -21,6 +21,8 @@ import {
   Undo2,
   Redo2,
   Strikethrough,
+  Table as TableIcon,
+  Image as ImageIcon,
 } from 'lucide-react'
 
 interface EditorToolbarProps {
@@ -146,6 +148,24 @@ const BUTTONS: ToolbarButton[] = [
       const tex = window.prompt('Enter block LaTeX expression:', '\\sum_{i=1}^{n} i = \\frac{n(n+1)}{2}')
       if (tex === null || tex === '') return
       e.chain().focus().insertContent({ type: 'mathBlock', attrs: { tex } }).run()
+    },
+  },
+  {
+    label: 'Insert table',
+    icon: TableIcon,
+    isActive: (e) => e.isActive('table'),
+    onClick: (e) =>
+      e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
+    canRun: (e) => e.can().chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
+  },
+  {
+    label: 'Insert image',
+    icon: ImageIcon,
+    isActive: (e) => e.isActive('image'),
+    onClick: (e) => {
+      const url = window.prompt('Enter image URL:', 'https://')
+      if (url === null || url === '') return
+      e.chain().focus().setImage({ src: url }).run()
     },
   },
 ]

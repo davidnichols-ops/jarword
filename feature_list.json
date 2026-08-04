@@ -798,5 +798,69 @@
       "TOC entries link to document positions via node provenance spans",
       "Write tests for core module and endpoints"
     ]
+  },
+  {
+    "id": "ui-wiring-wave6",
+    "name": "UI Wiring \u2014 Wire Wave 6 components into App (Track Changes, Comments, Version History, Find/Replace, TOC tabs)",
+    "priority": 48,
+    "passes": true,
+    "steps": [
+      "Add Track Changes tab to RightPanel",
+      "Add Comments tab to RightPanel",
+      "Add Version History tab to RightPanel",
+      "Add Find/Replace bar to DocumentEditor toolbar",
+      "Add Table of Contents tab to RightPanel",
+      "Pass projectId and documentId props to all Wave 6 components",
+      "Write tests for wired components"
+    ]
+  },
+  {
+    "id": "collaboration-wiring",
+    "name": "Collaboration Wiring \u2014 Wire CollaborationManager to server + frontend (Yjs WebSocket)",
+    "priority": 49,
+    "passes": true,
+    "steps": [
+      "Add WebSocket endpoint for collaboration sessions",
+      "Add REST endpoints: POST /collaboration/sessions, GET /collaboration/sessions/{id}",
+      "Import yjs and y-prosemirror in DocumentEditor",
+      "Create CollaborationIndicator component showing active collaborators",
+      "Write tests for collaboration endpoints"
+    ]
+  },
+  {
+    "id": "jupyter-wiring",
+    "name": "Jupyter Wiring \u2014 Wire jupyter.py to server endpoints + frontend panel",
+    "priority": 50,
+    "passes": true,
+    "steps": [
+      "Add endpoints: POST /projects/{id}/jupyter/execute, GET /projects/{id}/jupyter/kernels",
+      "Create JupyterPanel component for code cell execution",
+      "Wire JupyterPanel into RightPanel as a new tab",
+      "Write tests for jupyter endpoints"
+    ]
+  },
+  {
+    "id": "obsidian-wiring",
+    "name": "Obsidian Wiring \u2014 Wire obsidian.py to server endpoints + export/import",
+    "priority": 51,
+    "passes": true,
+    "steps": [
+      "Add endpoints: POST /projects/{id}/obsidian/export, POST /projects/{id}/obsidian/import",
+      "Add Obsidian export option to ExportDialog",
+      "Write tests for obsidian endpoints"
+    ]
+  },
+  {
+    "id": "editor-tables-images",
+    "name": "Editor Tables & Images \u2014 Add table and image support to DocumentEditor (TipTap extensions)",
+    "priority": 52,
+    "passes": true,
+    "steps": [
+      "Add TipTap Table extension to DocumentEditor",
+      "Add TipTap Image extension to DocumentEditor",
+      "Add table insert button to editor toolbar",
+      "Add image insert button to editor toolbar",
+      "Write tests for table and image rendering"
+    ]
   }
 ]

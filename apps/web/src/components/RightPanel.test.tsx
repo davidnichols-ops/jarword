@@ -55,6 +55,50 @@ vi.mock('../api/client', () => ({
       edges: [],
       explanation: 'none',
     }),
+    // Jupyter API mocks
+    getJupyterStatus: vi.fn().mockResolvedValue({ available: false, kernels: [] }),
+    startJupyterKernel: vi.fn().mockResolvedValue({ kernel_id: 'k1' }),
+    listJupyterKernels: vi.fn().mockResolvedValue({ kernels: [] }),
+    stopJupyterKernel: vi.fn().mockResolvedValue({ stopped: true }),
+    restartJupyterKernel: vi.fn().mockResolvedValue({ restarted: true }),
+    executeJupyterCode: vi.fn().mockResolvedValue({
+      status: 'ok',
+      stdout: '',
+      stderr: '',
+      result: null,
+      execution_count: 0,
+      error_name: null,
+      error_value: null,
+      traceback: [],
+    }),
+    // Collaboration API mocks
+    listCollaborationSessions: vi.fn().mockResolvedValue({ sessions: [] }),
+    createCollaborationSession: vi.fn().mockResolvedValue({}),
+    addCollaborationParticipant: vi.fn().mockResolvedValue({}),
+    removeCollaborationParticipant: vi.fn().mockResolvedValue({}),
+    closeCollaborationSession: vi.fn().mockResolvedValue({}),
+    // Wave 6 component API mocks
+    listTrackChanges: vi.fn().mockResolvedValue({ changes: [] }),
+    acceptTrackChange: vi.fn().mockResolvedValue({}),
+    rejectTrackChange: vi.fn().mockResolvedValue({}),
+    acceptAllTrackChanges: vi.fn().mockResolvedValue({ accepted: 0 }),
+    rejectAllTrackChanges: vi.fn().mockResolvedValue({ rejected: 0 }),
+    createTrackChange: vi.fn().mockResolvedValue({}),
+    listComments: vi.fn().mockResolvedValue({ threads: [] }),
+    createComment: vi.fn().mockResolvedValue({}),
+    replyToComment: vi.fn().mockResolvedValue({}),
+    resolveComment: vi.fn().mockResolvedValue({}),
+    unresolveComment: vi.fn().mockResolvedValue({}),
+    deleteComment: vi.fn().mockResolvedValue({}),
+    deleteCommentThread: vi.fn().mockResolvedValue({}),
+    listVersions: vi.fn().mockResolvedValue({ versions: [] }),
+    getVersion: vi.fn().mockResolvedValue({}),
+    createVersion: vi.fn().mockResolvedValue({}),
+    restoreVersion: vi.fn().mockResolvedValue({}),
+    deleteVersion: vi.fn().mockResolvedValue({}),
+    getTableOfContents: vi.fn().mockResolvedValue({ entries: [] }),
+    findInDocument: vi.fn().mockResolvedValue({ matches: [], count: 0 }),
+    replaceInDocument: vi.fn().mockResolvedValue({ matches: [], replaced: 0, content: '' }),
   },
 }))
 
@@ -127,11 +171,18 @@ describe('RightPanel', () => {
     vi.restoreAllMocks()
   })
 
-  it('renders three tabs: Outline, Chat, Details', () => {
+  it('renders all ten tabs: Outline, Chat, Details, Agents, Jupyter, Collaboration, Changes, Comments, History, TOC', () => {
     render(<RightPanel />)
     expect(screen.getByRole('tab', { name: /outline/i })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: /chat/i })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: /details/i })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /agents/i })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /jupyter/i })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /collaboration/i })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /changes/i })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /comments/i })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /history/i })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /toc/i })).toBeInTheDocument()
   })
 
   it('default tab is chat', () => {
@@ -179,6 +230,14 @@ describe('RightPanel', () => {
     expect(screen.getByText('YOLO11')).toBeInTheDocument()
   })
 
+  it('clicking the jupyter tab shows JupyterPanel', async () => {
+    const user = userEvent.setup()
+    render(<RightPanel />)
+    await user.click(screen.getByRole('tab', { name: /jupyter/i }))
+    // JupyterPanel with no project shows the empty state.
+    expect(screen.getByTestId('jupyter-empty')).toBeInTheDocument()
+  })
+
   it('tab state persists to localStorage', async () => {
     const user = userEvent.setup()
     render(<RightPanel />)
@@ -220,16 +279,35 @@ describe('RightPanel', () => {
     render(<RightPanel />)
     // Start on chat.
     expect(screen.getByRole('tab', { name: /chat/i })).toHaveAttribute('aria-selected', 'true')
-    // First cycle: chat → details (TAB_ORDER is outline, chat, details, agents).
+    // TAB_ORDER: outline, chat, details, agents, jupyter, collab, changes, comments, history, toc
+    // First cycle: chat → details.
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
     expect(screen.getByRole('tab', { name: /details/i })).toHaveAttribute('aria-selected', 'true')
     // Second cycle: details → agents.
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
     expect(screen.getByRole('tab', { name: /agents/i })).toHaveAttribute('aria-selected', 'true')
-    // Third cycle: agents → outline.
+    // Third cycle: agents → jupyter.
+    fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
+    expect(screen.getByRole('tab', { name: /jupyter/i })).toHaveAttribute('aria-selected', 'true')
+    // Fourth cycle: jupyter → collab.
+    fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
+    expect(screen.getByRole('tab', { name: /collaboration/i })).toHaveAttribute('aria-selected', 'true')
+    // Fifth cycle: collab → changes.
+    fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
+    expect(screen.getByRole('tab', { name: /changes/i })).toHaveAttribute('aria-selected', 'true')
+    // Sixth cycle: changes → comments.
+    fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
+    expect(screen.getByRole('tab', { name: /comments/i })).toHaveAttribute('aria-selected', 'true')
+    // Seventh cycle: comments → history.
+    fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
+    expect(screen.getByRole('tab', { name: /history/i })).toHaveAttribute('aria-selected', 'true')
+    // Eighth cycle: history → toc.
+    fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
+    expect(screen.getByRole('tab', { name: /toc/i })).toHaveAttribute('aria-selected', 'true')
+    // Ninth cycle: toc → outline.
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
     expect(screen.getByRole('tab', { name: /outline/i })).toHaveAttribute('aria-selected', 'true')
-    // Fourth cycle: outline → chat (wraps around).
+    // Tenth cycle: outline → chat (wraps around).
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
     expect(screen.getByRole('tab', { name: /chat/i })).toHaveAttribute('aria-selected', 'true')
   })

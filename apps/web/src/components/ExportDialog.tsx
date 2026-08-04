@@ -27,6 +27,7 @@ const FORMAT_OPTIONS: FormatOption[] = [
   { value: 'json', label: 'JSON' },
   { value: 'mermaid', label: 'Mermaid' },
   { value: 'csv', label: 'CSV' },
+  { value: 'obsidian', label: 'Obsidian Vault' },
 ]
 
 /** File extension for each format (used when triggering a download). */
@@ -37,6 +38,7 @@ const FORMAT_EXTENSIONS: Record<ExportFormat, string> = {
   json: 'json',
   mermaid: 'mmd',
   csv: 'csv',
+  obsidian: 'md',
 }
 
 /** Maximum number of characters shown in the preview area. */
@@ -57,6 +59,8 @@ export function ExportDialog({ open, onClose }: ExportDialogProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [outputDir, setOutputDir] = useState<string>('')
+  const [obsidianResult, setObsidianResult] = useState<string | null>(null)
 
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeBtnRef = useRef<HTMLButtonElement>(null)
@@ -114,6 +118,8 @@ export function ExportDialog({ open, onClose }: ExportDialogProps) {
       setError(null)
       setCopied(false)
       setLoading(false)
+      setOutputDir('')
+      setObsidianResult(null)
       requestAnimationFrame(() => closeBtnRef.current?.focus())
     }
   }, [open])
@@ -141,10 +147,30 @@ export function ExportDialog({ open, onClose }: ExportDialogProps) {
   }, [currentProject, currentGraph, format, templateId])
 
   // Auto-fetch when format or template changes (once a graph is available).
+  // Skip for Obsidian — it writes files to disk server-side, no preview.
   useEffect(() => {
     if (!open || !currentProject || !currentGraph) return
+    if (format === 'obsidian') return
     void fetchExport()
   }, [open, currentProject, currentGraph, format, templateId, fetchExport])
+
+  /** Export the head graph to an Obsidian vault on disk. */
+  const handleObsidianExport = useCallback(async () => {
+    if (!currentProject || !outputDir) return
+    setLoading(true)
+    setError(null)
+    setObsidianResult(null)
+    try {
+      const result = await api.exportToObsidian(currentProject.id, outputDir)
+      setObsidianResult(
+        `Exported ${result.nodes_exported} node(s) to ${result.path}`,
+      )
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Obsidian export failed')
+    } finally {
+      setLoading(false)
+    }
+  }, [currentProject, outputDir])
 
   /** Trigger a browser download of the exported content. */
   const handleDownload = useCallback(() => {
@@ -242,89 +268,144 @@ export function ExportDialog({ open, onClose }: ExportDialogProps) {
                 </select>
               </div>
 
-              <div className="export-dialog-field">
-                <label className="export-dialog-label" htmlFor="export-template">
-                  Template
-                </label>
-                <select
-                  id="export-template"
-                  className="export-dialog-select"
-                  value={templateId}
-                  onChange={(e) => setTemplateId(e.target.value)}
-                  aria-label="Export template"
-                >
-                  <option value="">No template</option>
-                  {templates.map((tmpl) => (
-                    <option key={tmpl.id} value={tmpl.id}>
-                      {tmpl.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {format === 'obsidian' ? (
+                <>
+                  <div className="export-dialog-field">
+                    <label className="export-dialog-label" htmlFor="export-output-dir">
+                      Output directory
+                    </label>
+                    <input
+                      id="export-output-dir"
+                      className="export-dialog-input"
+                      type="text"
+                      value={outputDir}
+                      onChange={(e) => setOutputDir(e.target.value)}
+                      placeholder="/path/to/obsidian/vault"
+                      aria-label="Obsidian output directory"
+                    />
+                  </div>
 
-              {error && (
-                <div className="export-dialog-error" role="alert" data-testid="export-error">
-                  {error}
-                </div>
+                  {error && (
+                    <div className="export-dialog-error" role="alert" data-testid="export-error">
+                      {error}
+                    </div>
+                  )}
+
+                  {obsidianResult && !error && (
+                    <div className="export-dialog-success" data-testid="export-obsidian-result">
+                      {obsidianResult}
+                    </div>
+                  )}
+
+                  <div className="export-dialog-actions">
+                    <button
+                      type="button"
+                      className="btn btn-sm export-dialog-btn"
+                      onClick={handleObsidianExport}
+                      disabled={!outputDir || loading}
+                      aria-label="Export to Obsidian vault"
+                    >
+                      {loading ? (
+                        <>
+                          <Loader2 size={14} className="spin" aria-hidden="true" />
+                          <span>Exporting…</span>
+                        </>
+                      ) : (
+                        <>
+                          <Download size={14} aria-hidden="true" />
+                          <span>Export to Vault</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="export-dialog-field">
+                    <label className="export-dialog-label" htmlFor="export-template">
+                      Template
+                    </label>
+                    <select
+                      id="export-template"
+                      className="export-dialog-select"
+                      value={templateId}
+                      onChange={(e) => setTemplateId(e.target.value)}
+                      aria-label="Export template"
+                    >
+                      <option value="">No template</option>
+                      {templates.map((tmpl) => (
+                        <option key={tmpl.id} value={tmpl.id}>
+                          {tmpl.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {error && (
+                    <div className="export-dialog-error" role="alert" data-testid="export-error">
+                      {error}
+                    </div>
+                  )}
+
+                  <div className="export-dialog-preview-wrapper">
+                    <div className="export-dialog-preview-label">Preview</div>
+                    <pre
+                      className="export-dialog-preview"
+                      data-testid="export-preview"
+                      aria-label="Export preview"
+                    >
+                      {loading ? (
+                        <span className="export-dialog-loading">
+                          <Loader2 size={16} className="spin" aria-hidden="true" /> Loading…
+                        </span>
+                      ) : preview ? (
+                        preview
+                      ) : (
+                        <span className="export-dialog-preview-placeholder">
+                          Select a format to preview the exported content.
+                        </span>
+                      )}
+                      {truncated && !loading && (
+                        <span className="export-dialog-preview-truncated">
+                          {'\n'}… ({content.length - PREVIEW_LIMIT} more characters)
+                        </span>
+                      )}
+                    </pre>
+                  </div>
+
+                  <div className="export-dialog-actions">
+                    <button
+                      type="button"
+                      className="btn btn-sm export-dialog-btn"
+                      onClick={handleDownload}
+                      disabled={!content || loading}
+                      aria-label="Download export"
+                    >
+                      <Download size={14} aria-hidden="true" />
+                      <span>Download</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm export-dialog-btn"
+                      onClick={handleCopy}
+                      disabled={!content || loading}
+                      aria-label="Copy to clipboard"
+                    >
+                      {copied ? (
+                        <>
+                          <Check size={14} aria-hidden="true" />
+                          <span>Copied!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy size={14} aria-hidden="true" />
+                          <span>Copy to clipboard</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </>
               )}
-
-              <div className="export-dialog-preview-wrapper">
-                <div className="export-dialog-preview-label">Preview</div>
-                <pre
-                  className="export-dialog-preview"
-                  data-testid="export-preview"
-                  aria-label="Export preview"
-                >
-                  {loading ? (
-                    <span className="export-dialog-loading">
-                      <Loader2 size={16} className="spin" aria-hidden="true" /> Loading…
-                    </span>
-                  ) : preview ? (
-                    preview
-                  ) : (
-                    <span className="export-dialog-preview-placeholder">
-                      Select a format to preview the exported content.
-                    </span>
-                  )}
-                  {truncated && !loading && (
-                    <span className="export-dialog-preview-truncated">
-                      {'\n'}… ({content.length - PREVIEW_LIMIT} more characters)
-                    </span>
-                  )}
-                </pre>
-              </div>
-
-              <div className="export-dialog-actions">
-                <button
-                  type="button"
-                  className="btn btn-sm export-dialog-btn"
-                  onClick={handleDownload}
-                  disabled={!content || loading}
-                  aria-label="Download export"
-                >
-                  <Download size={14} aria-hidden="true" />
-                  <span>Download</span>
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm export-dialog-btn"
-                  onClick={handleCopy}
-                  disabled={!content || loading}
-                  aria-label="Copy to clipboard"
-                >
-                  {copied ? (
-                    <>
-                      <Check size={14} aria-hidden="true" />
-                      <span>Copied!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={14} aria-hidden="true" />
-                      <span>Copy to clipboard</span>
-                    </>
-                  )}
-                </button>
-              </div>
             </>
           )}
         </div>

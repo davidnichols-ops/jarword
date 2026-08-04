@@ -11,6 +11,7 @@ vi.mock('../api/client', () => ({
   api: {
     getTemplates: vi.fn(),
     exportToFormat: vi.fn(),
+    exportToObsidian: vi.fn(),
   },
 }))
 
@@ -51,6 +52,10 @@ describe('ExportDialog', () => {
   beforeEach(() => {
     vi.mocked(api.getTemplates).mockResolvedValue({ templates: TEMPLATES })
     vi.mocked(api.exportToFormat).mockResolvedValue(EXPORT_CONTENT)
+    vi.mocked(api.exportToObsidian).mockResolvedValue({
+      path: '/tmp/vault',
+      nodes_exported: 3,
+    })
     useStore.setState({
       currentProject: mockProject,
       currentGraph: mockGraph,
@@ -102,13 +107,13 @@ describe('ExportDialog', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
-  it('shows all 6 format options in the dropdown', () => {
+  it('shows all 7 format options in the dropdown', () => {
     render(<ExportDialog open={true} onClose={() => {}} />)
     const select = screen.getByLabelText('Export format') as HTMLSelectElement
     const options = Array.from(select.options)
-    expect(options).toHaveLength(6)
+    expect(options).toHaveLength(7)
     expect(options.map((o) => o.textContent)).toEqual([
-      'Markdown', 'LaTeX', 'HTML', 'JSON', 'Mermaid', 'CSV',
+      'Markdown', 'LaTeX', 'HTML', 'JSON', 'Mermaid', 'CSV', 'Obsidian Vault',
     ])
   })
 
@@ -218,5 +223,51 @@ describe('ExportDialog', () => {
       expect(preview.textContent?.startsWith('A'.repeat(500))).toBe(true)
       expect(preview.textContent).toContain('more characters')
     })
+  })
+
+  it('shows output directory input when Obsidian Vault is selected', async () => {
+    render(<ExportDialog open={true} onClose={() => {}} />)
+    // Initially the template dropdown (non-obsidian) should be visible.
+    expect(screen.getByLabelText('Export template')).toBeInTheDocument()
+
+    // Switch to Obsidian Vault.
+    fireEvent.change(screen.getByLabelText('Export format'), { target: { value: 'obsidian' } })
+
+    // The template dropdown should disappear and the output dir input appear.
+    await waitFor(() => {
+      expect(screen.queryByLabelText('Export template')).not.toBeInTheDocument()
+      expect(screen.getByLabelText('Obsidian output directory')).toBeInTheDocument()
+    })
+  })
+
+  it('calls exportToObsidian when the Export to Vault button is clicked', async () => {
+    render(<ExportDialog open={true} onClose={() => {}} />)
+    fireEvent.change(screen.getByLabelText('Export format'), { target: { value: 'obsidian' } })
+
+    const input = screen.getByLabelText('Obsidian output directory') as HTMLInputElement
+    fireEvent.change(input, { target: { value: '/tmp/my-vault' } })
+
+    await waitFor(() => {
+      const btn = screen.getByLabelText('Export to Obsidian vault')
+      expect(btn).not.toBeDisabled()
+    })
+    fireEvent.click(screen.getByLabelText('Export to Obsidian vault'))
+
+    await waitFor(() => {
+      expect(api.exportToObsidian).toHaveBeenCalledWith('p1', '/tmp/my-vault')
+    })
+    // The result message should appear.
+    await waitFor(() => {
+      expect(screen.getByTestId('export-obsidian-result')).toHaveTextContent(
+        'Exported 3 node(s) to /tmp/vault',
+      )
+    })
+  })
+
+  it('disables the Export to Vault button when no output directory is entered', () => {
+    render(<ExportDialog open={true} onClose={() => {}} />)
+    fireEvent.change(screen.getByLabelText('Export format'), { target: { value: 'obsidian' } })
+    const btn = screen.getByLabelText('Export to Obsidian vault')
+    expect(btn).toBeDisabled()
   })
 })
