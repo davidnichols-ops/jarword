@@ -372,5 +372,185 @@
       "Write 12+ tests",
       "Build passes, all tests pass"
     ]
+  },
+  {
+    "id": "graph-virtualization",
+    "name": "Graph virtualization for large graphs (1000+ nodes)",
+    "priority": 23,
+    "passes": false,
+    "steps": [
+      "Install react-virtualized or react-window for viewport-based rendering",
+      "Refactor GraphPane to use VirtualList for node rendering instead of React Flow default",
+      "Implement viewport-based edge rendering (only draw edges for visible nodes)",
+      "Add lazy loading for graph data (fetch nodes in batches of 100 as user pans/zooms)",
+      "Add backend endpoint GET /projects/{id}/graphs/{graph_id}/nodes?offset=0&limit=100",
+      "Add visible node count indicator in graph toolbar",
+      "Test with 1000+ node graphs to verify smooth 60fps rendering",
+      "Write 10+ tests for virtualization behavior",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "version-diff-ui",
+    "name": "Graph version diff viewer UI",
+    "priority": 24,
+    "passes": false,
+    "steps": [
+      "Create VersionDiffViewer component (modal with side-by-side graph comparison)",
+      "Add version selector dropdowns (left: older, right: newer)",
+      "Visual diff: highlight added nodes in green, removed in red, changed in yellow",
+      "Show diff summary: +X nodes, -Y nodes, ~Z nodes, +A edges, -B edges",
+      "Add Compare with previous button in UndoRedoBar",
+      "Add keyboard shortcut: Cmd+D to open diff viewer",
+      "Integrate with existing diff_graphs backend endpoint",
+      "Add epistemic state changes to diff view (observed to inferred, etc.)",
+      "Write 12+ tests for diff viewer",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "export-formats",
+    "name": "Multi-format export (Markdown, LaTeX, HTML, CSV, Mermaid)",
+    "priority": 25,
+    "passes": false,
+    "steps": [
+      "Add ExportDialog component with format selector dropdown",
+      "Add backend endpoints for each format: /projects/{id}/graphs/{graph_id}/export/{format}",
+      "Wire existing exporters.py functions to new endpoints",
+      "Add export buttons to toolbar (dropdown with format options)",
+      "Add template selector for exports (academic, technical, learning, blog)",
+      "Add export to command palette",
+      "Test each export format with sample graphs",
+      "Add export progress indicator for large graphs",
+      "Write 10+ tests for export endpoints and UI",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "template-switching",
+    "name": "Document template switching UI",
+    "priority": 26,
+    "passes": false,
+    "steps": [
+      "Create TemplateSelector component (dropdown with 5 built-in templates)",
+      "Add backend endpoint GET /templates to list available templates",
+      "Add backend endpoint POST /projects/{id}/documents/{doc_id}/apply-template",
+      "Implement LLM-assisted reorganization (call LLM to propose node reorganization)",
+      "Create TemplatePreview component (shows how document will be reorganized)",
+      "Add approval flow: select template then preview then approve then apply",
+      "Add template switching to command palette",
+      "Persist selected template per document in store",
+      "Write 12+ tests for template switching flow",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "api-caching",
+    "name": "API response caching with React Query",
+    "priority": 27,
+    "passes": false,
+    "steps": [
+      "Install @tanstack/react-query for API caching and deduplication",
+      "Replace direct api calls with useQuery hooks (useProjects, useDocuments, useGraph)",
+      "Configure cache time (5min for projects, 1min for graphs, 30s for nodes)",
+      "Add cache invalidation on mutations (createProject, ingestText, submitPatch)",
+      "Add optimistic updates for UI responsiveness",
+      "Add retry logic with exponential backoff",
+      "Add loading skeletons for cached data being refreshed",
+      "Add cache stats in settings (cache size, hit rate)",
+      "Write 8+ tests for caching behavior",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "keyboard-nav-enhanced",
+    "name": "Enhanced keyboard navigation (tab cycles, focus traps)",
+    "priority": 28,
+    "passes": false,
+    "steps": [
+      "Add focus trap to all modals (Settings, CommandPalette, GlobalSearch, DiffViewer)",
+      "Implement tab cycle order: sidebar then main content then right panel then toolbar",
+      "Add Enter key to open selected items in dropdowns (project selector, template selector)",
+      "Add Escape key to close all overlays (modals, dropdowns, panels)",
+      "Add arrow key navigation within lists (document list, filter options)",
+      "Add focus-visible styling for keyboard users",
+      "Add skip-to-content link that works with Tab",
+      "Add ARIA live regions for dynamic content updates",
+      "Write 10+ tests for keyboard navigation",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "graph-operations",
+    "name": "Graph operations UI (merge, split, subgraph extraction)",
+    "priority": 29,
+    "passes": false,
+    "steps": [
+      "Create GraphOperationsToolbar component (buttons for Merge, Split, Extract)",
+      "Add backend endpoint POST /projects/{id}/graphs/{graph_id}/merge (merge selected nodes)",
+      "Add backend endpoint POST /projects/{id}/graphs/{graph_id}/split (split compound nodes)",
+      "Add backend endpoint POST /projects/{id}/graphs/{graph_id}/extract-subgraph (extract neighborhood)",
+      "Implement multi-select in GraphPane (Ctrl+click to select multiple nodes)",
+      "Add context menu on graph nodes (right-click then operations)",
+      "Add operation confirmation dialog with preview of changes",
+      "Generate GraphPatch for each operation (maintains audit trail)",
+      "Write 12+ tests for graph operations",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "offline-support",
+    "name": "Offline support with service worker and IndexedDB",
+    "priority": 30,
+    "passes": false,
+    "steps": [
+      "Create service worker (vite-plugin-pwa or workbox) for asset caching",
+      "Add IndexedDB wrapper for offline document/graph storage",
+      "Implement sync queue (queue changes when offline, apply when online)",
+      "Add offline indicator in toolbar (shows connection status)",
+      "Add Download for offline use button in project menu",
+      "Cache API responses for recent projects and documents",
+      "Add conflict resolution UI when syncing offline changes",
+      "Test offline mode (disconnect network, make changes, reconnect)",
+      "Write 8+ tests for offline sync behavior",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "doc-graph-sync-ui",
+    "name": "Document to graph bidirectional sync UI",
+    "priority": 31,
+    "passes": false,
+    "steps": [
+      "Wire existing doc_sync.py module to backend endpoints",
+      "Add POST /projects/{id}/documents/{doc_id}/sync-to-graph endpoint",
+      "Add POST /projects/{id}/graphs/{graph_id}/sync-to-doc endpoint",
+      "Add SyncIndicator component in DocumentEditor (shows sync status)",
+      "Add conflict resolution dialog when doc and graph both changed",
+      "Add Sync to graph button in document toolbar",
+      "Add Sync to document button in graph toolbar",
+      "Show sync conflicts in toast with Resolve action",
+      "Add auto-sync toggle in settings (debounced 5s)",
+      "Write 12+ tests for sync behavior and conflict resolution",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "plugin-manager",
+    "name": "Plugin manager UI (install, configure, disable plugins)",
+    "priority": 32,
+    "passes": false,
+    "steps": [
+      "Create PluginManager component (list installed plugins, show available plugins)",
+      "Add backend endpoints: GET /plugins, POST /plugins/{id}/install, POST /plugins/{id}/disable",
+      "Add plugin configuration UI (per-plugin settings forms)",
+      "Add plugin marketplace (local directory scan for plugin packages)",
+      "Add plugin permissions dialog (show what plugin can access)",
+      "Add plugin status indicator (active, disabled, error)",
+      "Add plugin development mode (load plugin from local path)",
+      "Add plugin documentation viewer (read plugin README)",
+      "Write 10+ tests for plugin manager",
+      "Build passes, all tests pass"
+    ]
   }
 ]
