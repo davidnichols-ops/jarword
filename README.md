@@ -139,17 +139,18 @@ npm run build
 npx wrangler pages deploy dist --project-name=wordis --branch=main
 ```
 
-### Backend (Fly.io)
+### Backend
+
+Deploy the FastAPI server to your preferred host (Fly.io, Railway, Render, etc.):
 
 ```bash
-# Install flyctl
-brew install flyctl   # macOS
+uv run uvicorn wordis_server.app:app --host 0.0.0.0 --port 8000
+```
 
-# Deploy
-fly deploy --remote-only
-
-# Set secrets (for Google Drive)
-fly secrets set GOOGLE_CLIENT_ID=your-id GOOGLE_CLIENT_SECRET=your-secret
+Set environment variables for Google Drive (optional):
+```bash
+export GOOGLE_CLIENT_ID="your-client-id"
+export GOOGLE_CLIENT_SECRET="your-client-secret"
 ```
 
 See [`docs/google-drive-setup.md`](apps/web/public/docs/google-drive-setup.md) for Google Drive configuration.
