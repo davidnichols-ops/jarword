@@ -115,6 +115,22 @@ export function GoogleDriveConnect({
           } catch {
             // Keep the success state
           }
+        } else if (data.code) {
+          // Fallback: the popup posted a raw code (old/server-side exchange flow).
+          try {
+            const result = await api.exchangeGoogleCode(data.code, backendRedirect, userId)
+            setConnected(result.connected)
+            setEmail(result.email)
+            if (result.connected) {
+              onConnected?.(result.email)
+            } else {
+              setError('Authentication failed: could not exchange code.')
+            }
+          } catch (e) {
+            setError(`Authentication failed: ${(e as Error).message}`)
+          } finally {
+            setLoading(false)
+          }
         } else {
           setError('Authentication failed: unknown error.')
           setLoading(false)
