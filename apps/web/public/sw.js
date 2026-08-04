@@ -9,7 +9,7 @@
  * CACHE_VERSION) are deleted.
  */
 
-const CACHE_VERSION = 'jarword-v1'
+const CACHE_VERSION = 'jarword-v2'
 const SHELL_CACHE = `${CACHE_VERSION}-shell`
 const API_CACHE = `${CACHE_VERSION}-api`
 
