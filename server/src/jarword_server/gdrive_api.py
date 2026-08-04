@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
-from fastapi.responses import Response
+from fastapi.responses import RedirectResponse, Response
 from jarword_core.gdrive import (
     EXPORT_MIME_TYPES,
     GoogleDriveAuth,
@@ -152,6 +152,62 @@ async def google_callback(req: GoogleCallbackRequest):
     _get_token_store().save_tokens(req.user_id, tokens)
 
     return {"connected": True, "email": email or req.user_id}
+
+
+@router.get("/auth/google/callback")
+async def google_callback_get(
+    code: str = Query(..., description="OAuth authorization code"),
+    state: str = Query("", description="Opaque state parameter"),
+    error: str = Query("", description="OAuth error"),
+    redirect_uri: str = Query("", description="Frontend redirect URI"),
+):
+    """Handle the OAuth redirect from Google.
+
+    Google redirects the browser here with ?code=XXX. We exchange the code
+    server-side, store the tokens, then redirect the browser to the frontend
+    callback page with the result. This avoids popup+postMessage issues.
+    """
+    # Build the frontend callback URL.
+    frontend_callback = redirect_uri or "https://jarword.com/callback"
+
+    if error:
+        return RedirectResponse(
+            url=f"{frontend_callback}?error={error}", status_code=302,
+        )
+
+    auth = _get_auth()
+    try:
+        tokens = auth.exchange_code(code, "https://jarword.fly.dev/auth/google/callback")
+    except Exception as e:  # noqa: BLE001
+        return RedirectResponse(
+            url=f"{frontend_callback}?error=code_exchange_failed:{e}",
+            status_code=302,
+        )
+
+    if "access_token" not in tokens:
+        return RedirectResponse(
+            url=f"{frontend_callback}?error=no_access_token",
+            status_code=302,
+        )
+
+    # Fetch user email.
+    email = ""
+    try:
+        user_info = auth.get_user_info(tokens["access_token"])
+        email = user_info.get("email", "")
+    except Exception:  # noqa: BLE001
+        email = ""
+
+    user_id = "local-user"
+    tokens["email"] = email or user_id
+    _get_token_store().save_tokens(user_id, tokens)
+
+    # Redirect to the frontend callback with success status.
+    from urllib.parse import urlencode
+    params = urlencode({"status": "success", "email": email})
+    return RedirectResponse(
+        url=f"{frontend_callback}?{params}", status_code=302,
+    )
 
 
 @router.get("/auth/google/status/{user_id}")

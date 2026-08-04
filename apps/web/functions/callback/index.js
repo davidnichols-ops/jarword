@@ -1,6 +1,16 @@
 // OAuth callback page — served as a Pages Function at /callback
-// Google redirects here with ?code=... and we postMessage it to the parent window.
-export async function onRequestGet() {
+//
+// In the server-side OAuth flow, Google redirects to the backend
+// (jarword.fly.dev/auth/google/callback), which exchanges the code and
+// then redirects the browser here with ?status=success&email=xxx or
+// ?error=xxx. This page postMessages the result to the parent window.
+export async function onRequestGet({ request }) {
+  const url = new URL(request.url)
+  const status = url.searchParams.get('status')
+  const email = url.searchParams.get('email')
+  const error = url.searchParams.get('error')
+  const code = url.searchParams.get('code')
+
   const html = `<!DOCTYPE html>
 <html>
 <head>
@@ -19,29 +29,40 @@ export async function onRequestGet() {
     (function () {
       var msg = document.getElementById('msg');
       try {
-        var params = new URLSearchParams(window.location.search);
-        var code = params.get('code');
-        var error = params.get('error');
         var data = { type: 'google-auth-callback' };
+        var status = ${JSON.stringify(status)};
+        var email = ${JSON.stringify(email)};
+        var error = ${JSON.stringify(error)};
+        var code = ${JSON.stringify(code)};
+
         if (error) {
           data.error = error;
           msg.textContent = 'Authentication failed: ' + error;
           msg.className = 'status error';
+        } else if (status === 'success') {
+          data.status = 'success';
+          data.email = email;
+          msg.textContent = 'Authentication successful! Closing...';
+          msg.className = 'status success';
         } else if (code) {
+          // Fallback: if we got a code directly (old flow), pass it back.
           data.code = code;
           msg.textContent = 'Authentication successful! Closing...';
           msg.className = 'status success';
         } else {
-          data.error = 'No code returned from Google';
-          msg.textContent = 'Error: No auth code returned';
+          data.error = 'No status or code returned';
+          msg.textContent = 'Error: No auth result returned';
           msg.className = 'status error';
         }
+
         if (window.opener && !window.opener.closed) {
           window.opener.postMessage(data, window.location.origin);
         } else {
-          msg.textContent = 'Authenticated, but parent window was lost. You can close this tab.';
+          // No opener — redirect the main window instead.
+          msg.textContent = 'Authenticated. Redirecting...';
+          window.location.href = '/';
         }
-        setTimeout(function () { window.close(); }, 500);
+        setTimeout(function () { window.close(); }, 1000);
       } catch (e) {
         msg.textContent = 'Error: ' + e.message;
         msg.className = 'status error';

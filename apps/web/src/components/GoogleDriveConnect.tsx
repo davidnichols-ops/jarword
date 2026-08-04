@@ -70,8 +70,11 @@ export function GoogleDriveConnect({
     setError(null)
     setLoading(true)
     try {
-      const redirectUri = `${window.location.origin}/callback`
-      const { auth_url } = await api.getGoogleAuthUrl(redirectUri)
+      // Server-side OAuth flow: Google redirects to the backend, which
+      // exchanges the code and redirects the popup to our /callback page.
+      const frontendCallback = `${window.location.origin}/callback`
+      const backendRedirect = `https://jarword.fly.dev/auth/google/callback?redirect_uri=${encodeURIComponent(frontendCallback)}`
+      const { auth_url } = await api.getGoogleAuthUrl(backendRedirect)
 
       const popup = window.open(auth_url, 'google-auth', 'width=500,height=650')
       if (!popup) {
@@ -80,7 +83,9 @@ export function GoogleDriveConnect({
         return
       }
 
-      // Listen for the callback page to post the auth code back.
+      // Listen for the callback page to postMessage the result back.
+      // The backend handles the code exchange; the callback page just
+      // signals success/failure to the parent window.
       const handler = async (e: MessageEvent) => {
         if (e.origin !== window.location.origin) return
         const data = e.data
@@ -95,19 +100,21 @@ export function GoogleDriveConnect({
           setLoading(false)
           return
         }
-        if (!data.code) {
-          setError('Authentication failed: no code returned.')
+        if (data.status === 'success') {
+          setConnected(true)
+          setEmail(data.email || '')
+          onConnected?.(data.email || '')
           setLoading(false)
-          return
-        }
-        try {
-          const result = await api.exchangeGoogleCode(data.code, redirectUri, userId)
-          setConnected(result.connected)
-          setEmail(result.email)
-          onConnected?.(result.email)
-        } catch (e2) {
-          setError(`Code exchange failed: ${(e2 as Error).message}`)
-        } finally {
+          // Refresh connection status from backend
+          try {
+            const status = await api.getGoogleStatus(userId)
+            setConnected(status.connected)
+            setEmail(status.email)
+          } catch {
+            // Keep the success state
+          }
+        } else {
+          setError('Authentication failed: unknown error.')
           setLoading(false)
         }
       }
@@ -121,8 +128,20 @@ export function GoogleDriveConnect({
           if (messageHandlerRef.current) {
             window.removeEventListener('message', messageHandlerRef.current)
             messageHandlerRef.current = null
-            setError('Authentication window closed before completing.')
-            setLoading(false)
+            // Check if we actually connected (the message might have been received)
+            api.getGoogleStatus(userId).then((status) => {
+              if (status.connected) {
+                setConnected(true)
+                setEmail(status.email)
+                onConnected?.(status.email || '')
+              } else {
+                setError('Authentication window closed before completing.')
+              }
+            }).catch(() => {
+              setError('Authentication window closed before completing.')
+            }).finally(() => {
+              setLoading(false)
+            })
           }
         }
       }, 500)
