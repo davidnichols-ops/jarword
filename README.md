@@ -1,92 +1,163 @@
 # Wordis
 
-> A local-first cognitive computing environment. Optimizes **understanding**, not creation.
+**A local-first cognitive computing environment. Optimizes understanding, not creation.**
 
-Wordis transforms raw information into an interactive cognitive
-environment. Paste a document, get a graph of its concepts, claims, and
-dependencies — with provenance on every node. Explore, query, and extend
-understanding, all locally.
+Wordis is a knowledge tool that turns documents into interactive cognitive graphs. Instead of just reading a paper, you can explore its concepts as a visual network, query relationships, run cognitive cycles to surface insights, and collaboratively annotate with your team.
 
-## Status
+## What it does
 
-**Phase 1 complete.** Core pipeline, server, CLI, web UI, widgets, and
-evaluation gauntlet are all functional. 232 tests passing.
-
-See `docs/status.md` and `docs/roadmap.md`.
+- **Ingest** PDFs, DOCX, Markdown, plain text, Google Drive files, or Obsidian vaults
+- **Explore** documents as interactive cognitive graphs (nodes = concepts, edges = relationships)
+- **Query** the graph with natural language or structured queries
+- **Annotate** with inline comments, track changes, and version history
+- **Collaborate** with real-time multiplayer sessions (Yjs)
+- **Compute** with embedded Jupyter kernels for code execution
+- **Export** to Markdown, LaTeX, HTML, JSON, Mermaid, CSV, or Obsidian vaults
+- **Sync** bidirectionally between document text and graph structure
 
 ## Quick start
 
+### Prerequisites
+- Python 3.11+ with [`uv`](https://docs.astral.sh/uv/)
+- Node.js 22+ with npm
+
+### Run locally
+
 ```bash
-# Install all packages
-uv sync --all-packages
+# Clone
+git clone https://github.com/davidnicholsop/wordis.git
+cd wordis
 
-# Create a project
-uv run wordis init my-project
+# Install Python deps
+uv sync
 
-# Ingest a document
-uv run wordis ingest my-project docs/vision.md
+# Install frontend deps
+cd apps/web && npm install && cd ..
 
-# View the graph
-uv run wordis graph my-project
+# Start the backend (terminal 1)
+uv run uvicorn wordis_server.app:app --reload --port 8000
 
-# Query the graph
-uv run wordis query my-project "search:YOLO11"
-uv run wordis query my-project "kind:tool"
-uv run wordis query my-project "depends_on:YOLO11"
-
-# Export the graph
-uv run wordis export my-project graph.json
-
-# Start the server + web UI
-uv run wordis serve my-project
-cd apps/web && npm install && npm run dev
-# Open http://localhost:5173
+# Start the frontend (terminal 2)
+cd apps/web && npm run dev
 ```
 
-## Packages
+Open http://localhost:5173 — the frontend proxies API calls to the backend on port 8000.
 
-| Package | Description |
-|---------|-------------|
-| `wordis-core` | CogGraph IR, SQLite store, NetworkX view, GraphPatch system |
-| `wordis-ingest` | Deterministic ingestion: parsers, chunker, entity/relation extraction |
-| `wordis-widgets` | Cognitive widget framework: Decision, Timeline, Architecture, Puzzle |
-| `wordis-gauntlet` | Operator Gauntlet: evaluation rubric, scenario generator, runner |
-| `server` | FastAPI server: projects, documents, graphs, nodes, patches, events |
-| `cli` | Typer CLI: init, ingest, graph, query, export, nodes, patches, serve |
-| `apps/web` | React + TypeScript + Vite + React Flow: two-pane document + graph UI |
+### Run the deployed version
+
+Visit **[wordis.pages.dev](https://wordis.pages.dev)** — the frontend is live, and the backend is hosted on Fly.io. Google Drive integration works out of the box (no manual setup needed).
 
 ## Architecture
 
-The core primitive is a **provenance-bearing transformation pipeline**:
-raw information → structured cognition → action surface. The current
-representation of "structured cognition" is the **CogGraph** — a typed
-graph where every node and edge carries provenance (source text span),
-confidence, and model attribution.
+```
+jarvis-word/
+├── packages/
+│   ├── wordis-core/       # Core library: graph, ingest, cognition, collaboration
+│   ├── wordis-ingest/     # Document parsers (PDF, DOCX, Markdown)
+│   ├── wordis-widgets/    # UI widget utilities
+│   └── wordis-gauntlet/   # Benchmark suite
+├── server/                # FastAPI backend (106 endpoints)
+├── cli/                   # Command-line interface
+├── apps/web/              # React + TipTap frontend (Vite, Vitest)
+└── tests/                 # Integration tests
+```
 
-Key design decisions:
-- **CogGraph IR is the product** — not the UI. The intermediate representation
-  is serializable, versioned, and editable.
-- **GraphPatch system** — all mutations happen through audited patches with
-  required intent, reason, verification, and provenance.
-- **Local-first** — SQLite + sqlite-vec + FTS5. No cloud required.
-- **Pluggable providers** — Ollama, MLX, OpenAI-compatible APIs.
+**Tech stack:**
+- Backend: Python, FastAPI, SQLite, Pydantic
+- Frontend: React, TypeScript, TipTap, ReactFlow, Zustand, Vite
+- Collaboration: Yjs
+- Code execution: Jupyter kernels
+- Deploy: Cloudflare Pages (frontend) + Fly.io (backend)
 
-See `docs/architecture.md` for the full architecture and `docs/technical-decisions.md`
-for decision records.
+## Contributing
 
-## Testing
+We welcome contributions of all kinds — bug fixes, new features, docs, design, or ideas.
+
+### Ways to contribute
+
+- **Build a feature you want** — see [good first issues](https://github.com/davidnicholsop/wordis/labels/good%20first%20issue) or propose your own
+- **Report bugs** — open an issue with steps to reproduce
+- **Request features** — open an issue with the `feature-request` label
+- **Improve docs** — clarify README, add examples, fix typos
+- **Design** — improve UI/UX, suggest layouts, create assets
+
+### How to add a feature
+
+1. **Check existing issues** — someone may have already requested it
+2. **Open an issue** describing what you want to build and why
+3. **Fork & branch** — `git checkout -b feat/my-feature`
+4. **Implement** — follow existing patterns (see `AGENTS.md` for conventions)
+5. **Test** — add tests for your feature, run `uv run pytest -q` and `cd apps/web && npx vitest run`
+6. **Lint** — run `uv run ruff check packages server --fix` and `cd apps/web && npx tsc --noEmit`
+7. **PR** — open a pull request with a clear description
+
+### Feature ideas (open for grabs)
+
+These are features we'd love to see but haven't built yet:
+
+- **Plugin system** — let users write Python plugins that extend the graph
+- **Markdown live preview** — side-by-side editor and preview
+- **Graph layouts** — force-directed, hierarchical, circular layout options
+- **Citation graph** — visualize citation networks across multiple papers
+- **Zotero sync** — two-way sync with Zotero libraries
+- **Notion import** — import Notion pages as documents
+- **Voice notes** — record audio, transcribe, add to graph
+- **Mobile app** — React Native wrapper for the frontend
+- **Dark mode** — theme system with dark/light/auto
+- **Keyboard-driven navigation** — vim-style keybindings for graph exploration
+- **AI summarization** — generate summaries at different levels of detail
+- **Graph diff** — compare two versions of a graph visually
+- **Export to Anki** — generate flashcards from graph nodes
+- **Web clipper** — browser extension to clip web pages into the graph
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed setup and conventions.
+
+### Development commands
 
 ```bash
-# Run all Python tests
-uv run pytest
+# Python tests
+uv run pytest -q
 
-# Run web tests
+# Frontend tests
 cd apps/web && npx vitest run
 
-# Run the Operator Gauntlet
-uv run python -c "from wordis_gauntlet import generate_gauntlet, run_gauntlet; print(run_gauntlet(generate_gauntlet()).to_dict())"
+# Lint
+uv run ruff check packages server --fix
+cd apps/web && npx tsc --noEmit
+
+# Build frontend
+cd apps/web && npm run build
 ```
+
+## Self-hosting
+
+### Frontend (Cloudflare Pages)
+
+```bash
+cd apps/web
+npm run build
+npx wrangler pages deploy dist --project-name=wordis --branch=main
+```
+
+### Backend (Fly.io)
+
+```bash
+# Install flyctl
+brew install flyctl   # macOS
+
+# Deploy
+fly deploy --remote-only
+
+# Set secrets (for Google Drive)
+fly secrets set GOOGLE_CLIENT_ID=your-id GOOGLE_CLIENT_SECRET=your-secret
+```
+
+See [`docs/google-drive-setup.md`](apps/web/public/docs/google-drive-setup.md) for Google Drive configuration.
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE). Do whatever you want with it.
+
+## Status
+
+Wordis is in active development. The core is stable (52 features, 2300+ tests passing), but the UI and UX are still evolving. Breaking changes may happen before v1.0.

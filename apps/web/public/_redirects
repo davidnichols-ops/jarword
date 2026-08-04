@@ -1,1 +1,11 @@
-/*    /index.html   200
+# API calls → Fly.io backend
+/api/*  https://wordis-backend.fly.dev/:splat  200
+
+# Auth callbacks → Fly.io backend
+/auth/*  https://wordis-backend.fly.dev/:splat  200
+
+# Docs (static files)
+/docs/*  /docs/:splat  200
+
+# SPA fallback — everything else serves the React app
+/*  /index.html  200
