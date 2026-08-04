@@ -552,5 +552,185 @@
       "Write 10+ tests for plugin manager",
       "Build passes, all tests pass"
     ]
+  },
+  {
+    "id": "chat-surface-ui",
+    "name": "Chat Surface UI \u2014 LLM controller with tool-use display",
+    "priority": 33,
+    "passes": false,
+    "steps": [
+      "Create ChatPanel component with message history and input",
+      "Connect to existing POST /projects/{id}/chat endpoint",
+      "Display tool-use results (query_graph, apply_patch, create_view)",
+      "Add streaming response display (typing indicator)",
+      "Add chat history persistence per project",
+      "Add quick-action buttons (Summarize graph, Find contradictions, Suggest patches)",
+      "Add markdown rendering in chat messages",
+      "Add graph node/edge references as clickable links in chat",
+      "Write 12+ tests for chat UI",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "agent-panel-ui",
+    "name": "Agent panel UI \u2014 Critic, Research, Architecture, Teacher agents",
+    "priority": 34,
+    "passes": false,
+    "steps": [
+      "Create AgentPanel component with 4 agent cards (Critic, Research, Architecture, Teacher)",
+      "Add backend endpoints: POST /projects/{id}/agents/{agent_type}/run",
+      "Display agent results as proposed GraphPatch previews",
+      "Add Approve/Reject buttons for proposed patches",
+      "Show agent running status with progress indicator",
+      "Add agent configuration (depth, focus area, model selection)",
+      "Display agent reasoning/explanation text",
+      "Add agent history log per project",
+      "Write 12+ tests for agent panel UI and endpoints",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "citation-manager-ui",
+    "name": "Citation manager UI \u2014 search, insert, bibliography export",
+    "priority": 35,
+    "passes": false,
+    "steps": [
+      "Create CitationManager component with search bar and results list",
+      "Add backend endpoints: GET /projects/{id}/citations/search, POST /projects/{id}/citations/insert",
+      "Search CrossRef, arXiv, Semantic Scholar via existing citations.py",
+      "Display citation results with title, authors, year, venue",
+      "Add Insert citation button (inserts into document at cursor)",
+      "Add bibliography export (BibTeX, CSL-JSON) with download",
+      "Add citation collection management (saved citations per project)",
+      "Add DOI lookup and metadata enrichment",
+      "Write 12+ tests for citation manager UI and endpoints",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "spellcheck-ui",
+    "name": "Graph-aware spell check UI",
+    "priority": 36,
+    "passes": false,
+    "steps": [
+      "Create SpellCheckPanel component with error list and suggestions",
+      "Add backend endpoint: POST /projects/{id}/documents/{doc_id}/spellcheck",
+      "Use existing spellcheck.py with graph as domain dictionary",
+      "Highlight misspelled words in DocumentEditor (wavy underlines)",
+      "Show suggestions dropdown on click (graph terms + dictionary)",
+      "Add Ignore / Ignore All / Add to dictionary actions",
+      "Add grammar suggestions (pattern-based from spellcheck.py)",
+      "Show spell check summary (X errors, Y grammar issues)",
+      "Write 10+ tests for spell check UI and endpoint",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "semantic-search-ui",
+    "name": "Semantic search UI \u2014 vector similarity over graph nodes",
+    "priority": 37,
+    "passes": false,
+    "steps": [
+      "Create SemanticSearch component with query input and results",
+      "Add backend endpoint: POST /projects/{id}/graphs/{graph_id}/semantic-search",
+      "Use existing embeddings.py with sqlite-vec for vector search",
+      "Display results ranked by similarity score with node preview",
+      "Add filter by node kind, epistemic state, confidence range",
+      "Show similarity score as percentage bar",
+      "Add semantic search to command palette and global search",
+      "Add embedding status indicator (indexed/not indexed)",
+      "Write 10+ tests for semantic search UI and endpoint",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "formula-bar-ui",
+    "name": "Formula bar in Grid Surface \u2014 arithmetic, string, LLM, graph queries",
+    "priority": 38,
+    "passes": false,
+    "steps": [
+      "Create FormulaBar component above the grid (cell reference + formula input)",
+      "Add backend endpoint: POST /projects/{id}/grid/formula (evaluate formula)",
+      "Use existing formula.py engine for evaluation",
+      "Support formula types: arithmetic, string, LLM, graph queries",
+      "Show formula autocomplete (function names, cell references)",
+      "Display formula result in cell, formula text in bar",
+      "Add formula error display (#REF, #VALUE, #ERROR)",
+      "Add formula help overlay with examples",
+      "Write 12+ tests for formula bar UI and endpoint",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "llm-extractor-ui",
+    "name": "LLM-based graph extraction UI \u2014 provider selection and progress",
+    "priority": 39,
+    "passes": false,
+    "steps": [
+      "Create LLMExtractorDialog component with provider selection",
+      "Add backend endpoint: POST /projects/{id}/documents/{doc_id}/extract-llm",
+      "Support provider selection (Ollama, MLX, OpenAI-compatible)",
+      "Show extraction progress with node/edge count updates",
+      "Display extracted graph preview before applying",
+      "Add Compare with deterministic extractor toggle",
+      "Show extraction confidence scores per node",
+      "Add batch extraction for multiple documents",
+      "Write 10+ tests for LLM extractor UI and endpoint",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "pdf-docx-import",
+    "name": "PDF/DOCX file parsers and import flow",
+    "priority": 40,
+    "passes": false,
+    "steps": [
+      "Create PDF/DOCX parser in wordis_core (pdfplumber, python-docx)",
+      "Add backend endpoint: POST /projects/{id}/ingest-file (multipart upload)",
+      "Create ImportDialog component with file drop zone",
+      "Support .pdf, .docx, .doc, .txt, .md file types",
+      "Show parsing progress and page/section count",
+      "Display extracted text preview before ingestion",
+      "Add batch import for multiple files",
+      "Add file size limit warning (>10MB)",
+      "Write 12+ tests for parsers and import endpoints",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "zotero-integration",
+    "name": "Zotero API integration and reference import",
+    "priority": 41,
+    "passes": false,
+    "steps": [
+      "Create Zotero client in wordis_core (Zotero API v3)",
+      "Add backend endpoints: GET /projects/{id}/zotero/collections, POST /projects/{id}/zotero/import",
+      "Create ZoteroImport component with API key input and collection browser",
+      "Browse Zotero collections and items",
+      "Import references as citation nodes in the graph",
+      "Add Zotero sync (pull new references since last sync)",
+      "Show import progress and conflict handling",
+      "Add Zotero settings in SettingsModal (API key, library ID)",
+      "Write 10+ tests for Zotero integration",
+      "Build passes, all tests pass"
+    ]
+  },
+  {
+    "id": "performance-benchmarks",
+    "name": "Performance benchmark suite \u2014 10K, 50K, 100K node graphs",
+    "priority": 42,
+    "passes": false,
+    "steps": [
+      "Create benchmark script in wordis_core/benchmarks.py",
+      "Generate synthetic graphs at 10K, 50K, 100K nodes",
+      "Benchmark: graph creation, patch application, query execution",
+      "Benchmark: extraction, embedding, semantic search latency",
+      "Benchmark: frontend render time (virtualization on/off)",
+      "Add backend endpoint: POST /projects/{id}/benchmark (run benchmarks)",
+      "Create BenchmarkReport component with charts and metrics",
+      "Add performance regression detection (compare to baseline)",
+      "Write 8+ tests for benchmark suite",
+      "Build passes, all tests pass"
+    ]
   }
 ]
