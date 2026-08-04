@@ -344,7 +344,7 @@
     "id": "responsive-mobile",
     "name": "Responsive layout for tablet/mobile",
     "priority": 21,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Add CSS media queries for tablet (768px) and mobile (480px)",
       "Tablet: sidebar collapses to icons-only, right panel becomes overlay",

@@ -5,12 +5,12 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { ErrorBoundary } from './ErrorBoundary'
 
 /** Component that throws on render. */
-function ThrowOnRender({ message = 'Test error' }: { message?: string }) {
+function ThrowOnRender({ message = 'Test error' }: { message?: string }): JSX.Element {
   throw new Error(message)
 }
 
 /** Component that conditionally throws based on a prop. */
-function MaybeThrow({ shouldThrow }: { shouldThrow: boolean }) {
+function MaybeThrow({ shouldThrow }: { shouldThrow: boolean }): JSX.Element {
   if (shouldThrow) throw new Error('Conditional error')
   return <div data-testid="safe-content">Safe</div>
 }

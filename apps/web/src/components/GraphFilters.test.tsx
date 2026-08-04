@@ -36,6 +36,7 @@ function makeEdge(overrides: Partial<Edge> = {}): Edge {
     confidence: 0.8,
     attributes: {},
     created_at: '2026-01-01',
+    updated_at: '2026-01-01',
     ...overrides,
   }
 }

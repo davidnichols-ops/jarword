@@ -25,6 +25,8 @@ import { SplitLayout } from './components/SplitLayout'
 import { SettingsModal } from './components/SettingsModal'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { ToastContainer } from './components/Toast'
+import { MobileTabBar } from './components/MobileTabBar'
+import { useViewport } from './hooks/useViewport'
 import { isOnboarded, resetOnboarding } from './lib/onboarding'
 import './App.css'
 
@@ -63,6 +65,7 @@ export default function App() {
   const [showGdriveImport, setShowGdriveImport] = useState(false)
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  const viewport = useViewport()
 
   useEffect(() => {
     loadProjects()
@@ -192,6 +195,7 @@ export default function App() {
         </Suspense>
       )}
       <ToastContainer />
+      {viewport === 'mobile' && <MobileTabBar />}
     </div>
     </ThemeProvider>
   )

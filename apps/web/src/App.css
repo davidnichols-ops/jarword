@@ -5376,3 +5376,171 @@ body {
   color: var(--text-faint);
   font-size: var(--fs-sm);
 }
+
+/* ─── Responsive: Tablet (max-width: 1024px) ─── */
+@media (max-width: 1024px) {
+  .split-pane-sidebar {
+    min-width: 60px;
+    max-width: 60px;
+  }
+  .sidebar {
+    padding: 0;
+  }
+  .sidebar-header,
+  .sidebar-search,
+  .sidebar-doc-meta,
+  .sidebar-doc-kind,
+  .sidebar-footer span,
+  .sidebar-project-selector span,
+  .sidebar-btn span {
+    display: none;
+  }
+  .sidebar-collapsed {
+    display: flex;
+  }
+  .split-pane-right {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 80%;
+    max-width: 400px;
+    z-index: 100;
+    box-shadow: -4px 0 12px rgba(0, 0, 0, 0.15);
+  }
+  .app-toolbar-right .btn span {
+    display: none;
+  }
+}
+
+/* ─── Responsive: Mobile (max-width: 768px) ─── */
+@media (max-width: 768px) {
+  .split-layout {
+    flex-direction: column;
+  }
+  .split-pane {
+    width: 100% !important;
+  }
+  .split-handle {
+    display: none;
+  }
+  .split-pane-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 280px;
+    max-width: 85%;
+    z-index: 200;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+    box-shadow: 4px 0 12px rgba(0, 0, 0, 0.2);
+  }
+  .split-pane-sidebar.mobile-open {
+    transform: translateX(0);
+  }
+  .split-pane-right {
+    position: fixed;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 85%;
+    max-width: 320px;
+    z-index: 200;
+    transform: translateX(100%);
+    transition: transform 0.2s ease;
+  }
+  .split-pane-right.mobile-open {
+    transform: translateX(0);
+  }
+  .split-pane-main {
+    width: 100% !important;
+  }
+  .app-toolbar {
+    padding: 4px 8px;
+  }
+  .app-toolbar-right {
+    gap: 4px;
+  }
+  .app-toolbar-right .btn {
+    padding: 6px 8px;
+    min-width: 36px;
+    min-height: 36px;
+  }
+  .mobile-tab-bar {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 56px;
+    background: var(--bg-primary);
+    border-top: 1px solid var(--border-primary);
+    z-index: 150;
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  .mobile-tab-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    padding: 8px 4px;
+    min-height: 44px;
+    cursor: pointer;
+  }
+  .mobile-tab-active {
+    color: var(--accent);
+  }
+  .mobile-tab-label {
+    font-size: 10px;
+    font-weight: 500;
+  }
+  .main-content {
+    padding-bottom: 56px;
+  }
+  /* Touch-friendly: larger tap targets */
+  .btn,
+  .sidebar-doc-item,
+  .command-palette-item,
+  .global-search-item {
+    min-height: 44px;
+  }
+  /* Hide hover-only interactions */
+  .sidebar-doc-item:hover {
+    background: transparent;
+  }
+  .sidebar-doc-item.mobile-tab-active:hover,
+  .sidebar-doc-item.active:hover {
+    background: var(--accent-light);
+  }
+}
+
+/* ─── Responsive: Small mobile (max-width: 480px) ─── */
+@media (max-width: 480px) {
+  .mobile-tab-label {
+    display: none;
+  }
+  .mobile-tab-item {
+    gap: 0;
+  }
+  .app-toolbar {
+    padding: 4px;
+  }
+  .settings-modal,
+  .command-palette,
+  .global-search-modal {
+    width: 95vw;
+    max-width: 95vw;
+    margin: 0;
+  }
+}
+
+/* Mobile tab bar is hidden by default on desktop */
+.mobile-tab-bar {
+  display: none;
+}
