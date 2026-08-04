@@ -13,7 +13,6 @@ These tests exercise the full stack:
 import json
 
 import pytest
-from typer.testing import CliRunner
 from jarword_cli.main import app as cli_app
 from jarword_core.events import EventBus, EventKind
 from jarword_core.graph.models import EdgeKind, GraphPatch, NodeKind, Provenance
@@ -22,6 +21,7 @@ from jarword_core.project import create_project
 from jarword_gauntlet import generate_gauntlet, run_gauntlet
 from jarword_ingest.pipeline import ingest_text
 from jarword_widgets import default_registry
+from typer.testing import CliRunner
 
 
 @pytest.fixture

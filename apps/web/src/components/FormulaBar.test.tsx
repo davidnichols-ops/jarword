@@ -25,6 +25,7 @@ afterEach(() => {
 function mockFetchResponse(body: unknown) {
   fetchMock.mockResolvedValue({
     ok: true,
+    headers: { get: () => 'application/json' },
     json: async () => body,
     text: async () => String(body),
   })

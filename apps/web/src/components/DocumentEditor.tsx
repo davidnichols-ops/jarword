@@ -18,7 +18,6 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import Link from '@tiptap/extension-link'
 import Placeholder from '@tiptap/extension-placeholder'
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight'
 import TaskList from '@tiptap/extension-task-list'
@@ -81,10 +80,10 @@ export function DocumentEditor({ readOnly = false }: DocumentEditorProps) {
     extensions: [
       StarterKit.configure({
         codeBlock: false, // replaced by CodeBlockLowlight
-      }),
-      Link.configure({
-        openOnClick: false,
-        HTMLAttributes: { class: 'editor-link' },
+        link: {
+          openOnClick: false,
+          HTMLAttributes: { class: 'editor-link' },
+        },
       }),
       Placeholder.configure({
         placeholder: 'Start writing or press / for commands…',
