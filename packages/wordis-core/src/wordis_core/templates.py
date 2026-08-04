@@ -49,6 +49,10 @@ class Template(BaseModel):
         sections: Ordered list of TemplateSection (sorted by `order` on access).
         style: Prose style hint — academic, technical, casual, or learning.
         export_format: Default render target — markdown, latex, or html.
+        category: Display category for grouping in the UI (e.g. Academic,
+            Business, Creative, Minimal). Defaults to "Custom" for
+            user-defined templates.
+        custom: True for user-defined templates (as opposed to built-ins).
     """
 
     id: str
@@ -57,6 +61,8 @@ class Template(BaseModel):
     sections: list[TemplateSection] = Field(default_factory=list)
     style: str = "academic"
     export_format: str = "markdown"
+    category: str = "Custom"
+    custom: bool = False
 
     def ordered_sections(self) -> list[TemplateSection]:
         """Return sections sorted by `order` (stable on insertion for ties)."""
@@ -73,6 +79,7 @@ def _academic_template() -> Template:
         description="IMRaD-style academic paper with references.",
         style="academic",
         export_format="latex",
+        category="Academic",
         sections=[
             TemplateSection(
                 title="Abstract",
@@ -127,6 +134,7 @@ def _technical_template() -> Template:
         description="Architecture-focused technical report.",
         style="technical",
         export_format="markdown",
+        category="Business",
         sections=[
             TemplateSection(
                 title="Overview",
@@ -181,6 +189,7 @@ def _learning_template() -> Template:
         description="Study notes organized around concepts and evidence.",
         style="learning",
         export_format="markdown",
+        category="Academic",
         sections=[
             TemplateSection(
                 title="Concepts",
@@ -228,6 +237,7 @@ def _blog_template() -> Template:
         description="Narrative blog post with argument and evidence.",
         style="casual",
         export_format="html",
+        category="Creative",
         sections=[
             TemplateSection(
                 title="Hook",
@@ -275,6 +285,7 @@ def _blank_template() -> Template:
         description="Free-form single-section template.",
         style="casual",
         export_format="markdown",
+        category="Minimal",
         sections=[
             TemplateSection(
                 title="Content",

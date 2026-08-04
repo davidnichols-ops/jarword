@@ -60,3 +60,24 @@ Will run guards verification before each commit.
 - Guards: PR_READY (evidence captured)
 - Committed and deployed to wordis.pages.dev
 - All MAOS tasks #565-576 completed
+
+## Session 4 — 2026-08-03 (Wave 3 — 22 features)
+- Implemented: error-boundaries, toast-system, settings-modal, graph-filters, pdf-export,
+  global-search, responsive-mobile, undo-redo-bar, command-palette-enhanced, theme-system,
+  and 12 more (see feature_list.json)
+- Tests passing: 1155 Python + 537 frontend = 1692 total
+- Feature list: 22/22 Wave 3 features passing
+- Committed (no co-author trailers per AGENTS.md)
+
+## Session 5 — 2026-08-03 (Wave 4 Batch 1 — 5 features)
+- Implemented: version-diff-ui (#606), export-formats (#607), api-caching (#609),
+  keyboard-nav-enhanced (#610), doc-graph-sync-ui (#613)
+- Tests passing: 1155 Python + 537 frontend = 1692 total
+- Feature list: 27/32 features passing (84.4%)
+- Committed (no co-author trailers)
+- Lesson recorded: NEVER add Devin co-author trailers to commits
+
+## Session 5b — 2026-08-03 (Wave 4 Batch 2 — 5 features, in progress)
+- Subagents launched: graph-virtualization (#605), template-switching (#608),
+  graph-operations (#611), offline-support (#612), plugin-manager (#614)
+- Awaiting completion

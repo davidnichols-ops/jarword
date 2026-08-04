@@ -9,17 +9,19 @@
  */
 
 import { useEffect, useState, useCallback, useRef } from 'react'
-import { X, Palette, FileText, Cloud, Info, RotateCcw, GraduationCap } from 'lucide-react'
+import { X, Palette, FileText, Cloud, Info, RotateCcw, GraduationCap, Download, Puzzle, LayoutTemplate } from 'lucide-react'
 import { ThemeToggle } from './ThemeToggle'
 import { UserLevel } from './UserLevel'
 import { GoogleDriveConnect } from './GoogleDriveConnect'
+import { TemplateSelector } from './TemplateSelector'
 import { useStore, type UserLevel as UserLevelType } from '../store'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { cachedApi } from '../api/cachedClient'
+import { api } from '../api/client'
 import pkg from '../../package.json'
 
 /** Section ids for the settings sidebar. */
-type SectionId = 'appearance' | 'editor' | 'gdrive' | 'about'
+type SectionId = 'appearance' | 'editor' | 'templates' | 'gdrive' | 'plugins' | 'about'
 
 /** Sidebar tab definition. */
 interface SectionDef {
@@ -31,7 +33,9 @@ interface SectionDef {
 const SECTIONS: SectionDef[] = [
   { id: 'appearance', label: 'Appearance', icon: Palette },
   { id: 'editor', label: 'Editor', icon: FileText },
+  { id: 'templates', label: 'Templates', icon: LayoutTemplate },
   { id: 'gdrive', label: 'Google Drive', icon: Cloud },
+  { id: 'plugins', label: 'Plugins', icon: Puzzle },
   { id: 'about', label: 'About', icon: Info },
 ]
 
@@ -62,6 +66,8 @@ export interface SettingsModalProps {
   onClose: () => void
   /** Optional callback to re-trigger the first-run onboarding wizard. */
   onShowOnboarding?: () => void
+  /** Optional callback to open the plugin manager. */
+  onOpenPlugins?: () => void
 }
 
 /** Read a boolean localStorage flag (defaults to false when unset/invalid). */
@@ -98,7 +104,7 @@ function readString(key: string, fallback: string): string {
   }
 }
 
-export function SettingsModal({ open, onClose, onShowOnboarding }: SettingsModalProps) {
+export function SettingsModal({ open, onClose, onShowOnboarding, onOpenPlugins }: SettingsModalProps) {
   const [section, setSection] = useState<SectionId>('appearance')
   const [accent, setAccent] = useState<string>(() => readString(KEYS.accent, ACCENT_COLORS[0]))
   const [fontSize, setFontSize] = useState<number>(() =>
@@ -118,6 +124,9 @@ export function SettingsModal({ open, onClose, onShowOnboarding }: SettingsModal
   // Store access for the user level selector + onboarding reset.
   const userLevel = useStore((s) => s.userLevel)
   const setUserLevel = useStore((s) => s.setUserLevel)
+  // Store access for the templates section (apply template to current doc).
+  const currentProject = useStore((s) => s.currentProject)
+  const currentDocument = useStore((s) => s.currentDocument)
 
   // Close on Escape.
   useEffect(() => {
@@ -316,7 +325,14 @@ export function SettingsModal({ open, onClose, onShowOnboarding }: SettingsModal
                 onLineNumbersChange={handleLineNumbersChange}
               />
             )}
+            {section === 'templates' && (
+              <TemplatesSection
+                currentProjectId={currentProject?.id ?? null}
+                currentDocId={currentDocument?.id ?? null}
+              />
+            )}
             {section === 'gdrive' && <GdriveSection />}
+            {section === 'plugins' && <PluginsSection onOpenPlugins={onOpenPlugins} onClose={onClose} />}
             {section === 'about' && (
               <AboutSection
                 version={pkg.version}
@@ -622,6 +638,91 @@ function GdriveSection() {
   )
 }
 
+interface TemplatesSectionProps {
+  currentProjectId: string | null
+  currentDocId: string | null
+}
+
+function TemplatesSection({ currentProjectId, currentDocId }: TemplatesSectionProps) {
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [applying, setApplying] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+
+  const handleSelect = useCallback(async (templateId: string) => {
+    setSelectedId(templateId)
+    if (!currentProjectId || !currentDocId) return
+    setApplying(true)
+    setMessage(null)
+    try {
+      await api.applyTemplate(currentProjectId, currentDocId, templateId)
+      setMessage('Template applied successfully.')
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : 'Failed to apply template.')
+    } finally {
+      setApplying(false)
+    }
+  }, [currentProjectId, currentDocId])
+
+  return (
+    <div className="settings-section-content">
+      <h3 className="settings-section-heading">Templates</h3>
+      {!currentProjectId || !currentDocId ? (
+        <p className="settings-description">
+          Open a project and document to apply a template.
+        </p>
+      ) : (
+        <p className="settings-description">
+          Select a template to apply to the current document.
+        </p>
+      )}
+      <TemplateSelector
+        selectedId={selectedId}
+        onSelect={handleSelect}
+      />
+      {applying && <p className="settings-description">Applying template…</p>}
+      {message && <p className="settings-description" data-testid="template-apply-message">{message}</p>}
+    </div>
+  )
+}
+
+interface PluginsSectionProps {
+  onOpenPlugins?: () => void
+  onClose: () => void
+}
+
+function PluginsSection({ onOpenPlugins, onClose }: PluginsSectionProps) {
+  const handleOpen = useCallback(() => {
+    onOpenPlugins?.()
+    onClose()
+  }, [onOpenPlugins, onClose])
+  return (
+    <div className="settings-section-content">
+      <h3 className="settings-section-heading">Plugins</h3>
+      <div className="settings-item">
+        <div className="settings-label-group">
+          <span className="settings-label">
+            <Puzzle size={14} aria-hidden="true" /> Plugin manager
+          </span>
+          <span className="settings-description">
+            Browse, install, enable/disable, and configure plugins.
+          </span>
+        </div>
+        <div className="settings-control">
+          <button
+            type="button"
+            className="btn btn-sm settings-reset-btn"
+            onClick={handleOpen}
+            disabled={!onOpenPlugins}
+            aria-label="Open plugin manager"
+          >
+            <Puzzle size={14} aria-hidden="true" /> Open Plugin Manager
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 interface AboutSectionProps {
   version: string
   onShowOnboarding: () => void
@@ -712,6 +813,19 @@ function AboutSection({ version, onShowOnboarding, onResetAll }: AboutSectionPro
 
       <div className="settings-item">
         <div className="settings-label-group">
+          <span className="settings-label">Offline</span>
+          <span className="settings-description">
+            Cache all documents for the current project so you can keep
+            working without an internet connection.
+          </span>
+        </div>
+        <div className="settings-control">
+          <OfflineDownloadControl />
+        </div>
+      </div>
+
+      <div className="settings-item">
+        <div className="settings-label-group">
           <span className="settings-label">Reset</span>
           <span className="settings-description">
             Clear all Wordis preferences from localStorage. This cannot be undone.
@@ -732,6 +846,79 @@ function AboutSection({ version, onShowOnboarding, onResetAll }: AboutSectionPro
 }
 
 export { ACCENT_COLORS, KEYS }
+
+/** Offline download control — caches all documents for the current project
+ *  via the service worker so they're available without a connection. */
+function OfflineDownloadControl() {
+  const currentProject = useStore((s) => s.currentProject)
+  const documents = useStore((s) => s.documents)
+  const [status, setStatus] = useState<'idle' | 'caching' | 'done' | 'error'>('idle')
+  const [count, setCount] = useState<number | null>(null)
+
+  const handleDownload = useCallback(async () => {
+    if (!currentProject) return
+    if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) {
+      setStatus('error')
+      return
+    }
+    setStatus('caching')
+    try {
+      // Build the list of API URLs to cache: project, documents list, and
+      // each individual document + head graph.
+      const projectId = currentProject.id
+      const urls = [
+        `/api/projects/${projectId}`,
+        `/api/projects/${projectId}/documents`,
+        `/api/projects/${projectId}/graphs/head`,
+      ]
+      for (const doc of documents) {
+        urls.push(`/api/projects/${projectId}/documents/${doc.id}`)
+      }
+      navigator.serviceWorker.controller.postMessage({
+        type: 'CACHE_URLS',
+        urls,
+      })
+      setCount(urls.length)
+      setStatus('done')
+    } catch {
+      setStatus('error')
+    }
+  }, [currentProject, documents])
+
+  if (!currentProject) {
+    return (
+      <span className="settings-offline-hint" data-testid="offline-hint">
+        Select a project to enable offline caching.
+      </span>
+    )
+  }
+
+  return (
+    <div className="settings-offline-control">
+      <button
+        type="button"
+        className="btn btn-sm settings-offline-btn"
+        onClick={handleDownload}
+        disabled={status === 'caching'}
+        aria-label="Download for offline"
+        data-testid="offline-download-btn"
+      >
+        <Download size={14} aria-hidden="true" />
+        {status === 'caching' ? 'Caching…' : 'Download for offline'}
+      </button>
+      {status === 'done' && count !== null && (
+        <span className="settings-offline-result" data-testid="offline-result">
+          Cached {count} resources
+        </span>
+      )}
+      {status === 'error' && (
+        <span className="settings-offline-error" data-testid="offline-error">
+          Offline caching unavailable
+        </span>
+      )}
+    </div>
+  )
+}
 
 /** Cache statistics control — shows hit rate and a clear cache button. */
 function CacheStatsControl() {

@@ -44,6 +44,8 @@ interface WordisState {
   currentGraph: CogGraph | null
   graphVersions: TimelineVersion[]
   selectedNode: Node | null
+  /** Multi-select nodes (for graph operations like merge/extract). */
+  selectedNodes: Node[]
   highlightedSpans: { start: number; end: number }[]
   focusedNodeId: string | null
   searchNodeIds: Set<string> | null
@@ -76,6 +78,7 @@ interface WordisState {
   loadGraphVersions: () => Promise<void>
   loadGraphVersion: (graphId: string) => Promise<void>
   selectNode: (node: Node | null) => void
+  setSelectedNodes: (nodes: Node[]) => void
   setFocus: (nodeId: string | null) => void
   setSearchNodes: (ids: Set<string> | null) => void
   toggleTheme: () => void
@@ -105,6 +108,7 @@ export const useStore = create<WordisState>((set, get) => ({
   currentGraph: null,
   graphVersions: [],
   selectedNode: null,
+  selectedNodes: [],
   highlightedSpans: [],
   focusedNodeId: null,
   searchNodeIds: null,
@@ -143,7 +147,7 @@ export const useStore = create<WordisState>((set, get) => ({
   },
 
   selectProject: (project: ProjectInfo) => {
-    set({ currentProject: project, currentGraph: null, currentDocument: null, documents: [], selectedNode: null, graphVersions: [], canUndo: false, canRedo: false })
+    set({ currentProject: project, currentGraph: null, currentDocument: null, documents: [], selectedNode: null, selectedNodes: [], graphVersions: [], canUndo: false, canRedo: false })
     // Load documents for the newly selected project (fire-and-forget).
     get().loadDocuments()
   },
@@ -343,6 +347,7 @@ export const useStore = create<WordisState>((set, get) => ({
         currentGraph: graph,
         loading: false,
         selectedNode: null,
+        selectedNodes: [],
         highlightedSpans: [],
         ...computeUndoRedo(graph, get().graphVersions),
       })
@@ -363,6 +368,10 @@ export const useStore = create<WordisState>((set, get) => ({
     } else {
       set({ selectedNode: null, highlightedSpans: [] })
     }
+  },
+
+  setSelectedNodes: (nodes: Node[]) => {
+    set({ selectedNodes: nodes })
   },
 
   setFocus: (nodeId: string | null) => {

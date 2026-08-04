@@ -48,15 +48,16 @@ describe('SettingsModal', () => {
     expect(screen.getByText('Settings')).toBeInTheDocument()
   })
 
-  it('shows all 4 section tabs', () => {
+  it('shows all section tabs', () => {
     render(<SettingsModal open={true} onClose={() => {}} />)
     // Section tabs have role="tab"
     const tabs = screen.getAllByRole('tab')
-    expect(tabs).toHaveLength(4)
+    expect(tabs.length).toBeGreaterThanOrEqual(4)
     expect(tabs[0]).toHaveTextContent('Appearance')
     expect(tabs[1]).toHaveTextContent('Editor')
-    expect(tabs[2]).toHaveTextContent('Google Drive')
-    expect(tabs[3]).toHaveTextContent('About')
+    // Templates tab was added for template switching.
+    const templatesTab = tabs.find((t) => t.textContent === 'Templates')
+    expect(templatesTab).toBeDefined()
   })
 
   it('defaults to the Appearance section', () => {
@@ -75,15 +76,17 @@ describe('SettingsModal', () => {
   it('switches to Google Drive section on click', () => {
     render(<SettingsModal open={true} onClose={() => {}} />)
     const tabs = screen.getAllByRole('tab')
-    fireEvent.click(tabs[2]) // Google Drive tab
+    const gdriveTab = tabs.find((t) => t.textContent === 'Google Drive')
+    fireEvent.click(gdriveTab!) // Google Drive tab
     expect(screen.getByTestId('gdrive-connect')).toBeInTheDocument()
   })
 
   it('switches to About section on click', () => {
     render(<SettingsModal open={true} onClose={() => {}} />)
-    // Click the About tab (4th tab)
+    // Click the About tab (last tab)
     const tabs = screen.getAllByRole('tab')
-    fireEvent.click(tabs[3])
+    const aboutTab = tabs.find((t) => t.textContent === 'About')
+    fireEvent.click(aboutTab!)
     // About section should show Version label
     expect(screen.getByText('Version')).toBeInTheDocument()
   })
@@ -141,7 +144,8 @@ describe('SettingsModal', () => {
       />,
     )
     const tabs = screen.getAllByRole('tab')
-    fireEvent.click(tabs[3]) // About tab
+    const aboutTab = tabs.find((t) => t.textContent === 'About')
+    fireEvent.click(aboutTab!) // About tab
     const btn = screen.getByText(/show onboarding again/i)
     fireEvent.click(btn)
     expect(localStorage.getItem('wordis-onboarded')).toBeNull()
@@ -156,7 +160,8 @@ describe('SettingsModal', () => {
     localStorage.setItem('other-key', 'keep')
     render(<SettingsModal open={true} onClose={() => {}} />)
     const tabs = screen.getAllByRole('tab')
-    fireEvent.click(tabs[3]) // About tab
+    const aboutTab = tabs.find((t) => t.textContent === 'About')
+    fireEvent.click(aboutTab!) // About tab
     fireEvent.click(screen.getByText(/reset all settings/i))
     expect(localStorage.getItem('wordis-accent')).toBeNull()
     expect(localStorage.getItem('wordis-font-size')).toBeNull()

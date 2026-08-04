@@ -37,7 +37,7 @@ wordis-gauntlet = { workspace = true }
 [tool.pytest.ini_options]
 testpaths = ["tests", "packages", "server", "cli"]
 python_files = ["test_*.py", "*_test.py"]
-addopts = "-ra --tb=short"
+addopts = "-ra --tb=short --import-mode=importlib"
 asyncio_mode = "auto"
 
 [tool.ruff]

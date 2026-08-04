@@ -377,7 +377,7 @@
     "id": "graph-virtualization",
     "name": "Graph virtualization for large graphs (1000+ nodes)",
     "priority": 23,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Install react-virtualized or react-window for viewport-based rendering",
       "Refactor GraphPane to use VirtualList for node rendering instead of React Flow default",
@@ -430,7 +430,7 @@
     "id": "template-switching",
     "name": "Document template switching UI",
     "priority": 26,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create TemplateSelector component (dropdown with 5 built-in templates)",
       "Add backend endpoint GET /templates to list available templates",
@@ -484,7 +484,7 @@
     "id": "graph-operations",
     "name": "Graph operations UI (merge, split, subgraph extraction)",
     "priority": 29,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create GraphOperationsToolbar component (buttons for Merge, Split, Extract)",
       "Add backend endpoint POST /projects/{id}/graphs/{graph_id}/merge (merge selected nodes)",
@@ -502,7 +502,7 @@
     "id": "offline-support",
     "name": "Offline support with service worker and IndexedDB",
     "priority": 30,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create service worker (vite-plugin-pwa or workbox) for asset caching",
       "Add IndexedDB wrapper for offline document/graph storage",
@@ -539,7 +539,7 @@
     "id": "plugin-manager",
     "name": "Plugin manager UI (install, configure, disable plugins)",
     "priority": 32,
-    "passes": false,
+    "passes": true,
     "steps": [
       "Create PluginManager component (list installed plugins, show available plugins)",
       "Add backend endpoints: GET /plugins, POST /plugins/{id}/install, POST /plugins/{id}/disable",

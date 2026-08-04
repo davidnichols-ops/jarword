@@ -7,7 +7,7 @@
  */
 
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Settings as SettingsIcon } from 'lucide-react'
+import { Settings as SettingsIcon, Puzzle as PuzzleIcon } from 'lucide-react'
 import { useStore } from './store'
 import { ThemeProvider } from './hooks/useTheme'
 import { Sidebar } from './components/Sidebar'
@@ -25,8 +25,10 @@ import { ThemeToggle } from './components/ThemeToggle'
 import { SplitLayout } from './components/SplitLayout'
 import { SettingsModal } from './components/SettingsModal'
 import { ExportDialog } from './components/ExportDialog'
+import { PluginManager } from './components/PluginManager'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { ToastContainer } from './components/Toast'
+import { OfflineIndicator } from './components/OfflineIndicator'
 import { MobileTabBar } from './components/MobileTabBar'
 import { useViewport } from './hooks/useViewport'
 import { isOnboarded, resetOnboarding } from './lib/onboarding'
@@ -68,6 +70,7 @@ export default function App() {
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [showExport, setShowExport] = useState(false)
+  const [showPlugins, setShowPlugins] = useState(false)
   const [showVersionDiff, setShowVersionDiff] = useState(false)
   const viewport = useViewport()
 
@@ -91,6 +94,13 @@ export default function App() {
     const handler = () => setShowExport(true)
     window.addEventListener('wordis:open-export-dialog', handler)
     return () => window.removeEventListener('wordis:open-export-dialog', handler)
+  }, [])
+
+  // Listen for the "Open plugin manager" event.
+  useEffect(() => {
+    const handler = () => setShowPlugins(true)
+    window.addEventListener('wordis:open-plugins', handler)
+    return () => window.removeEventListener('wordis:open-plugins', handler)
   }, [])
 
   // Listen for the command palette's "Compare graph versions…" event.
@@ -143,6 +153,15 @@ export default function App() {
             title="Settings"
           >
             <SettingsIcon size={14} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm settings-toolbar-btn"
+            onClick={() => setShowPlugins(true)}
+            aria-label="Open plugin manager"
+            title="Plugins"
+          >
+            <PuzzleIcon size={14} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -206,10 +225,15 @@ export default function App() {
         open={showSettings}
         onClose={() => setShowSettings(false)}
         onShowOnboarding={showOnboardingAgain}
+        onOpenPlugins={() => setShowPlugins(true)}
       />
       <ExportDialog
         open={showExport}
         onClose={() => setShowExport(false)}
+      />
+      <PluginManager
+        open={showPlugins}
+        onClose={() => setShowPlugins(false)}
       />
       <VersionDiffViewer
         open={showVersionDiff}
@@ -233,6 +257,7 @@ export default function App() {
         </Suspense>
       )}
       <ToastContainer />
+      <OfflineIndicator />
       {viewport === 'mobile' && <MobileTabBar />}
     </div>
     </ThemeProvider>

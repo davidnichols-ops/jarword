@@ -18,6 +18,8 @@ import {
   type Node as FlowNode,
   type Edge as FlowEdge,
   type NodeMouseHandler,
+  type OnSelectionChangeParams,
+  type Viewport as FlowViewport,
   Position,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
@@ -25,6 +27,12 @@ import { RefreshCw, Loader2 } from 'lucide-react'
 import { useStore } from '../store'
 import type { Node, NodeKind, EdgeKind } from '../types'
 import { EmptyGraph } from './empty-states/EmptyGraph'
+import { GraphOperations } from './GraphOperations'
+import {
+  useVirtualization,
+  type VirtualizableNode,
+  type ViewportBounds,
+} from '../hooks/useVirtualization'
 
 export const NODE_COLORS: Record<NodeKind, string> = {
   concept: '#6366f1',
@@ -72,6 +80,12 @@ const ALL_KINDS: NodeKind[] = [
 ]
 
 const EPISTEMIC_STATES = ['observed', 'inferred', 'superseded', 'retracted'] as const
+
+// Approximate rendered size of a cog-node, used for viewport culling. Kept
+// slightly larger than the layout cell so the buffer catches nodes that are
+// partially visible.
+const VIRTUAL_NODE_WIDTH = 180
+const VIRTUAL_NODE_HEIGHT = 70
 
 function layoutNodes(nodes: Node[]): Map<string, { x: number; y: number }> {
   const positions = new Map<string, { x: number; y: number }>()
@@ -124,7 +138,7 @@ interface GraphPaneProps {
 }
 
 export function GraphPane({ loading }: GraphPaneProps) {
-  const { currentGraph, selectedNode, selectNode, graphVersions, loadGraphVersion, focusedNodeId, searchNodeIds, setView, syncToDoc, syncing } = useStore()
+  const { currentGraph, selectedNode, selectNode, setSelectedNodes, graphVersions, loadGraphVersion, focusedNodeId, searchNodeIds, setView, syncToDoc, syncing } = useStore()
 
   // Search/filter state
   const [searchText, setSearchText] = useState('')
@@ -169,6 +183,29 @@ export function GraphPane({ loading }: GraphPaneProps) {
     return () => observer.disconnect()
   }, [])
 
+  // --- Viewport virtualization ---
+  // Track the React Flow viewport (pan/zoom) and the canvas container size so
+  // we can cull nodes that fall outside the visible region. Until a real
+  // container size is measured, useVirtualization disables culling and
+  // renders every node (safe default for first paint and for tests where
+  // ResizeObserver is a no-op).
+  const [flowViewport, setFlowViewport] = useState<FlowViewport>({ x: 0, y: 0, zoom: 1 })
+  const [containerSize, setContainerSize] = useState({ width: 0, height: 0 })
+  const graphBodyRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const el = graphBodyRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const measure = () => {
+      const rect = el.getBoundingClientRect()
+      setContainerSize({ width: rect.width, height: rect.height })
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [currentGraph])
+
   // Filter logic — dim non-matching nodes, don't hide them
   const matchesFilter = useCallback((node: Node): boolean => {
     if (debouncedSearch) {
@@ -208,10 +245,52 @@ export function GraphPane({ loading }: GraphPaneProps) {
     return ids
   }, [focusedNodeId, currentGraph])
 
+  // Layout positions for every node (computed once per graph).
+  const positions = useMemo(() => {
+    if (!currentGraph) return new Map<string, { x: number; y: number }>()
+    return layoutNodes(currentGraph.nodes)
+  }, [currentGraph])
+
+  // Convert the React Flow viewport (screen-space pan/zoom) into a
+  // rectangle in graph coordinates: the visible region of the canvas.
+  const viewportBounds: ViewportBounds = useMemo(() => {
+    const zoom = flowViewport.zoom || 1
+    return {
+      scrollX: -flowViewport.x / zoom,
+      scrollY: -flowViewport.y / zoom,
+      width: containerSize.width / zoom,
+      height: containerSize.height / zoom,
+    }
+  }, [flowViewport, containerSize])
+
+  // Positioned nodes feed the virtualization hook. Node size is approximated
+  // by the layout cell size so culling matches the rendered bounding boxes.
+  const positionedNodes: VirtualizableNode[] = useMemo(() => {
+    if (!currentGraph) return []
+    return currentGraph.nodes.map((node) => ({
+      id: node.id,
+      position: positions.get(node.id) || { x: 0, y: 0 },
+      width: VIRTUAL_NODE_WIDTH,
+      height: VIRTUAL_NODE_HEIGHT,
+    }))
+  }, [currentGraph, positions])
+
+  const { visibleNodes: virtualizedNodes, totalCount: virtualTotal, visibleCount: virtualVisible } =
+    useVirtualization(positionedNodes, viewportBounds, {
+      nodeWidth: VIRTUAL_NODE_WIDTH,
+      nodeHeight: VIRTUAL_NODE_HEIGHT,
+    })
+
+  // Set of node ids currently within the buffered viewport (for edge culling).
+  const visibleNodeIds = useMemo(
+    () => new Set(virtualizedNodes.map((n) => n.id)),
+    [virtualizedNodes],
+  )
+
   const flowNodes: FlowNode[] = useMemo(() => {
     if (!currentGraph) return []
-    const positions = layoutNodes(currentGraph.nodes)
-    return currentGraph.nodes.map((node) => {
+    return virtualizedNodes.map((vnode) => {
+      const node = currentGraph.nodes.find((n) => n.id === vnode.id)!
       const epState = (node as any).epistemic_state || 'observed'
       const matchesFilter = !hasActiveFilter || filteredNodeIds.has(node.id)
       const matchesFocus = !neighborhoodIds || neighborhoodIds.has(node.id)
@@ -219,7 +298,7 @@ export function GraphPane({ loading }: GraphPaneProps) {
       return {
         id: node.id,
         type: 'cogNode',
-        position: positions.get(node.id) || { x: 0, y: 0 },
+        position: vnode.position,
         data: {
           label: node.label,
           kind: node.kind,
@@ -236,11 +315,13 @@ export function GraphPane({ loading }: GraphPaneProps) {
         style: { opacity: visible ? 1 : 0.15 },
       }
     })
-  }, [currentGraph, selectedNode, hasActiveFilter, filteredNodeIds, neighborhoodIds])
+  }, [currentGraph, virtualizedNodes, selectedNode, hasActiveFilter, filteredNodeIds, neighborhoodIds])
 
   const flowEdges: FlowEdge[] = useMemo(() => {
     if (!currentGraph) return []
-    return currentGraph.edges.map((edge) => {
+    return currentGraph.edges.flatMap((edge) => {
+      // Cull edges whose endpoints are outside the virtualized viewport.
+      if (!visibleNodeIds.has(edge.src) || !visibleNodeIds.has(edge.dst)) return []
       const bothVisibleFilter = !hasActiveFilter || (filteredNodeIds.has(edge.src) && filteredNodeIds.has(edge.dst))
       const bothVisibleFocus = !neighborhoodIds || (neighborhoodIds.has(edge.src) && neighborhoodIds.has(edge.dst))
       const bothVisible = bothVisibleFilter && bothVisibleFocus
@@ -273,7 +354,7 @@ export function GraphPane({ loading }: GraphPaneProps) {
         },
       }
     })
-  }, [currentGraph, hasActiveFilter, filteredNodeIds, neighborhoodIds])
+  }, [currentGraph, visibleNodeIds, hasActiveFilter, filteredNodeIds, neighborhoodIds])
 
   const onNodeClick: NodeMouseHandler = useCallback(
     (_event, node) => {
@@ -283,6 +364,21 @@ export function GraphPane({ loading }: GraphPaneProps) {
       }
     },
     [selectNode]
+  )
+
+  // Multi-select: React Flow reports selected nodes via onSelectionChange.
+  // We map the selected Flow nodes back to CogGraph nodes and store them.
+  const onSelectionChange = useCallback(
+    (params: OnSelectionChangeParams) => {
+      if (!currentGraph) {
+        setSelectedNodes([])
+        return
+      }
+      const selectedIds = new Set(params.nodes.map((n) => n.id))
+      const cogNodes = currentGraph.nodes.filter((n) => selectedIds.has(n.id))
+      setSelectedNodes(cogNodes)
+    },
+    [currentGraph, setSelectedNodes]
   )
 
   const clearFilters = useCallback(() => {
@@ -308,7 +404,6 @@ export function GraphPane({ loading }: GraphPaneProps) {
   }, [currentGraph])
 
   // Keyboard navigation: Escape deselects (global), Tab cycles nodes (only when graph body focused)
-  const graphBodyRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!currentGraph || currentGraph.nodes.length === 0) return
 
@@ -434,6 +529,14 @@ export function GraphPane({ loading }: GraphPaneProps) {
             {matchCount} match{matchCount !== 1 ? 'es' : ''}
           </span>
         )}
+        {virtualVisible < virtualTotal && (
+          <span
+            className="badge"
+            title="Viewport virtualization — only nodes in the visible region are rendered"
+          >
+            Showing {virtualVisible} of {virtualTotal} nodes
+          </span>
+        )}
         {focusedNodeId && (
           <span className="badge" style={{ background: 'rgba(245,158,11,0.2)', color: 'var(--warning)' }}>
             focused
@@ -535,11 +638,14 @@ export function GraphPane({ loading }: GraphPaneProps) {
           nodes={flowNodes}
           edges={flowEdges}
           onNodeClick={onNodeClick}
+          onSelectionChange={onSelectionChange}
+          onViewportChange={setFlowViewport}
           nodeTypes={nodeTypes}
           fitView
           minZoom={0.1}
           maxZoom={3}
           proOptions={{ hideAttribution: true }}
+          multiSelectionKeyCode="shift"
         >
           <Background color={graphBgColor} gap={20} />
           <Controls />
@@ -554,6 +660,7 @@ export function GraphPane({ loading }: GraphPaneProps) {
             zoomable
           />
         </ReactFlow>
+        <GraphOperations />
         <GraphLegend kinds={kindsInGraph} stats={stats} nodeCount={currentGraph.node_count} />
       </div>
     </div>

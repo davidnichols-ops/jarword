@@ -24,11 +24,11 @@ vi.mock('../store', async () => {
 })
 
 const TEMPLATES = [
-  { id: 'academic', name: 'Academic Paper', description: '', sections: [], style: 'academic', export_format: 'latex' },
-  { id: 'technical', name: 'Technical Report', description: '', sections: [], style: 'technical', export_format: 'markdown' },
-  { id: 'learning', name: 'Learning Notes', description: '', sections: [], style: 'learning', export_format: 'markdown' },
-  { id: 'blog', name: 'Blog Post', description: '', sections: [], style: 'casual', export_format: 'html' },
-  { id: 'blank', name: 'Blank', description: '', sections: [], style: 'casual', export_format: 'markdown' },
+  { id: 'academic', name: 'Academic Paper', description: '', sections: [], style: 'academic', export_format: 'latex', category: 'Academic', custom: false },
+  { id: 'technical', name: 'Technical Report', description: '', sections: [], style: 'technical', export_format: 'markdown', category: 'Business', custom: false },
+  { id: 'learning', name: 'Learning Notes', description: '', sections: [], style: 'learning', export_format: 'markdown', category: 'Academic', custom: false },
+  { id: 'blog', name: 'Blog Post', description: '', sections: [], style: 'casual', export_format: 'html', category: 'Creative', custom: false },
+  { id: 'blank', name: 'Blank', description: '', sections: [], style: 'casual', export_format: 'markdown', category: 'Minimal', custom: false },
 ]
 
 const EXPORT_CONTENT = '# CogGraph: g1\n\n## concept\n\n**YOLO11**\n'

@@ -217,6 +217,27 @@ export const api = {
     return fetchJSON('/templates')
   },
 
+  /** Save a user-defined (custom) template. */
+  async saveCustomTemplate(template: CustomTemplateInput): Promise<SaveCustomTemplateResult> {
+    return fetchJSON('/templates/custom', {
+      method: 'POST',
+      body: JSON.stringify(template),
+    })
+  },
+
+  /** Apply a template to a document. */
+  async applyTemplate(projectId: string, docId: string, templateId: string): Promise<ApplyTemplateResult> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/apply-template`, {
+      method: 'POST',
+      body: JSON.stringify({ template_id: templateId }),
+    })
+  },
+
+  /** Get the template currently applied to a document (if any). */
+  async getAppliedTemplate(projectId: string, docId: string): Promise<AppliedTemplateResult> {
+    return fetchJSON(`/projects/${projectId}/documents/${docId}/applied-template`)
+  },
+
   /**
    * Export a graph in the specified format. Returns the raw exported
    * content as a string. The server sets a Content-Disposition header
@@ -268,6 +289,32 @@ export const api = {
 
   async getSyncStatus(projectId: string, docId: string): Promise<SyncStatus> {
     return fetchJSON(`/projects/${projectId}/documents/${docId}/sync-status`)
+  },
+
+  // ─── Graph operations (merge / split / extract) ─────────────────────
+
+  /** Merge 2+ selected nodes into one, preserving external edges. */
+  async mergeNodes(projectId: string, graphId: string, nodeIds: string[]): Promise<CogGraph> {
+    return fetchJSON(`/projects/${projectId}/graphs/${graphId}/merge`, {
+      method: 'POST',
+      body: JSON.stringify({ node_ids: nodeIds }),
+    })
+  },
+
+  /** Split a node into `count` nodes, distributing its edges round-robin. */
+  async splitNode(projectId: string, graphId: string, nodeId: string, count: number = 2): Promise<CogGraph> {
+    return fetchJSON(`/projects/${projectId}/graphs/${graphId}/split`, {
+      method: 'POST',
+      body: JSON.stringify({ node_id: nodeId, count }),
+    })
+  },
+
+  /** Extract a subgraph containing only the selected nodes and edges between them. */
+  async extractSubgraph(projectId: string, graphId: string, nodeIds: string[]): Promise<CogGraph> {
+    return fetchJSON(`/projects/${projectId}/graphs/${graphId}/extract`, {
+      method: 'POST',
+      body: JSON.stringify({ node_ids: nodeIds }),
+    })
   },
 }
 
@@ -455,6 +502,51 @@ export interface TemplateInfo {
   sections: TemplateSectionInfo[]
   style: string
   export_format: string
+  /** Display category for grouping (Academic, Business, Creative, Minimal, Custom). */
+  category: string
+  /** True for user-defined templates (as opposed to built-ins). */
+  custom: boolean
+}
+
+/** A single section in a custom template save request. */
+export interface CustomTemplateSectionInput {
+  title: string
+  node_kinds?: string[]
+  edge_kinds?: string[]
+  order?: number
+  required?: boolean
+}
+
+/** Request body for saving a user-defined template. */
+export interface CustomTemplateInput {
+  id: string
+  name: string
+  description?: string
+  category?: string
+  style?: string
+  export_format?: string
+  sections?: CustomTemplateSectionInput[]
+}
+
+/** Response from POST /templates/custom. */
+export interface SaveCustomTemplateResult {
+  template: TemplateInfo
+}
+
+/** Response from POST /documents/{doc_id}/apply-template. */
+export interface ApplyTemplateResult {
+  applied: boolean
+  document_id: string
+  template_id: string
+  template: TemplateInfo
+}
+
+/** Response from GET /documents/{doc_id}/applied-template. */
+export interface AppliedTemplateResult {
+  applied: boolean
+  document_id: string
+  template_id: string | null
+  template: TemplateInfo | null
 }
 
 // ─── Sync types ──────────────────────────────────────────────────────────

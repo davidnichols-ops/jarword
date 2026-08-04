@@ -39,7 +39,7 @@ from fastapi import Query as FastQuery
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from wordis_core.doc_sync import (
     DocToGraphSync,
     GraphToDocSync,
@@ -59,10 +59,16 @@ from wordis_core.exporters import (
 from wordis_core.graph.models import CogGraph, GraphPatch, NodeKind
 from wordis_core.graph.patch import PatchRejectedError, apply_patch, diff_graphs
 from wordis_core.graph.view import GraphView
+from wordis_core.graph_operations import (
+    GraphOperationError,
+    extract_subgraph,
+    merge_nodes,
+    split_node,
+)
 from wordis_core.orchestrator import CognitiveOrchestrator
 from wordis_core.project import Project, create_project
 from wordis_core.query import Query
-from wordis_core.templates import Template, default_registry
+from wordis_core.templates import Template, TemplateSection, default_registry
 from wordis_core.temporal import TemporalIndex, TemporalQuery
 from wordis_ingest.pipeline import ingest_file, ingest_file_streaming, ingest_text
 
@@ -168,6 +174,19 @@ class QueryRequest(BaseModel):
 
 class PatchRequest(BaseModel):
     patch: dict[str, Any]
+
+
+class MergeNodesRequest(BaseModel):
+    node_ids: list[str]
+
+
+class SplitNodeRequest(BaseModel):
+    node_id: str
+    count: int = 2
+
+
+class ExtractSubgraphRequest(BaseModel):
+    node_ids: list[str]
 
 
 class ProjectInfo(BaseModel):
@@ -575,13 +594,219 @@ async def graph_stats_endpoint(project_id: str, graph_id: str):
         return view.stats()
 
 
+# ─── Graph operation endpoints (merge / split / extract) ─────────────────
+
+
+@app.post("/projects/{project_id}/graphs/{graph_id}/merge")
+async def merge_nodes_endpoint(project_id: str, graph_id: str, req: MergeNodesRequest):
+    """Merge 2+ selected nodes into one, preserving external edges.
+
+    The merged node carries the union of source provenance. Internal edges
+    (between merged nodes) are dropped. The resulting graph is persisted as
+    a new version and returned.
+    """
+    project = _get_project(project_id)
+    with project.store() as store:
+        graph = store.load_graph(graph_id)
+        if not graph:
+            raise HTTPException(status_code=404, detail="Graph not found")
+        try:
+            new_graph = merge_nodes(graph, req.node_ids)
+        except GraphOperationError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        store.save_graph(new_graph)
+        bus.publish(Event(kind=EventKind.graph_patched, payload={
+            "operation": "merge", "new_graph_id": new_graph.id,
+        }))
+        return _graph_to_dict(new_graph)
+
+
+@app.post("/projects/{project_id}/graphs/{graph_id}/split")
+async def split_node_endpoint(project_id: str, graph_id: str, req: SplitNodeRequest):
+    """Split a node into ``count`` nodes, distributing its edges round-robin.
+
+    The new nodes are linked with ``relates_to`` edges. The resulting graph
+    is persisted as a new version and returned.
+    """
+    project = _get_project(project_id)
+    with project.store() as store:
+        graph = store.load_graph(graph_id)
+        if not graph:
+            raise HTTPException(status_code=404, detail="Graph not found")
+        try:
+            new_graph = split_node(graph, req.node_id, req.count)
+        except GraphOperationError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        store.save_graph(new_graph)
+        bus.publish(Event(kind=EventKind.graph_patched, payload={
+            "operation": "split", "new_graph_id": new_graph.id,
+        }))
+        return _graph_to_dict(new_graph)
+
+
+@app.post("/projects/{project_id}/graphs/{graph_id}/extract")
+async def extract_subgraph_endpoint(project_id: str, graph_id: str, req: ExtractSubgraphRequest):
+    """Extract a subgraph from the selected nodes.
+
+    Returns a new CogGraph containing only the selected nodes and the edges
+    between them. The new graph is persisted with ``parent_id`` set to the
+    source graph.
+    """
+    project = _get_project(project_id)
+    with project.store() as store:
+        graph = store.load_graph(graph_id)
+        if not graph:
+            raise HTTPException(status_code=404, detail="Graph not found")
+        try:
+            new_graph = extract_subgraph(graph, req.node_ids)
+        except GraphOperationError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        store.save_graph(new_graph, is_head=False)
+        bus.publish(Event(kind=EventKind.graph_patched, payload={
+            "operation": "extract", "new_graph_id": new_graph.id,
+        }))
+        return _graph_to_dict(new_graph)
+
+
 # ─── Template + export endpoints ────────────────────────────────────────
 
 @app.get("/templates")
 async def list_templates_endpoint():
-    """List all available document templates."""
+    """List all available document templates.
+
+    Returns both built-in and user-defined (custom) templates. Each
+    template includes a ``category`` (e.g. Academic, Business, Creative,
+    Minimal, Custom) and a ``custom`` flag distinguishing user-defined
+    templates from the built-ins.
+    """
     return {
         "templates": [t.model_dump() for t in _template_registry.list_templates()],
+    }
+
+
+# In-memory record of which template is applied to which document.
+# doc_id -> template_id
+_applied_templates: dict[str, str] = {}
+
+
+class CustomTemplateSectionRequest(BaseModel):
+    """A single section in a custom template request."""
+
+    title: str
+    node_kinds: list[str] = Field(default_factory=list)
+    edge_kinds: list[str] = Field(default_factory=list)
+    order: int = 0
+    required: bool = False
+
+
+class CustomTemplateRequest(BaseModel):
+    """Request body for saving a user-defined template."""
+
+    id: str
+    name: str
+    description: str = ""
+    category: str = "Custom"
+    style: str = "casual"
+    export_format: str = "markdown"
+    sections: list[CustomTemplateSectionRequest] = Field(default_factory=list)
+
+
+class ApplyTemplateRequest(BaseModel):
+    """Request body for applying a template to a document."""
+
+    template_id: str
+
+
+@app.post("/templates/custom")
+async def save_custom_template_endpoint(req: CustomTemplateRequest):
+    """Save a user-defined (custom) template.
+
+    The template is registered in the in-memory registry so it appears in
+    subsequent ``GET /templates`` responses and can be used for exports.
+    Returns the saved template as JSON.
+    """
+    # Build TemplateSection objects, tolerating unknown node/edge kinds
+    # by keeping them as raw strings (the Template model is permissive).
+    sections = []
+    for s in req.sections:
+        sections.append(
+            TemplateSection(
+                title=s.title,
+                node_kinds=s.node_kinds,  # type: ignore[arg-type]
+                edge_kinds=s.edge_kinds,  # type: ignore[arg-type]
+                order=s.order,
+                required=s.required,
+            )
+        )
+
+    template = Template(
+        id=req.id,
+        name=req.name,
+        description=req.description,
+        sections=sections,
+        style=req.style,
+        export_format=req.export_format,
+        category=req.category,
+        custom=True,
+    )
+    _template_registry.register(template)
+    return {"template": template.model_dump()}
+
+
+@app.post("/projects/{project_id}/documents/{doc_id}/apply-template")
+async def apply_template_endpoint(project_id: str, doc_id: str, req: ApplyTemplateRequest):
+    """Apply a template to a document.
+
+    Records the template association for the document. The association is
+    used by downstream export/render flows to pick the right template
+    automatically. Returns the applied template id and the template detail.
+    """
+    project = _get_project(project_id)
+    with project.store() as store:
+        doc = store.get_document(doc_id)
+        if not doc:
+            raise HTTPException(status_code=404, detail="Document not found")
+
+    template = _template_registry.get(req.template_id)
+    if template is None:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unknown template: {req.template_id}",
+        )
+
+    _applied_templates[doc_id] = template.id
+    return {
+        "applied": True,
+        "document_id": doc_id,
+        "template_id": template.id,
+        "template": template.model_dump(),
+    }
+
+
+@app.get("/projects/{project_id}/documents/{doc_id}/applied-template")
+async def get_applied_template_endpoint(project_id: str, doc_id: str):
+    """Get the template currently applied to a document, if any."""
+    project = _get_project(project_id)
+    with project.store() as store:
+        doc = store.get_document(doc_id)
+        if not doc:
+            raise HTTPException(status_code=404, detail="Document not found")
+
+    template_id = _applied_templates.get(doc_id)
+    if not template_id:
+        return {"applied": False, "document_id": doc_id, "template_id": None, "template": None}
+
+    template = _template_registry.get(template_id)
+    if template is None:
+        # The template may have been removed; clear the stale association.
+        _applied_templates.pop(doc_id, None)
+        return {"applied": False, "document_id": doc_id, "template_id": None, "template": None}
+
+    return {
+        "applied": True,
+        "document_id": doc_id,
+        "template_id": template.id,
+        "template": template.model_dump(),
     }
 
 
@@ -1273,6 +1498,196 @@ async def chat_with_graph(project_id: str, req: ChatRequest):
         patch_proposals=response.patch_proposals,
         error=response.error,
     )
+
+
+# ─── Plugin manager ─────────────────────────────────────────────────────
+
+
+class PluginPatchRequest(BaseModel):
+    """Request body for PATCH /plugins/{id}.
+
+    Either `enabled` (toggle on/off) or `config` (update settings) may
+    be provided. Omitted fields are left unchanged.
+    """
+
+    enabled: bool | None = None
+    config: dict[str, Any] | None = None
+
+
+# In-memory plugin registry: the catalog of plugins available to install.
+# Each entry mirrors the RegistryPlugin shape returned by /plugins/registry.
+_REGISTRY_PLUGINS: list[dict[str, Any]] = [
+    {
+        "id": "cognitive-summary",
+        "name": "Cognitive Summary",
+        "description": "Generates a natural-language summary of the current CogGraph.",
+        "version": "1.0.0",
+        "author": "Wordis Team",
+        "homepage": "https://github.com/davidnichols-ops/jarvis-word",
+    },
+    {
+        "id": "auto-tag",
+        "name": "Auto Tagger",
+        "description": "Automatically tags nodes with semantic labels based on content.",
+        "version": "0.3.1",
+        "author": "Wordis Team",
+    },
+    {
+        "id": "graph-viz-plus",
+        "name": "GraphViz Plus",
+        "description": "Enhanced graph visualisation with layout algorithms and themes.",
+        "version": "2.1.0",
+        "author": "Community",
+        "homepage": "https://example.com/graphviz-plus",
+    },
+    {
+        "id": "export-bundle",
+        "name": "Export Bundle",
+        "description": "Batch-export graphs to multiple formats in one operation.",
+        "version": "1.2.0",
+        "author": "Wordis Team",
+    },
+]
+
+# Config schema for each registry plugin (keyed by plugin id).
+_PLUGIN_CONFIG_SCHEMAS: dict[str, list[dict[str, Any]]] = {
+    "cognitive-summary": [
+        {"key": "max_sentences", "label": "Max sentences", "type": "number", "default": 5,
+         "help": "Maximum number of sentences in the generated summary."},
+        {"key": "style", "label": "Summary style", "type": "select", "default": "concise",
+         "options": ["concise", "detailed", "bullet"], "help": "Output style for the summary."},
+    ],
+    "auto-tag": [
+        {"key": "confidence_threshold", "label": "Confidence threshold", "type": "number",
+         "default": 0.7, "help": "Minimum confidence to apply a tag."},
+        {"key": "auto_apply", "label": "Auto-apply tags", "type": "boolean", "default": False,
+         "help": "Apply tags automatically without user confirmation."},
+    ],
+    "graph-viz-plus": [
+        {"key": "layout", "label": "Layout algorithm", "type": "select", "default": "force",
+         "options": ["force", "hierarchical", "circular"]},
+        {"key": "theme", "label": "Visual theme", "type": "select", "default": "default",
+         "options": ["default", "dark", "light", "colorful"]},
+    ],
+    "export-bundle": [
+        {"key": "formats", "label": "Default formats (comma-separated)", "type": "string",
+         "default": "markdown,json", "help": "Formats to include in a bundle export."},
+    ],
+}
+
+# In-memory installed plugins: id -> plugin dict.
+_installed_plugins: dict[str, dict[str, Any]] = {}
+
+
+def _plugin_to_dict(plugin_id: str) -> dict[str, Any]:
+    """Return the public dict for an installed plugin."""
+    p = _installed_plugins[plugin_id]
+    enabled = p["enabled"]
+    has_error = p.get("error") is not None
+    if has_error:
+        status = "error"
+    elif enabled:
+        status = "active"
+    else:
+        status = "inactive"
+    return {
+        "id": p["id"],
+        "name": p["name"],
+        "description": p["description"],
+        "version": p["version"],
+        "author": p["author"],
+        "enabled": enabled,
+        "status": status,
+        "error": p.get("error"),
+        "config": p.get("config", {}),
+        "config_schema": _PLUGIN_CONFIG_SCHEMAS.get(plugin_id, []),
+    }
+
+
+@app.get("/plugins")
+async def list_plugins_endpoint():
+    """List all installed plugins."""
+    return {"plugins": [_plugin_to_dict(pid) for pid in _installed_plugins]}
+
+
+@app.get("/plugins/registry")
+async def list_registry_endpoint():
+    """List available plugins from the registry.
+
+    Each entry includes an `installed` flag indicating whether the
+    plugin is already installed locally.
+    """
+    installed_ids = set(_installed_plugins.keys())
+    plugins = []
+    for p in _REGISTRY_PLUGINS:
+        entry = dict(p)
+        entry["installed"] = p["id"] in installed_ids
+        plugins.append(entry)
+    return {"plugins": plugins}
+
+
+@app.post("/plugins/{plugin_id}/install")
+async def install_plugin_endpoint(plugin_id: str):
+    """Install a plugin from the registry by id."""
+    registry_entry = next((p for p in _REGISTRY_PLUGINS if p["id"] == plugin_id), None)
+    if registry_entry is None:
+        raise HTTPException(status_code=404, detail=f"Plugin {plugin_id} not found in registry")
+    if plugin_id in _installed_plugins:
+        raise HTTPException(status_code=409, detail=f"Plugin {plugin_id} is already installed")
+
+    # Build the default config from the schema.
+    schema = _PLUGIN_CONFIG_SCHEMAS.get(plugin_id, [])
+    default_config: dict[str, Any] = {}
+    for field in schema:
+        if "default" in field:
+            default_config[field["key"]] = field["default"]
+
+    _installed_plugins[plugin_id] = {
+        "id": registry_entry["id"],
+        "name": registry_entry["name"],
+        "description": registry_entry["description"],
+        "version": registry_entry["version"],
+        "author": registry_entry["author"],
+        "enabled": False,
+        "config": default_config,
+        "error": None,
+    }
+    bus.publish(Event(kind=EventKind.plugin_loaded, payload={"plugin_id": plugin_id, "action": "install"}))
+    return _plugin_to_dict(plugin_id)
+
+
+@app.delete("/plugins/{plugin_id}")
+async def uninstall_plugin_endpoint(plugin_id: str):
+    """Uninstall a plugin by id."""
+    if plugin_id not in _installed_plugins:
+        raise HTTPException(status_code=404, detail=f"Plugin {plugin_id} is not installed")
+    del _installed_plugins[plugin_id]
+    return {"uninstalled": True, "id": plugin_id}
+
+
+@app.patch("/plugins/{plugin_id}")
+async def patch_plugin_endpoint(plugin_id: str, req: PluginPatchRequest):
+    """Toggle a plugin's enabled state and/or update its configuration.
+
+    Accepts a JSON body with optional `enabled` (boolean) and `config`
+    (object) fields. Omitted fields are left unchanged.
+    """
+    if plugin_id not in _installed_plugins:
+        raise HTTPException(status_code=404, detail=f"Plugin {plugin_id} is not installed")
+
+    plugin = _installed_plugins[plugin_id]
+    if req.enabled is not None:
+        plugin["enabled"] = req.enabled
+        # Clear any prior error when re-enabling.
+        if req.enabled:
+            plugin["error"] = None
+    if req.config is not None:
+        # Merge the provided config over the existing one.
+        merged = dict(plugin.get("config", {}))
+        merged.update(req.config)
+        plugin["config"] = merged
+
+    return _plugin_to_dict(plugin_id)
 
 
 # ─── Static file serving (web UI) ───────────────────────────────────────
