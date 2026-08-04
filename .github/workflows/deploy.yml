@@ -12,7 +12,33 @@ on:
       - 'apps/web/**'
 
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install dependencies
+        working-directory: apps/web
+        run: npm ci
+
+      - name: Lint / typecheck
+        working-directory: apps/web
+        run: |
+          npm run build
+
+      - name: Test
+        working-directory: apps/web
+        run: npx vitest run
+
   deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
       contents: read
