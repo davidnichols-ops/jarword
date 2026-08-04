@@ -72,9 +72,11 @@ export function GoogleDriveConnect({
     try {
       // Server-side OAuth flow: Google redirects to the backend, which
       // exchanges the code and redirects the popup to our /callback page.
+      // The frontend callback URL is passed as the state parameter so
+      // Google sees a clean redirect_uri without query params.
       const frontendCallback = `${window.location.origin}/callback`
-      const backendRedirect = `https://jarword.fly.dev/auth/google/callback?redirect_uri=${encodeURIComponent(frontendCallback)}`
-      const { auth_url } = await api.getGoogleAuthUrl(backendRedirect)
+      const backendRedirect = 'https://jarword.fly.dev/auth/google/callback'
+      const { auth_url } = await api.getGoogleAuthUrl(backendRedirect, frontendCallback)
 
       const popup = window.open(auth_url, 'google-auth', 'width=500,height=650')
       if (!popup) {

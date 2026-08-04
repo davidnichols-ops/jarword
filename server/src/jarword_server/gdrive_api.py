@@ -156,23 +156,30 @@ async def google_callback(req: GoogleCallbackRequest):
 
 @router.get("/auth/google/callback")
 async def google_callback_get(
-    code: str = Query(..., description="OAuth authorization code"),
-    state: str = Query("", description="Opaque state parameter"),
+    code: str = Query("", description="OAuth authorization code"),
+    state: str = Query("", description="Frontend callback URL (passed through)"),
     error: str = Query("", description="OAuth error"),
-    redirect_uri: str = Query("", description="Frontend redirect URI"),
 ):
     """Handle the OAuth redirect from Google.
 
     Google redirects the browser here with ?code=XXX. We exchange the code
     server-side, store the tokens, then redirect the browser to the frontend
     callback page with the result. This avoids popup+postMessage issues.
+
+    The frontend callback URL is passed via the `state` parameter so that
+    Google sees a clean redirect_uri without query params.
     """
-    # Build the frontend callback URL.
-    frontend_callback = redirect_uri or "https://jarword.com/callback"
+    # The state parameter carries the frontend callback URL.
+    frontend_callback = state or "https://jarword.com/callback"
 
     if error:
         return RedirectResponse(
             url=f"{frontend_callback}?error={error}", status_code=302,
+        )
+
+    if not code:
+        return RedirectResponse(
+            url=f"{frontend_callback}?error=no_code", status_code=302,
         )
 
     auth = _get_auth()

@@ -173,8 +173,9 @@ export const api = {
     return fetchJSON('/auth/google/config')
   },
 
-  async getGoogleAuthUrl(redirectUri: string): Promise<{ auth_url: string }> {
-    return fetchJSON(`/auth/google/url?redirect_uri=${encodeURIComponent(redirectUri)}`)
+  async getGoogleAuthUrl(redirectUri: string, state?: string): Promise<{ auth_url: string }> {
+    const params = `redirect_uri=${encodeURIComponent(redirectUri)}${state ? `&state=${encodeURIComponent(state)}` : ''}`
+    return fetchJSON(`/auth/google/url?${params}`)
   },
 
   async exchangeGoogleCode(
