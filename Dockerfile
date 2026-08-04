@@ -14,8 +14,8 @@ COPY packages/ ./packages/
 COPY server/ ./server/
 COPY cli/ ./cli/
 
-# Install dependencies (no dev deps, no cache)
-RUN uv sync --no-dev --no-cache
+# Install all workspace packages and their dependencies
+RUN uv sync --all-packages --no-dev --no-cache
 
 # ─── Runtime stage ──────────────────────────────────────────────────────
 FROM python:3.12-slim
@@ -32,8 +32,8 @@ COPY server/ ./server/
 COPY cli/ ./cli/
 COPY tests/ ./tests/
 
-# Copy built frontend (if it exists — built in CI or locally before docker build)
-COPY apps/web/dist/ ./apps/web/dist/
+# Copy built frontend into the server's static directory
+COPY apps/web/dist/ ./server/src/wordis_server/static/
 
 # Set environment
 ENV PATH="/app/.venv/bin:$PATH"

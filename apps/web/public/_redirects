@@ -1,8 +1,6 @@
-# API calls → Fly.io backend
-/api/*  https://wordis-backend.fly.dev/:splat  200
-
-# Auth callbacks → Fly.io backend
-/auth/*  https://wordis-backend.fly.dev/:splat  200
+# Auth callback (static HTML page for OAuth popup)
+/auth/google/callback  /auth/google/callback.html  200
+/auth/google/callback/  /auth/google/callback.html  200
 
 # Docs (static files)
 /docs/*  /docs/:splat  200
