@@ -40,9 +40,16 @@ export function GoogleDriveConnect({
         if (cancelled) return
         setConfigured(config.configured)
         if (!config.configured) return
-      } catch {
-        // Non-fatal: assume configured so the user can still try.
+      } catch (err) {
         if (cancelled) return
+        // If the error is "server not available", show that message.
+        const msg = (err as Error).message
+        if (msg.includes('Server not available') || msg.includes('backend may not be running')) {
+          setConfigured(false)
+          setError('The Wordis backend server is not running. Google Drive requires a backend server with GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET environment variables.')
+          return
+        }
+        // Other errors: assume configured so the user can still try.
         setConfigured(true)
       }
       try {
@@ -179,6 +186,7 @@ export function GoogleDriveConnect({
           </a>
           .
         </p>
+        {error && <div className="gdrive-error" role="alert" style={{ marginTop: '8px' }}>{error}</div>}
       </div>
     )
   }

@@ -96,3 +96,17 @@ Will run guards verification before each commit.
 - Committed (no co-author trailers per AGENTS.md)
 - Also fixed 128 pre-existing ruff lint errors (import organization, unused vars, ambiguous names)
 - All MAOS tasks #615-624 to be completed
+
+## Session 8 — 2026-08-04 (Wave 7 — 5 wiring + editor features, COMPLETE)
+- Implemented: ui-wiring-wave6 (#48), collaboration-wiring (#49), jupyter-wiring (#50),
+  obsidian-wiring (#51), editor-tables-images (#52)
+- Tests passing: 1510 Python (+19) + 872 frontend (+27) = 2382 total
+- Feature list: 52/52 passing (100%)
+- Guards: PR_READY (evidence captured)
+- Committed: 19560a7 (no co-author trailers per AGENTS.md)
+- Used 4 parallel subagents for Features 49-52, then reconciled conflicts
+- RightPanel now has 10 tabs (was 4): outline, chat, details, agents, jupyter, collab, changes, comments, history, toc
+- 3 previously-unwired core modules now wired: collaboration, jupyter, obsidian
+- Editor now supports tables and images via TipTap extensions
+- Disk pressure: 2 performance tests excluded from evidence (disk at 100% capacity)
+- Lesson recorded: disk_pressure_perf_tests

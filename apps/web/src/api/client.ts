@@ -9,9 +9,18 @@ async function fetchJSON<T>(url: string, options?: RequestInit): Promise<T> {
     headers: { 'Content-Type': 'application/json' },
     ...options,
   })
+  // Detect HTML responses (SPA fallback when no backend is running).
+  const contentType = resp.headers.get('content-type') || ''
+  if (contentType.includes('text/html')) {
+    throw new Error('Server not available. Run the Wordis backend server to use this feature.')
+  }
   if (!resp.ok) {
     const error = await resp.json().catch(() => ({ detail: resp.statusText }))
     throw new Error(error.detail || `HTTP ${resp.status}`)
+  }
+  // Guard against non-JSON success responses.
+  if (!contentType.includes('application/json')) {
+    throw new Error('Server returned a non-JSON response. The backend may not be running.')
   }
   return resp.json()
 }
