@@ -343,93 +343,11 @@ body {
   line-height: 1;
 }
 
-/* ─── Keyboard help overlay ────────────────────────────────────── */
-.keyboard-help-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10000;
-  animation: fade-in 0.15s ease-out;
-}
+/* ─── Keyframes ─────────────────────────────────────────────────── */
 
 @keyframes fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
-}
-
-.keyboard-help-content {
-  background: var(--bg-panel);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  max-width: 500px;
-  width: 90%;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-}
-
-.keyboard-help-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border);
-}
-
-.keyboard-help-header h2 {
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  margin: 0;
-}
-
-.keyboard-help-body {
-  padding: 16px 20px;
-}
-
-.keyboard-help-body table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.keyboard-help-body th {
-  text-align: left;
-  font-size: var(--fs-xs);
-  text-transform: uppercase;
-  color: var(--text-faint);
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--border);
-}
-
-.keyboard-help-body td {
-  padding: 8px;
-  font-size: var(--fs-sm);
-  color: var(--text-dim);
-  border-bottom: 1px solid var(--border);
-}
-
-.keyboard-help-body td:first-child {
-  white-space: nowrap;
-  width: 120px;
-}
-
-.keyboard-help-body kbd {
-  display: inline-block;
-  padding: 2px 6px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  font-family: 'SF Mono', monospace;
-  font-size: var(--fs-xs);
-  color: var(--text);
-  margin-right: 2px;
-}
-
-.keyboard-help-hint {
-  margin-top: 12px;
-  font-size: var(--fs-sm);
-  color: var(--text-faint);
-  font-style: italic;
 }
 
 /* ─── Panes ─────────────────────────────────────────────────────── */

@@ -20,7 +20,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { BookOpen, Download, Plus, Search as SearchIcon, Trash2 } from 'lucide-react'
+import { BookOpen, Download, Library, Plus, Search as SearchIcon, Trash2 } from 'lucide-react'
 import {
   api,
   type CitationData,
@@ -30,9 +30,10 @@ import {
 } from '../api/client'
 import { useStore } from '../store'
 import { toast } from '../lib/toast'
+import { ZoteroImport } from './ZoteroImport'
 
 /** Internal sub-tab ids. */
-type SubTab = 'search' | 'saved'
+type SubTab = 'search' | 'saved' | 'zotero'
 
 /** Source filter options shown in the dropdown. */
 const SOURCE_OPTIONS: { value: CitationSource; label: string }[] = [
@@ -261,6 +262,18 @@ export function CitationManager({ projectId }: CitationManagerProps) {
           <BookOpen size={14} aria-hidden="true" />
           <span>Saved{saved.length > 0 ? ` (${saved.length})` : ''}</span>
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subTab === 'zotero'}
+          id="citation-tab-zotero"
+          aria-controls="citation-panel-zotero"
+          className={`citation-subtab${subTab === 'zotero' ? ' citation-subtab-active' : ''}`}
+          onClick={() => setSubTab('zotero')}
+        >
+          <Library size={14} aria-hidden="true" />
+          <span>Zotero</span>
+        </button>
       </div>
 
       {subTab === 'search' && (
@@ -359,6 +372,25 @@ export function CitationManager({ projectId }: CitationManagerProps) {
               Search CrossRef, arXiv, and Semantic Scholar
             </div>
           )}
+        </div>
+      )}
+
+      {subTab === 'zotero' && (
+        <div
+          id="citation-panel-zotero"
+          role="tabpanel"
+          aria-labelledby="citation-tab-zotero"
+          className="citation-panel"
+        >
+          <ZoteroImport
+            projectId={projectId}
+            onClose={() => setSubTab('search')}
+            onImported={(result) => {
+              toast.success(`Imported ${result.imported} Zotero reference(s)`)
+              reloadSaved()
+              setSubTab('saved')
+            }}
+          />
         </div>
       )}
 
