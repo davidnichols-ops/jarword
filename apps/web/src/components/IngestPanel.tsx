@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useStore } from '../store'
 import { FileUpload } from './FileUpload'
 import { LLMExtractorDialog } from './LLMExtractorDialog'
+import { ImportDialog } from './ImportDialog'
 
 export function IngestPanel() {
   const { ingestText, currentProject, loading } = useStore()
@@ -11,6 +12,7 @@ export function IngestPanel() {
   const [filename, setFilename] = useState('untitled.md')
   const [format, setFormat] = useState('md')
   const [showLLMExtractor, setShowLLMExtractor] = useState(false)
+  const [showImportDialog, setShowImportDialog] = useState(false)
 
   const handleIngest = async () => {
     if (!content.trim()) return
@@ -88,6 +90,24 @@ export function IngestPanel() {
       <LLMExtractorDialog
         open={showLLMExtractor}
         onClose={() => setShowLLMExtractor(false)}
+      />
+
+      <div className="ingest-divider" role="separator" aria-label="Or import files">
+        <span>or import files</span>
+      </div>
+
+      <button
+        type="button"
+        className="btn btn-secondary"
+        onClick={() => setShowImportDialog(true)}
+        aria-label="Open file import dialog"
+      >
+        Import files
+      </button>
+
+      <ImportDialog
+        open={showImportDialog}
+        onClose={() => setShowImportDialog(false)}
       />
     </div>
   )

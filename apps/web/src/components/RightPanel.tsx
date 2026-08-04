@@ -20,7 +20,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { List, MessageSquare, Info, Bot, Terminal, Users, GitBranch, MessageCircle, History, BookOpen, Brain, Search, SpellCheck } from 'lucide-react'
+import { List, MessageSquare, Info, Bot, Terminal, Users, GitBranch, MessageCircle, History, BookOpen, Brain, Search, SpellCheck, Quote, Activity, Eye, Filter } from 'lucide-react'
 import { useStore } from '../store'
 import { CognitivePanel } from './CognitivePanel'
 import { NodeDetailPanel } from './NodeDetailPanel'
@@ -36,12 +36,16 @@ import { TableOfContentsPanel } from './TableOfContentsPanel'
 import { ChatPanel } from './ChatPanel'
 import { SemanticSearch } from './SemanticSearch'
 import { SpellCheckPanel } from './SpellCheckPanel'
+import { BenchmarkReport } from './BenchmarkReport'
+import { CitationManager } from './CitationManager'
+import { NodeInspector } from './NodeInspector'
+import { GraphFilters, type GraphFilterMatch } from './GraphFilters'
 
 /** The right-panel tabs. */
-type TabId = 'outline' | 'chat' | 'cognitive' | 'details' | 'agents' | 'jupyter' | 'collab' | 'changes' | 'comments' | 'history' | 'toc' | 'semantic' | 'spellcheck'
+type TabId = 'outline' | 'chat' | 'cognitive' | 'details' | 'agents' | 'jupyter' | 'collab' | 'changes' | 'comments' | 'history' | 'toc' | 'semantic' | 'spellcheck' | 'benchmark' | 'citations' | 'inspector' | 'filters'
 
 /** Ordered list of tabs — used for cycling. */
-const TAB_ORDER: TabId[] = ['outline', 'chat', 'cognitive', 'details', 'agents', 'jupyter', 'collab', 'changes', 'comments', 'history', 'toc', 'semantic', 'spellcheck']
+const TAB_ORDER: TabId[] = ['outline', 'chat', 'cognitive', 'details', 'agents', 'jupyter', 'collab', 'changes', 'comments', 'history', 'toc', 'semantic', 'spellcheck', 'benchmark', 'citations', 'inspector', 'filters']
 
 const STORAGE_KEY = 'jarword-right-tab'
 
@@ -49,7 +53,7 @@ const STORAGE_KEY = 'jarword-right-tab'
 function readStoredTab(): TabId {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    const valid: TabId[] = ['outline', 'chat', 'cognitive', 'details', 'agents', 'jupyter', 'collab', 'changes', 'comments', 'history', 'toc', 'semantic', 'spellcheck']
+    const valid: TabId[] = ['outline', 'chat', 'cognitive', 'details', 'agents', 'jupyter', 'collab', 'changes', 'comments', 'history', 'toc', 'semantic', 'spellcheck', 'benchmark', 'citations', 'inspector', 'filters']
     if (valid.includes(raw as TabId)) return raw as TabId
   } catch {
     // localStorage may be unavailable — ignore.
@@ -80,6 +84,7 @@ export function RightPanel({ unreadCount = 0 }: RightPanelProps) {
   const view = useStore((s) => s.view)
   const refreshGraph = useStore((s) => s.refreshGraph)
   const selectNode = useStore((s) => s.selectNode)
+  const setSearchNodes = useStore((s) => s.setSearchNodes)
 
   const [activeTab, setActiveTab] = useState<TabId>(readStoredTab)
 
@@ -170,6 +175,10 @@ export function RightPanel({ unreadCount = 0 }: RightPanelProps) {
     { id: 'toc', label: 'TOC', icon: BookOpen },
     { id: 'semantic', label: 'Semantic', icon: Search },
     { id: 'spellcheck', label: 'Spellcheck', icon: SpellCheck },
+    { id: 'benchmark', label: 'Benchmark', icon: Activity },
+    { id: 'citations', label: 'Citations', icon: Quote },
+    { id: 'inspector', label: 'Inspector', icon: Eye },
+    { id: 'filters', label: 'Filters', icon: Filter },
   ]
 
   return (
@@ -396,6 +405,57 @@ export function RightPanel({ unreadCount = 0 }: RightPanelProps) {
             <SpellCheckPanel
               projectId={currentProject?.id ?? null}
               docId={currentDocument?.id ?? null}
+            />
+          </div>
+        )}
+
+        {activeTab === 'benchmark' && (
+          <div
+            id="right-panel-panel-benchmark"
+            role="tabpanel"
+            aria-labelledby="right-panel-tab-benchmark"
+            className="right-panel-tabpanel"
+          >
+            <BenchmarkReport visible />
+          </div>
+        )}
+
+        {activeTab === 'citations' && (
+          <div
+            id="right-panel-panel-citations"
+            role="tabpanel"
+            aria-labelledby="right-panel-tab-citations"
+            className="right-panel-tabpanel"
+          >
+            <CitationManager projectId={currentProject?.id ?? null} />
+          </div>
+        )}
+
+        {activeTab === 'inspector' && (
+          <div
+            id="right-panel-panel-inspector"
+            role="tabpanel"
+            aria-labelledby="right-panel-tab-inspector"
+            className="right-panel-tabpanel"
+          >
+            <NodeInspector />
+          </div>
+        )}
+
+        {activeTab === 'filters' && (
+          <div
+            id="right-panel-panel-filters"
+            role="tabpanel"
+            aria-labelledby="right-panel-tab-filters"
+            className="right-panel-tabpanel"
+          >
+            <GraphFilters
+              projectId={currentProject?.id}
+              nodes={currentGraph?.nodes ?? []}
+              edges={currentGraph?.edges ?? []}
+              availableKinds={Array.from(new Set(currentGraph?.nodes.map((n) => n.kind)))}
+              availableEdgeKinds={Array.from(new Set(currentGraph?.edges.map((e) => e.kind)))}
+              onFilteredChange={(match: GraphFilterMatch) => setSearchNodes(match.matchedNodeIds)}
             />
           </div>
         )}

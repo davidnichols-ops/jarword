@@ -1,6 +1,6 @@
 /** Component tests for RightPanel — tabbed right sidebar container.
  *
- * Verifies: thirteen tabs render, default tab is chat, tab switching shows the
+ * Verifies: seventeen tabs render, default tab is chat, tab switching shows the
  * correct panel, localStorage persistence, node-selection auto-switch,
  * node-deselection return, Cmd+Shift+O cycling, and tab badges.
  */
@@ -171,7 +171,7 @@ describe('RightPanel', () => {
     vi.restoreAllMocks()
   })
 
-  it('renders all 13 tabs: Outline, Chat, Cognitive, Details, Agents, Jupyter, Collaboration, Changes, Comments, History, TOC, Semantic, Spellcheck', () => {
+  it('renders all 17 tabs: Outline, Chat, Cognitive, Details, Agents, Jupyter, Collaboration, Changes, Comments, History, TOC, Semantic, Spellcheck, Benchmark, Citations, Inspector, Filters', () => {
     render(<RightPanel />)
     expect(screen.getByRole('tab', { name: /outline/i })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: /chat/i })).toBeInTheDocument()
@@ -186,6 +186,10 @@ describe('RightPanel', () => {
     expect(screen.getByRole('tab', { name: /toc/i })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: /semantic/i })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: /spellcheck/i })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /benchmark/i })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /citations/i })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /inspector/i })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /filters/i })).toBeInTheDocument()
   })
 
   it('default tab is chat', () => {
@@ -294,7 +298,8 @@ describe('RightPanel', () => {
     // Start on chat.
     expect(screen.getByRole('tab', { name: /chat/i })).toHaveAttribute('aria-selected', 'true')
     // TAB_ORDER: outline, chat, cognitive, details, agents, jupyter, collab,
-    //            changes, comments, history, toc, semantic, spellcheck
+    //            changes, comments, history, toc, semantic, spellcheck, benchmark,
+    //            citations, inspector, filters
     // First cycle: chat → cognitive.
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
     expect(screen.getByRole('tab', { name: /cognitive/i })).toHaveAttribute('aria-selected', 'true')
@@ -328,10 +333,22 @@ describe('RightPanel', () => {
     // Eleventh cycle: semantic → spellcheck.
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
     expect(screen.getByRole('tab', { name: /spellcheck/i })).toHaveAttribute('aria-selected', 'true')
-    // Twelfth cycle: spellcheck → outline.
+    // Twelfth cycle: spellcheck → benchmark.
+    fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
+    expect(screen.getByRole('tab', { name: /benchmark/i })).toHaveAttribute('aria-selected', 'true')
+    // Thirteenth cycle: benchmark → citations.
+    fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
+    expect(screen.getByRole('tab', { name: /citations/i })).toHaveAttribute('aria-selected', 'true')
+    // Fourteenth cycle: citations → inspector.
+    fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
+    expect(screen.getByRole('tab', { name: /inspector/i })).toHaveAttribute('aria-selected', 'true')
+    // Fifteenth cycle: inspector → filters.
+    fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
+    expect(screen.getByRole('tab', { name: /filters/i })).toHaveAttribute('aria-selected', 'true')
+    // Sixteenth cycle: filters → outline.
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
     expect(screen.getByRole('tab', { name: /outline/i })).toHaveAttribute('aria-selected', 'true')
-    // Thirteenth cycle: outline → chat (wraps around).
+    // Seventeenth cycle: outline → chat (wraps around).
     fireEvent.keyDown(window, { key: 'o', shiftKey: true, metaKey: true })
     expect(screen.getByRole('tab', { name: /chat/i })).toHaveAttribute('aria-selected', 'true')
   })
