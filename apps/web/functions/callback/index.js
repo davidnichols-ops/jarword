@@ -1,4 +1,7 @@
-<!DOCTYPE html>
+// OAuth callback page — served as a Pages Function at /callback
+// Google redirects here with ?code=... and we postMessage it to the parent window.
+export async function onRequestGet() {
+  const html = `<!DOCTYPE html>
 <html>
 <head>
   <title>Google Auth Callback</title>
@@ -46,4 +49,8 @@
     })();
   </script>
 </body>
-</html>
+</html>`;
+  return new Response(html, {
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+  });
+}
