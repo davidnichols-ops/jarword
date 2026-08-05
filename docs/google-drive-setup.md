@@ -171,6 +171,11 @@ GOOGLE_PICKER_API_KEY="your-picker-api-key"   # optional
 # Override this if you are proxying a local backend through a public tunnel.
 GOOGLE_REDIRECT_URI="https://jarword.fly.dev/auth/google/callback"
 
+# Optional — a long random secret for signing OAuth state. If unset, the server
+# falls back to GOOGLE_CLIENT_SECRET, but setting this is recommended for
+# production deployments.
+JARWORD_SECRET_KEY=""
+
 # Server
 JARWORD_SERVER_PORT=8000
 ```
@@ -182,6 +187,7 @@ export GOOGLE_CLIENT_ID="your-client-id.apps.googleusercontent.com"
 export GOOGLE_CLIENT_SECRET="your-client-secret"
 export GOOGLE_PICKER_API_KEY="your-picker-api-key"   # optional
 export GOOGLE_REDIRECT_URI="https://jarword.fly.dev/auth/google/callback"
+export JARWORD_SECRET_KEY=""
 ```
 
 > **Security:** Never commit `.env` to git. It is already in `.gitignore`.
@@ -201,8 +207,8 @@ uv run uvicorn server.app:app --reload --port 8000
 Verify the configuration is loaded by hitting the config endpoint:
 
 ```bash
-curl http://localhost:8000/auth/google/config
-# {"client_id":"your-client-id.apps.googleusercontent.com","configured":true,"picker_api_key":null}
+curl -H "X-Client-Id: your-client-id" http://localhost:8000/auth/google/config
+# {"configured":true,"picker_api_key":null,"redirect_uri":"https://jarword.fly.dev/auth/google/callback"}
 ```
 
 If `configured` is `false`, the env vars were not picked up — see
@@ -242,11 +248,11 @@ The server did not see `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. Check:
 
 The redirect URI sent to Google must exactly match one of the **Authorized
 redirect URIs** you configured in Step 6. Double-check the scheme (`http` vs
-`https`), the host, and the path (`/oauth/callback`). Common mistakes:
+`https`), the host, and the path (`/auth/google/callback`). Common mistakes:
 
-- Forgetting `http://localhost:5173/oauth/callback` for local dev.
+- Forgetting `http://localhost:5173/auth/google/callback` for local dev.
 - Using `https://jarword.pages.dev/auth/google/callback` instead of
-  `/oauth/callback`.
+  the backend callback `https://jarword.fly.dev/auth/google/callback`.
 
 ### `access_blocked` / `app not verified`
 
@@ -293,5 +299,6 @@ access to its data directory and that the user ID is stable across requests.
 | Env var: client secret     | `GOOGLE_CLIENT_SECRET`                           |
 | Env var: picker API key    | `GOOGLE_PICKER_API_KEY` (optional)               |
 | Env var: redirect URI      | `GOOGLE_REDIRECT_URI` (optional)                 |
+| Env var: state secret      | `JARWORD_SECRET_KEY` (optional)                  |
 | Env var: server port       | `JARWORD_SERVER_PORT`                             |
 | Config endpoint            | `GET /auth/google/config`                        |

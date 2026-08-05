@@ -28,7 +28,8 @@ def client(monkeypatch):
     # Build a minimal FastAPI app that includes only the Drive router.
     app = FastAPI()
     app.include_router(gdrive_api.router)
-    return TestClient(app)
+    # All Drive endpoints require the X-Client-Id header to match the URL user_id.
+    return TestClient(app, headers={"X-Client-Id": "u1"})
 
 
 @pytest.fixture
@@ -77,7 +78,7 @@ class TestGoogleCallback:
         resp = client.post("/auth/google/callback", json={
             "code": "valid-code",
             "redirect_uri": "http://localhost:5173/callback",
-            "user_id": "user-1",
+            "user_id": "u1",
         })
 
         assert resp.status_code == 200
@@ -96,7 +97,7 @@ class TestGoogleCallback:
         resp = client.post("/auth/google/callback", json={
             "code": "bad-code",
             "redirect_uri": "http://localhost:5173/callback",
-            "user_id": "user-1",
+            "user_id": "u1",
         })
 
         assert resp.status_code == 400
@@ -109,7 +110,7 @@ class TestGoogleCallback:
         resp = client.post("/auth/google/callback", json={
             "code": "code",
             "redirect_uri": "http://localhost:5173/callback",
-            "user_id": "user-1",
+            "user_id": "u1",
         })
 
         assert resp.status_code == 400
@@ -130,12 +131,12 @@ class TestGoogleCallback:
 
         resp = client.post("/auth/google/callback", json={
             "code": "c",
-            "redirect_uri": "uri",
-            "user_id": "fallback-user",
+            "redirect_uri": "http://localhost:5173/callback",
+            "user_id": "u1",
         })
 
         assert resp.status_code == 200
-        assert resp.json()["email"] == "fallback-user"
+        assert resp.json()["email"] == "u1"
 
 
 # ─── GET /auth/google/status/{user_id} ───────────────────────────────────
@@ -159,7 +160,7 @@ class TestGoogleStatus:
     def test_status_not_connected(self, client, mock_store):
         mock_store.get_tokens.return_value = None
 
-        resp = client.get("/auth/google/status/unknown-user")
+        resp = client.get("/auth/google/status/u1")
 
         assert resp.status_code == 200
         data = resp.json()
@@ -183,10 +184,11 @@ class TestGoogleDisconnect:
     def test_disconnect_not_connected(self, client, mock_auth, mock_store):
         mock_auth.revoke_token.return_value = False
 
-        resp = client.post("/auth/google/disconnect/unknown")
+        resp = client.post("/auth/google/disconnect/u1")
 
         assert resp.status_code == 404
         assert "No connected account" in resp.json()["detail"]
+        mock_auth.revoke_token.assert_called_once_with("u1")
 
 
 # ─── GET /auth/google/url ────────────────────────────────────────────────
@@ -198,23 +200,32 @@ class TestGoogleAuthUrl:
 
         resp = client.get("/auth/google/url", params={
             "redirect_uri": "http://localhost:5173/cb",
-            "state": "abc123",
+            "state": '{"callback": "http://localhost:5173/callback", "user_id": "u1"}',
         })
 
         assert resp.status_code == 200
         assert resp.json()["auth_url"].startswith("https://accounts.google.com")
-        mock_auth.get_auth_url.assert_called_once_with("http://localhost:5173/cb", "abc123")
+        call_args = mock_auth.get_auth_url.call_args[0]
+        assert call_args[0] == "http://localhost:5173/cb"
+        assert isinstance(call_args[1], str) and len(call_args[1]) > 0  # signed state
 
     def test_auth_url_without_state(self, client, mock_auth):
         mock_auth.get_auth_url.return_value = "https://accounts.google.com/auth"
 
-        resp = client.get("/auth/google/url", params={"redirect_uri": "http://localhost:5173/cb"})
+        resp = client.get("/auth/google/url", params={
+            "redirect_uri": "http://localhost:5173/cb",
+            "state": '{"callback": "http://localhost:5173/callback", "user_id": "u1"}',
+        })
 
         assert resp.status_code == 200
-        mock_auth.get_auth_url.assert_called_once_with("http://localhost:5173/cb", "")
+        call_args = mock_auth.get_auth_url.call_args[0]
+        assert call_args[0] == "http://localhost:5173/cb"
+        assert isinstance(call_args[1], str) and len(call_args[1]) > 0
 
     def test_auth_url_missing_redirect_uri(self, client):
-        resp = client.get("/auth/google/url")
+        resp = client.get("/auth/google/url", params={
+            "state": '{"callback": "http://localhost:5173/callback", "user_id": "u1"}',
+        })
         assert resp.status_code == 422
 
 
@@ -459,8 +470,8 @@ class TestMissingConfig:
 
         resp = client.post("/auth/google/callback", json={
             "code": "c",
-            "redirect_uri": "r",
-            "user_id": "u",
+            "redirect_uri": "http://localhost:5173/callback",
+            "user_id": "u1",
         })
 
         assert resp.status_code == 500
@@ -470,7 +481,10 @@ class TestMissingConfig:
         monkeypatch.delenv("GOOGLE_CLIENT_ID", raising=False)
         monkeypatch.delenv("GOOGLE_CLIENT_SECRET", raising=False)
 
-        resp = client.get("/auth/google/url", params={"redirect_uri": "r"})
+        resp = client.get("/auth/google/url", params={
+            "redirect_uri": "http://localhost:5173/cb",
+            "state": '{"callback": "http://localhost:5173/callback", "user_id": "u1"}',
+        })
 
         assert resp.status_code == 500
 
@@ -488,20 +502,22 @@ class TestMissingConfig:
 
 class TestGoogleConfig:
     def test_config_when_configured(self, client):
-        """When both env vars are set, configured is true and client_id is returned."""
+        """When both env vars are set, configured is true and no secrets are exposed."""
         resp = client.get("/auth/google/config")
 
         assert resp.status_code == 200
         data = resp.json()
         assert data["configured"] is True
-        assert data["client_id"] == "test-client-id"
+        # The OAuth client ID is no longer exposed by this endpoint.
+        assert "client_id" not in data
         # Client secret must never be exposed.
         assert "client_secret" not in data
         # picker_api_key is null when GOOGLE_PICKER_API_KEY is unset.
         assert data["picker_api_key"] is None
+        assert data["redirect_uri"] == "https://jarword.fly.dev/auth/google/callback"
 
     def test_config_when_not_configured(self, client, monkeypatch):
-        """With empty env vars, configured is false and client_id is empty."""
+        """With empty env vars, configured is false and client_id is not exposed."""
         monkeypatch.setenv("GOOGLE_CLIENT_ID", "")
         monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "")
 
@@ -510,7 +526,7 @@ class TestGoogleConfig:
         assert resp.status_code == 200
         data = resp.json()
         assert data["configured"] is False
-        assert data["client_id"] == ""
+        assert "client_id" not in data
         assert data["picker_api_key"] is None
 
     def test_config_returns_picker_api_key_when_set(self, client, monkeypatch):
@@ -523,6 +539,7 @@ class TestGoogleConfig:
         data = resp.json()
         assert data["configured"] is True
         assert data["picker_api_key"] == "AIza-test-key"
+        assert "client_id" not in data
 
     def test_config_does_not_require_token_store(self, client, mock_store):
         """The config endpoint must work even before any tokens exist."""
@@ -542,7 +559,9 @@ class TestGoogleConfig:
         resp = client.get("/auth/google/config")
 
         assert resp.status_code == 200
-        assert resp.json()["configured"] is False
+        data = resp.json()
+        assert data["configured"] is False
+        assert "client_id" not in data
 
 
 # ─── .env.example and setup guide ─────────────────────────────────────────

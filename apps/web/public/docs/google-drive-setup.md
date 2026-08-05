@@ -36,6 +36,8 @@ export GOOGLE_CLIENT_ID="your-client-id.apps.googleusercontent.com"
 export GOOGLE_CLIENT_SECRET="your-client-secret"
 # Public OAuth callback URL for this backend (production default):
 export GOOGLE_REDIRECT_URI="https://jarword.fly.dev/auth/google/callback"
+# Optional — a long random secret for signing OAuth state (recommended):
+export JARWORD_SECRET_KEY=""
 ```
 
 Add these to your `~/.zshrc`, `~/.bashrc`, or Fly.io secrets for persistence.
@@ -77,4 +79,4 @@ Check that your redirect URI matches exactly the backend callback:
 - Local dev: `http://localhost:8000/auth/google/callback`
 
 ### Using the deployed site (jarword.com)
-The production frontend proxies `/api` to `https://jarword.fly.dev`. Make sure the Fly.io backend has `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI` set as secrets.
+The production frontend proxies `/api` to `https://jarword.fly.dev`. Make sure the Fly.io backend has `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, and optionally `JARWORD_SECRET_KEY` set as secrets.

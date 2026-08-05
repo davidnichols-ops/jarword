@@ -50,7 +50,6 @@ beforeEach(() => {
   vi.mocked(getClientId).mockReturnValue('test-client-id')
   // Default: Google Drive is configured server-side.
   apiMock.getGoogleConfig.mockResolvedValue({
-    client_id: 'test-client-id.apps.googleusercontent.com',
     configured: true,
     picker_api_key: null,
   })
@@ -76,7 +75,6 @@ describe('GoogleDriveConnect', () => {
 
   it('shows setup message when Google Drive is not configured', async () => {
     apiMock.getGoogleConfig.mockResolvedValueOnce({
-      client_id: '',
       configured: false,
       picker_api_key: null,
     })
@@ -93,7 +91,6 @@ describe('GoogleDriveConnect', () => {
 
   it('shows connect button when configured', async () => {
     apiMock.getGoogleConfig.mockResolvedValueOnce({
-      client_id: 'test-client-id.apps.googleusercontent.com',
       configured: true,
       picker_api_key: null,
     })
