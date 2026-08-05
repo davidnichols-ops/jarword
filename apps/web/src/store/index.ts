@@ -85,6 +85,7 @@ interface JarwordState {
   clearError: () => void
   setError: (msg: string) => void
   refreshGraph: () => Promise<void>
+  resetWorkspace: () => void
   setView: (view: ViewMode) => void
   setUserLevel: (level: UserLevel) => void
   setEditor: (editor: Editor | null) => void
@@ -404,6 +405,21 @@ export const useStore = create<JarwordState>((set, get) => ({
       set({ error: msg })
       toast.error(`Failed to refresh graph: ${msg}`)
     }
+  },
+
+  resetWorkspace: () => {
+    set({
+      currentProject: null,
+      currentDocument: null,
+      currentGraph: null,
+      graphVersions: [],
+      selectedNode: null,
+      selectedNodes: [],
+      highlightedSpans: [],
+      canUndo: false,
+      canRedo: false,
+      view: 'document',
+    })
   },
 
   setView: (view: ViewMode) => {

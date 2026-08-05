@@ -7037,3 +7037,339 @@ body {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
+
+/* ─── App top bar (sticky universal search + brand + user hub) ───── */
+
+.app-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 56px;
+  padding: 0 16px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  box-shadow: var(--shadow-sm);
+}
+
+.topbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 8px;
+  margin-left: -8px;
+  border-radius: var(--radius);
+  transition: background 0.15s, transform 0.1s;
+}
+
+.topbar-brand:hover {
+  background: var(--bg-hover);
+  transform: translateY(-1px);
+}
+
+.topbar-brand:active {
+  transform: translateY(0);
+}
+
+.topbar-brand:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.topbar-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: #fff;
+  font-weight: 700;
+  font-size: var(--fs-md);
+}
+
+.topbar-brand-text {
+  letter-spacing: -0.3px;
+}
+
+.topbar-search-wrap {
+  flex: 1;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.topbar-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+}
+
+.topbar-search:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+
+.topbar-search:active {
+  transform: translateY(0);
+}
+
+.topbar-search:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.topbar-search-icon {
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
+
+.topbar-search-placeholder {
+  flex: 1;
+  color: var(--text-dim);
+}
+
+.topbar-search-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  font-family: 'SF Mono', 'Fira Code', Consolas, monospace;
+}
+
+.topbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ─── User hub (top-right profile menu) ──────────────────────────── */
+
+.user-hub {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.user-hub-bell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  color: var(--text-dim);
+  cursor: not-allowed;
+  opacity: 0.6;
+  transition: background 0.15s;
+}
+
+.user-hub-bell:disabled {
+  cursor: not-allowed;
+}
+
+.user-hub-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+.user-hub-trigger:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.user-hub-trigger:active {
+  transform: translateY(0);
+}
+
+.user-hub-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.user-hub-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+}
+
+.user-hub-name {
+  text-transform: capitalize;
+  font-weight: 500;
+}
+
+.user-hub-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 220px;
+  padding: 8px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  z-index: 30;
+  animation: fade-in 0.1s ease-out;
+}
+
+.user-hub-section {
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 4px;
+}
+
+.user-hub-section-title {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-faint);
+  margin-bottom: 6px;
+}
+
+.user-hub-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.user-hub-item:hover {
+  background: var(--bg-hover);
+}
+
+.user-hub-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Ensure the theme toggle fits inside the user hub dropdown. */
+.user-hub-section .theme-toggle {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+}
+
+.user-hub-section .theme-toggle-btn {
+  flex: 1;
+}
+
+/* ─── Skeleton loading blocks ────────────────────────────────────── */
+
+.skeleton {
+  padding: 12px;
+}
+
+.skeleton-label {
+  font-size: var(--fs-sm);
+  color: var(--text-faint);
+  margin-bottom: 10px;
+}
+
+.skeleton-line {
+  height: 12px;
+  margin-bottom: 10px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--bg-elevated) 0%,
+    var(--bg-hover) 50%,
+    var(--bg-elevated) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ─── Enhanced interaction feedback ──────────────────────────────── */
+
+button,
+[role='button'],
+.view-switcher-btn,
+.sidebar-doc-item,
+.sidebar-project-item {
+  transition: background 0.15s, color 0.15s, transform 0.1s, box-shadow 0.15s;
+}
+
+button:hover:not(:disabled),
+[role='button']:hover:not([aria-disabled='true']),
+.view-switcher-btn:hover,
+.sidebar-doc-item:hover,
+.sidebar-project-item:hover {
+  transform: translateY(-1px);
+}
+
+button:active:not(:disabled),
+[role='button']:active:not([aria-disabled='true']),
+.view-switcher-btn:active,
+.sidebar-doc-item:active,
+.sidebar-project-item:active {
+  transform: translateY(0);
+}
+
+/* ─── View switcher (icon-only, clean toolbar) ───────────────────── */
+
+.view-switcher-btn {
+  justify-content: center;
+  padding: 6px 10px;
+  min-width: 34px;
+}

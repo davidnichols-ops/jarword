@@ -131,6 +131,13 @@ export function CommandPalette() {
     return () => window.removeEventListener('keydown', handler)
   }, [])
 
+  // Open via custom event (from the top-bar search trigger).
+  useEffect(() => {
+    const handler = () => setOpen(true)
+    window.addEventListener('jarword:open-command-palette', handler)
+    return () => window.removeEventListener('jarword:open-command-palette', handler)
+  }, [])
+
   // Load recent items + documents when opening
   useEffect(() => {
     if (open) {
