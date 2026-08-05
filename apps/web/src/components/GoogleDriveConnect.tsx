@@ -10,7 +10,7 @@
  */
 
 import { useEffect, useState, useCallback, useRef } from 'react'
-import { api } from '../api/client'
+import { api, getClientId } from '../api/client'
 import { Loader2 } from 'lucide-react'
 
 export interface GoogleDriveConnectProps {
@@ -20,7 +20,7 @@ export interface GoogleDriveConnectProps {
 }
 
 export function GoogleDriveConnect({
-  userId = 'local-user',
+  userId = getClientId(),
   onConnected,
   onDisconnected,
 }: GoogleDriveConnectProps) {
@@ -29,7 +29,23 @@ export function GoogleDriveConnect({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [configured, setConfigured] = useState<boolean | null>(null)
+  const [redirectUri, setRedirectUri] = useState<string>('')
   const messageHandlerRef = useRef<((e: MessageEvent) => void) | null>(null)
+  const pollRef = useRef<number | null>(null)
+
+  // Clean up any leftover popup listeners/intervals when the component unmounts.
+  useEffect(() => {
+    return () => {
+      if (messageHandlerRef.current) {
+        window.removeEventListener('message', messageHandlerRef.current)
+        messageHandlerRef.current = null
+      }
+      if (pollRef.current) {
+        window.clearInterval(pollRef.current)
+        pollRef.current = null
+      }
+    }
+  }, [])
 
   // Check Google Drive configuration + connection status on mount.
   useEffect(() => {
@@ -39,6 +55,7 @@ export function GoogleDriveConnect({
         const config = await api.getGoogleConfig()
         if (cancelled) return
         setConfigured(config.configured)
+        setRedirectUri(config.redirect_uri || '')
         if (!config.configured) return
       } catch (err) {
         if (cancelled) return
@@ -72,11 +89,13 @@ export function GoogleDriveConnect({
     try {
       // Server-side OAuth flow: Google redirects to the backend, which
       // exchanges the code and redirects the popup to our /callback page.
-      // The frontend callback URL is passed as the state parameter so
-      // Google sees a clean redirect_uri without query params.
+      // The frontend callback URL and per-client user_id are passed in the
+      // state parameter so Google sees a clean redirect_uri without query params
+      // and tokens stay isolated per browser.
       const frontendCallback = `${window.location.origin}/callback`
-      const backendRedirect = 'https://jarword.fly.dev/auth/google/callback'
-      const { auth_url } = await api.getGoogleAuthUrl(backendRedirect, frontendCallback)
+      const backendRedirect = redirectUri || 'https://jarword.fly.dev/auth/google/callback'
+      const state = JSON.stringify({ callback: frontendCallback, user_id: userId })
+      const { auth_url } = await api.getGoogleAuthUrl(backendRedirect, state)
 
       const popup = window.open(auth_url, 'google-auth', 'width=500,height=650')
       if (!popup) {
@@ -98,11 +117,19 @@ export function GoogleDriveConnect({
         messageHandlerRef.current = null
 
         if (data.error) {
+          if (pollRef.current) {
+            window.clearInterval(pollRef.current)
+            pollRef.current = null
+          }
           setError(`Authentication failed: ${data.error}`)
           setLoading(false)
           return
         }
         if (data.status === 'success') {
+          if (pollRef.current) {
+            window.clearInterval(pollRef.current)
+            pollRef.current = null
+          }
           setConnected(true)
           setEmail(data.email || '')
           onConnected?.(data.email || '')
@@ -140,9 +167,10 @@ export function GoogleDriveConnect({
       window.addEventListener('message', handler)
 
       // Detect popup closed manually before completing.
-      const poll = window.setInterval(() => {
+      pollRef.current = window.setInterval(() => {
         if (popup.closed) {
-          window.clearInterval(poll)
+          window.clearInterval(pollRef.current || undefined)
+          pollRef.current = null
           if (messageHandlerRef.current) {
             window.removeEventListener('message', messageHandlerRef.current)
             messageHandlerRef.current = null

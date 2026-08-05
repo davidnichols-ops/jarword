@@ -12,6 +12,7 @@ If either is unset, endpoints that require them return HTTP 500.
 
 from __future__ import annotations
 
+import json
 import os
 import tempfile
 from pathlib import Path
@@ -33,10 +34,25 @@ router = APIRouter()
 # ─── Configuration ────────────────────────────────────────────────────────
 
 ALLOWED_ORIGINS = [
+    "https://jarword.com",
+    "https://www.jarword.com",
     "https://jarword.pages.dev",
     "http://localhost:5173",
     "http://localhost:5174",
 ]
+
+
+def _get_redirect_uri() -> str:
+    """Public OAuth callback URL for this backend.
+
+    Defaults to the Fly.io backend URL so the deployed jarword.com frontend
+    works out of the box. Override with ``GOOGLE_REDIRECT_URI`` for local
+    tunnels or custom deployments.
+    """
+    return os.environ.get(
+        "GOOGLE_REDIRECT_URI",
+        "https://jarword.fly.dev/auth/google/callback",
+    )
 
 
 def _get_credentials() -> tuple[str, str]:
@@ -121,6 +137,7 @@ async def google_config():
         "client_id": client_id,
         "configured": configured,
         "picker_api_key": picker_api_key or None,
+        "redirect_uri": _get_redirect_uri() if configured else None,
     }
 
 
@@ -157,20 +174,32 @@ async def google_callback(req: GoogleCallbackRequest):
 @router.get("/auth/google/callback")
 async def google_callback_get(
     code: str = Query("", description="OAuth authorization code"),
-    state: str = Query("", description="Frontend callback URL (passed through)"),
+    state: str = Query("", description="Frontend callback URL and user_id (JSON or legacy URL)"),
     error: str = Query("", description="OAuth error"),
 ):
     """Handle the OAuth redirect from Google.
 
     Google redirects the browser here with ?code=XXX. We exchange the code
     server-side, store the tokens, then redirect the browser to the frontend
-    callback page with the result. This avoids popup+postMessage issues.
+    callback page with the result.
 
-    The frontend callback URL is passed via the `state` parameter so that
-    Google sees a clean redirect_uri without query params.
+    ``state`` is a JSON object ``{"callback": "<frontend callback>", "user_id": "<client-id>"}``
+    so the popup can return to the right origin and tokens are isolated per
+    browser client. Legacy plain-URL states still default to ``local-user``.
     """
-    # The state parameter carries the frontend callback URL.
-    frontend_callback = state or "https://jarword.com/callback"
+    frontend_callback = "https://jarword.com/callback"
+    user_id = "local-user"
+    if state:
+        try:
+            parsed_state = json.loads(state)
+            if isinstance(parsed_state, dict):
+                frontend_callback = parsed_state.get("callback") or frontend_callback
+                user_id = parsed_state.get("user_id") or user_id
+            else:
+                frontend_callback = state
+        except Exception:  # noqa: BLE001
+            # Legacy state was a raw frontend callback URL.
+            frontend_callback = state
 
     if error:
         return RedirectResponse(
@@ -184,7 +213,7 @@ async def google_callback_get(
 
     auth = _get_auth()
     try:
-        tokens = auth.exchange_code(code, "https://jarword.fly.dev/auth/google/callback")
+        tokens = auth.exchange_code(code, _get_redirect_uri())
     except Exception as e:  # noqa: BLE001
         return RedirectResponse(
             url=f"{frontend_callback}?error=code_exchange_failed:{e}",
@@ -205,7 +234,6 @@ async def google_callback_get(
     except Exception:  # noqa: BLE001
         email = ""
 
-    user_id = "local-user"
     tokens["email"] = email or user_id
     _get_token_store().save_tokens(user_id, tokens)
 
@@ -304,11 +332,9 @@ async def download_drive_file(
 
     try:
         if is_google_doc:
-            export_mime = EXPORT_MIME_TYPES.get(format or "markdown", "text/markdown")
+            fmt, export_mime, suffix = _export_settings_for_mime(mime_type, format)
             content = client.export_file(user_id, file_id, mime_type=export_mime)
-            # Map export format to a sensible media type.
             media_type = export_mime
-            suffix = _suffix_for_format(format or "markdown")
         else:
             content = client.download_file(user_id, file_id)
             media_type = mime_type or "application/octet-stream"
@@ -335,7 +361,28 @@ def _suffix_for_format(fmt: str) -> str:
         "text": ".txt",
         "pdf": ".pdf",
         "docx": ".docx",
+        "csv": ".csv",
     }.get(fmt, ".md")
+
+
+def _export_settings_for_mime(mime_type: str, requested_format: str | None = None) -> tuple[str, str, str]:
+    """Pick export format name, MIME type, and file suffix for a Google Drive file.
+
+    ``requested_format`` overrides the default when supplied by the caller.
+    """
+    if requested_format:
+        export_mime = EXPORT_MIME_TYPES.get(requested_format, "text/markdown")
+        return requested_format, export_mime, _suffix_for_format(requested_format)
+
+    google_apps_kind = mime_type.split(".")[-1] if mime_type.startswith("application/vnd.google-apps.") else ""
+    kind_to_format = {
+        "document": "markdown",
+        "spreadsheet": "csv",
+        "presentation": "text",
+    }
+    fmt = kind_to_format.get(google_apps_kind, "markdown")
+    export_mime = EXPORT_MIME_TYPES.get(fmt, "text/markdown")
+    return fmt, export_mime, _suffix_for_format(fmt)
 
 
 # ─── Import endpoint ──────────────────────────────────────────────────────
@@ -375,9 +422,8 @@ async def import_drive_file(
 
     try:
         if is_google_doc:
-            export_mime = EXPORT_MIME_TYPES.get(format or "markdown", "text/markdown")
+            fmt, export_mime, suffix = _export_settings_for_mime(mime_type, format)
             content = client.export_file(user_id, file_id, mime_type=export_mime)
-            suffix = _suffix_for_format(format or "markdown")
         else:
             content = client.download_file(user_id, file_id)
             suffix = Path(name).suffix or ".bin"

@@ -6,6 +6,7 @@
  */
 
 import { useState, useCallback, useEffect, useRef } from 'react'
+import { getClientId } from '../api/client'
 import { GoogleDriveConnect } from './GoogleDriveConnect'
 import { GoogleDrivePicker } from './GoogleDrivePicker'
 import { useFocusTrap } from '../hooks/useFocusTrap'
@@ -17,7 +18,7 @@ export interface GoogleDriveImportProps {
   onImported?: (results: { document_id: string; graph_id: string }[]) => void
 }
 
-export function GoogleDriveImport({ userId = 'local-user', projectId, onClose, onImported }: GoogleDriveImportProps) {
+export function GoogleDriveImport({ userId = getClientId(), projectId, onClose, onImported }: GoogleDriveImportProps) {
   const [connected, setConnected] = useState(false)
   const importRef = useRef<HTMLDivElement>(null)
 
