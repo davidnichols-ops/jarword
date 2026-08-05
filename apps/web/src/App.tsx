@@ -33,6 +33,7 @@ import { MobileTabBar } from './components/MobileTabBar'
 import { useViewport } from './hooks/useViewport'
 import { isOnboarded, resetOnboarding } from './lib/onboarding'
 import './App.css'
+import './modals.css'
 
 // Heavy components are lazy-loaded so their vendor deps (Fortune-sheet,
 // React Flow, etc.) are only fetched when actually needed.
