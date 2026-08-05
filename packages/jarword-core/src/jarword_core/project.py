@@ -47,12 +47,13 @@ class Project(BaseModel):
         return GraphStore(self.db_path)
 
 
-def create_project(path: str | Path, name: str | None = None) -> Project:
+def create_project(path: str | Path, name: str | None = None, project_id: str | None = None) -> Project:
     """Create a new Jarword project at the given path."""
     path = Path(path).resolve()
     path.mkdir(parents=True, exist_ok=True)
 
     project = Project(
+        id=project_id or f"proj_{uuid.uuid4().hex[:12]}",
         name=name or path.name,
         path=str(path),
     )

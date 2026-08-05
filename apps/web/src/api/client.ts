@@ -3,11 +3,40 @@
 import type { CogGraph, Document, Edge, IngestResponse, Node, PatchResponse, ProjectInfo } from '../types'
 
 const API_BASE = '/api'
+const CLIENT_ID_KEY = 'jarword-client-id'
+
+function getClientId(): string {
+  try {
+    let id = localStorage.getItem(CLIENT_ID_KEY)
+    if (!id) {
+      id =
+        typeof crypto !== 'undefined' && 'randomUUID' in crypto
+          ? crypto.randomUUID()
+          : `client-${Date.now()}-${Math.random().toString(36).slice(2)}`
+      localStorage.setItem(CLIENT_ID_KEY, id)
+    }
+    return id
+  } catch {
+    return 'test-client'
+  }
+}
+
+function clientHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  return { 'X-Client-Id': getClientId(), ...extra }
+}
 
 async function fetchJSON<T>(url: string, options?: RequestInit): Promise<T> {
+  const headers = new Headers(clientHeaders())
+  if (options?.headers) {
+    const extra = new Headers(options.headers)
+    extra.forEach((value, key) => headers.set(key, value))
+  }
+  if (!headers.has('Content-Type') && (!options?.body || typeof options.body === 'string')) {
+    headers.set('Content-Type', 'application/json')
+  }
   const resp = await fetch(`${API_BASE}${url}`, {
-    headers: { 'Content-Type': 'application/json' },
     ...options,
+    headers,
   })
   // Detect HTML responses (SPA fallback when no backend is running).
   const contentType = resp.headers.get('content-type') || ''
@@ -141,6 +170,7 @@ export const api = {
     formData.append('file', file)
     const resp = await fetch(`${API_BASE}/projects/${projectId}/documents/upload-async`, {
       method: 'POST',
+      headers: clientHeaders(),
       body: formData,
     })
     if (!resp.ok) {
@@ -790,6 +820,7 @@ export const api = {
     formData.append('file', file)
     const resp = await fetch(`${API_BASE}/projects/${projectId}/ingest-file`, {
       method: 'POST',
+      headers: clientHeaders(),
       body: formData,
     })
     if (!resp.ok) {

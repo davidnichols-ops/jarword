@@ -138,7 +138,7 @@ export default function App() {
   // ── Sidebar pane: project selector + document tree + import ──
   const sidebar = (
     <>
-      <Sidebar onImportGoogleDrive={() => setShowGdriveImport(true)} />
+      <Sidebar />
       {currentProject && <IngestPanel />}
     </>
   )

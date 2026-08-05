@@ -21,7 +21,6 @@ const { apiMock } = vi.hoisted(() => ({
     listDocuments: vi.fn(),
     getDocument: vi.fn(),
     ingestText: vi.fn(),
-    uploadFileAsync: vi.fn(),
     getHeadGraph: vi.fn(),
     getTimeline: vi.fn(),
   },
@@ -99,12 +98,6 @@ describe('Sidebar', () => {
     expect(screen.getByText('alpha.md')).toBeInTheDocument()
     expect(screen.getByText('beta.txt')).toBeInTheDocument()
     expect(screen.getByText('gamma.json')).toBeInTheDocument()
-  })
-
-  it('renders import buttons in the footer', () => {
-    render(<Sidebar />)
-    expect(screen.getByRole('button', { name: 'Import from Google Drive' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Import file' })).toBeInTheDocument()
   })
 
   it('renders the search input', () => {
@@ -198,16 +191,6 @@ describe('Sidebar', () => {
     render(<Sidebar />)
     await user.type(screen.getByLabelText('Search documents'), 'zzzzz')
     expect(screen.getByText('No documents match your search')).toBeInTheDocument()
-  })
-
-  // ── Import ──
-
-  it('Import from Google Drive button calls onImportGoogleDrive', async () => {
-    const user = userEvent.setup()
-    const onImport = vi.fn()
-    render(<Sidebar onImportGoogleDrive={onImport} />)
-    await user.click(screen.getByRole('button', { name: 'Import from Google Drive' }))
-    expect(onImport).toHaveBeenCalled()
   })
 
   // ── Collapsed mode ──

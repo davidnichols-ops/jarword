@@ -20,7 +20,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { List, MessageSquare, Info, Bot, Terminal, Users, GitBranch, MessageCircle, History, BookOpen, Brain, Search, SpellCheck, Quote, Activity, Eye, Filter } from 'lucide-react'
+import { List, MessageSquare, Info, Bot, Terminal, Users, GitBranch, MessageCircle, History, BookOpen, Brain, Search, SpellCheck, Quote, Activity } from 'lucide-react'
 import { useStore } from '../store'
 import { CognitivePanel } from './CognitivePanel'
 import { NodeDetailPanel } from './NodeDetailPanel'
@@ -38,14 +38,12 @@ import { SemanticSearch } from './SemanticSearch'
 import { SpellCheckPanel } from './SpellCheckPanel'
 import { BenchmarkReport } from './BenchmarkReport'
 import { CitationManager } from './CitationManager'
-import { NodeInspector } from './NodeInspector'
-import { GraphFilters, type GraphFilterMatch } from './GraphFilters'
 
 /** The right-panel tabs. */
-type TabId = 'outline' | 'chat' | 'cognitive' | 'details' | 'agents' | 'jupyter' | 'collab' | 'changes' | 'comments' | 'history' | 'toc' | 'semantic' | 'spellcheck' | 'benchmark' | 'citations' | 'inspector' | 'filters'
+type TabId = 'outline' | 'chat' | 'cognitive' | 'details' | 'agents' | 'jupyter' | 'collab' | 'changes' | 'comments' | 'history' | 'toc' | 'semantic' | 'spellcheck' | 'benchmark' | 'citations'
 
 /** Ordered list of tabs — used for cycling. */
-const TAB_ORDER: TabId[] = ['outline', 'chat', 'cognitive', 'details', 'agents', 'jupyter', 'collab', 'changes', 'comments', 'history', 'toc', 'semantic', 'spellcheck', 'benchmark', 'citations', 'inspector', 'filters']
+const TAB_ORDER: TabId[] = ['outline', 'chat', 'cognitive', 'details', 'agents', 'jupyter', 'collab', 'changes', 'comments', 'history', 'toc', 'semantic', 'spellcheck', 'benchmark', 'citations']
 
 const STORAGE_KEY = 'jarword-right-tab'
 
@@ -53,7 +51,7 @@ const STORAGE_KEY = 'jarword-right-tab'
 function readStoredTab(): TabId {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    const valid: TabId[] = ['outline', 'chat', 'cognitive', 'details', 'agents', 'jupyter', 'collab', 'changes', 'comments', 'history', 'toc', 'semantic', 'spellcheck', 'benchmark', 'citations', 'inspector', 'filters']
+    const valid: TabId[] = ['outline', 'chat', 'cognitive', 'details', 'agents', 'jupyter', 'collab', 'changes', 'comments', 'history', 'toc', 'semantic', 'spellcheck', 'benchmark', 'citations']
     if (valid.includes(raw as TabId)) return raw as TabId
   } catch {
     // localStorage may be unavailable — ignore.
@@ -84,7 +82,6 @@ export function RightPanel({ unreadCount = 0 }: RightPanelProps) {
   const view = useStore((s) => s.view)
   const refreshGraph = useStore((s) => s.refreshGraph)
   const selectNode = useStore((s) => s.selectNode)
-  const setSearchNodes = useStore((s) => s.setSearchNodes)
 
   const [activeTab, setActiveTab] = useState<TabId>(readStoredTab)
 
@@ -177,8 +174,6 @@ export function RightPanel({ unreadCount = 0 }: RightPanelProps) {
     { id: 'spellcheck', label: 'Spellcheck', icon: SpellCheck },
     { id: 'benchmark', label: 'Benchmark', icon: Activity },
     { id: 'citations', label: 'Citations', icon: Quote },
-    { id: 'inspector', label: 'Inspector', icon: Eye },
-    { id: 'filters', label: 'Filters', icon: Filter },
   ]
 
   return (
@@ -428,35 +423,6 @@ export function RightPanel({ unreadCount = 0 }: RightPanelProps) {
             className="right-panel-tabpanel"
           >
             <CitationManager projectId={currentProject?.id ?? null} />
-          </div>
-        )}
-
-        {activeTab === 'inspector' && (
-          <div
-            id="right-panel-panel-inspector"
-            role="tabpanel"
-            aria-labelledby="right-panel-tab-inspector"
-            className="right-panel-tabpanel"
-          >
-            <NodeInspector />
-          </div>
-        )}
-
-        {activeTab === 'filters' && (
-          <div
-            id="right-panel-panel-filters"
-            role="tabpanel"
-            aria-labelledby="right-panel-tab-filters"
-            className="right-panel-tabpanel"
-          >
-            <GraphFilters
-              projectId={currentProject?.id}
-              nodes={currentGraph?.nodes ?? []}
-              edges={currentGraph?.edges ?? []}
-              availableKinds={Array.from(new Set(currentGraph?.nodes.map((n) => n.kind)))}
-              availableEdgeKinds={Array.from(new Set(currentGraph?.edges.map((e) => e.kind)))}
-              onFilteredChange={(match: GraphFilterMatch) => setSearchNodes(match.matchedNodeIds)}
-            />
           </div>
         )}
       </div>

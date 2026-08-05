@@ -16,9 +16,11 @@ from __future__ import annotations
 
 import asyncio
 import json as json_module
+import os
 import re
 import tempfile
 import time
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -36,7 +38,7 @@ try:
 except ImportError:  # pragma: no cover - python-dotenv is a declared dep
     pass
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi import Query as FastQuery
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
@@ -87,7 +89,7 @@ from jarword_core.graph_operations import (
 from jarword_core.jupyter import CodeExecutor, JupyterKernelManager
 from jarword_core.obsidian import ObsidianExporter, ObsidianImporter
 from jarword_core.orchestrator import CognitiveOrchestrator
-from jarword_core.project import Project, create_project
+from jarword_core.project import Project, create_project, open_project
 from jarword_core.query import Query
 from jarword_core.table_of_contents import generate_toc, toc_to_dict
 from jarword_core.templates import Template, TemplateSection, default_registry
@@ -143,6 +145,44 @@ _EXPORT_FORMATS: dict[str, tuple[str, str]] = {
     "mermaid": ("text/plain", "mmd"),
     "csv": ("text/csv", "csv"),
 }
+
+
+def _data_dir() -> Path:
+    """Root directory for project storage."""
+    return Path(os.environ.get("JARWORD_DATA_DIR", ".")).resolve()
+
+
+def _sanitize_client_id(client_id: str | None) -> str | None:
+    """Strip and validate a client ID sent by the browser."""
+    if not client_id:
+        return None
+    client_id = client_id.strip()
+    if not client_id:
+        return None
+    # Allow only URL-safe, filesystem-safe characters and cap length.
+    client_id = re.sub(r"[^a-zA-Z0-9_.-]", "", client_id)
+    return client_id[:64] or None
+
+
+def _client_project_dir(client_id: str, raw_path: str) -> Path:
+    """Resolve a per-client project directory, preventing path traversal."""
+    safe_name = Path(raw_path).name or "project"
+    return _data_dir() / "clients" / client_id / safe_name
+
+
+def _load_client_projects(client_id: str) -> None:
+    """Open all projects stored for a given client and register them."""
+    client_dir = _data_dir() / "clients" / client_id
+    if not client_dir.exists():
+        return
+    for path in client_dir.iterdir():
+        if not path.is_dir() or not (path / ".jarword" / "db.sqlite").exists():
+            continue
+        try:
+            project = open_project(path)
+        except Exception:
+            continue
+        _projects_by_id[project.id] = project
 
 
 def _get_project(project_id: str) -> Project:
@@ -265,20 +305,40 @@ class ProjectInfo(BaseModel):
 # ─── Project endpoints ──────────────────────────────────────────────────
 
 @app.post("/projects", response_model=ProjectInfo)
-async def create_project_endpoint(req: CreateProjectRequest):
+async def create_project_endpoint(req: CreateProjectRequest, request: Request):
     """Create a new Jarword project."""
-    project = create_project(req.path, req.name)
+    client_id = _sanitize_client_id(request.headers.get("x-client-id"))
+    raw_path = Path(req.path)
+
+    if client_id:
+        project_dir = _client_project_dir(client_id, req.path)
+        project_id = f"{client_id}:proj_{uuid.uuid4().hex[:12]}"
+    elif raw_path.is_absolute():
+        project_dir = raw_path
+        project_id = None
+    else:
+        project_dir = _data_dir() / (req.path or "project")
+        project_id = None
+
+    project = create_project(project_dir, req.name or project_dir.name, project_id=project_id)
     _projects_by_id[project.id] = project
-    bus.publish(Event(kind=EventKind.project_created, payload={"project_id": project.id, "path": req.path}))
+    bus.publish(Event(kind=EventKind.project_created, payload={"project_id": project.id, "path": str(project_dir)}))
     return ProjectInfo(id=project.id, name=project.name, path=project.path, created_at=project.created_at)
 
 
 @app.get("/projects", response_model=list[ProjectInfo])
-async def list_projects_endpoint():
-    """List all open projects."""
+async def list_projects_endpoint(request: Request):
+    """List projects visible to the current client."""
+    client_id = _sanitize_client_id(request.headers.get("x-client-id"))
+    if client_id:
+        _load_client_projects(client_id)
+        prefix = f"{client_id}:"
+        projects = [p for p in _projects_by_id.values() if p.id.startswith(prefix)]
+    else:
+        projects = list(_projects_by_id.values())
     return [
         ProjectInfo(id=p.id, name=p.name, path=p.path, created_at=p.created_at)
-        for p in _projects_by_id.values()
+        for p in projects
     ]
 
 

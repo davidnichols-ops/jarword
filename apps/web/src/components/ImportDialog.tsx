@@ -31,7 +31,7 @@ import { useStore } from '../store'
 import { toast } from '../lib/toast'
 
 /** Supported file extensions (lowercase, with leading dot). */
-const SUPPORTED_FORMATS = ['.pdf', '.docx', '.doc', '.txt', '.md'] as const
+const SUPPORTED_FORMATS = ['.pdf', '.docx', '.doc', '.txt', '.md', '.json'] as const
 
 /** Files larger than this trigger a size warning. */
 const SIZE_WARN_BYTES = 10 * 1024 * 1024 // 10 MB
@@ -314,7 +314,7 @@ export function ImportDialog({ open, onClose }: ImportDialogProps) {
                   <strong>Drop files here</strong> or click to browse
                 </div>
                 <div className="import-formats" data-testid="import-formats">
-                  Supported: .pdf, .docx, .txt, .md
+                  Supported: .pdf, .docx, .txt, .md, .json
                 </div>
                 <input
                   ref={fileInputRef}
