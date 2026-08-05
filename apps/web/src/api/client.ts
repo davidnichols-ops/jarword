@@ -5,7 +5,7 @@ import type { CogGraph, Document, Edge, IngestResponse, Node, PatchResponse, Pro
 const API_BASE = '/api'
 const CLIENT_ID_KEY = 'jarword-client-id'
 
-function getClientId(): string {
+export function getClientId(): string {
   try {
     let id = localStorage.getItem(CLIENT_ID_KEY)
     if (!id) {
@@ -1043,6 +1043,7 @@ export interface GoogleConfig {
   client_id: string
   configured: boolean
   picker_api_key: string | null
+  redirect_uri?: string
 }
 
 export interface DriveFile {

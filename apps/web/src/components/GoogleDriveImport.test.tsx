@@ -9,6 +9,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, waitFor, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { getClientId } from '../api/client'
 import { GoogleDriveConnect } from './GoogleDriveConnect'
 import { GoogleDrivePicker } from './GoogleDrivePicker'
 import { ImportProgress, type ImportFileEntry } from './ImportProgress'
@@ -39,10 +40,14 @@ const { apiMock } = vi.hoisted(() => ({
 
 vi.mock('../api/client', () => ({
   api: apiMock,
+  getClientId: vi.fn().mockReturnValue('test-client-id'),
 }))
 
 beforeEach(() => {
   vi.clearAllMocks()
+  // Ensure the stable per-client user id is available even if a previous test
+  // called vi.restoreAllMocks().
+  vi.mocked(getClientId).mockReturnValue('test-client-id')
   // Default: Google Drive is configured server-side.
   apiMock.getGoogleConfig.mockResolvedValue({
     client_id: 'test-client-id.apps.googleusercontent.com',
@@ -130,7 +135,7 @@ describe('GoogleDriveConnect', () => {
     render(<GoogleDriveConnect onDisconnected={onDisconnected} />)
     const disconnectBtn = await screen.findByRole('button', { name: 'Disconnect Google Drive' })
     await user.click(disconnectBtn)
-    await waitFor(() => expect(apiMock.disconnectGoogle).toHaveBeenCalledWith('local-user'))
+    await waitFor(() => expect(apiMock.disconnectGoogle).toHaveBeenCalledWith('test-client-id'))
     await waitFor(() => expect(onDisconnected).toHaveBeenCalled())
     expect(await screen.findByRole('button', { name: 'Connect to Google Drive' })).toBeInTheDocument()
   })
@@ -162,7 +167,7 @@ describe('GoogleDriveConnect', () => {
         }),
       )
     })
-    await waitFor(() => expect(apiMock.exchangeGoogleCode).toHaveBeenCalledWith('test-code', expect.any(String), 'local-user'))
+    await waitFor(() => expect(apiMock.exchangeGoogleCode).toHaveBeenCalledWith('test-code', expect.any(String), 'test-client-id'))
     await waitFor(() => expect(onConnected).toHaveBeenCalledWith('user@example.com'))
     expect(await screen.findByText('Connected as user@example.com')).toBeInTheDocument()
     vi.restoreAllMocks()
@@ -203,7 +208,7 @@ describe('GoogleDrivePicker', () => {
     const select = screen.getByLabelText('Filter file type')
     await user.selectOptions(select, 'pdfs')
     await waitFor(() => {
-      expect(apiMock.listDriveFiles).toHaveBeenCalledWith('local-user', expect.objectContaining({ file_type: 'pdf' }))
+      expect(apiMock.listDriveFiles).toHaveBeenCalledWith('test-client-id', expect.objectContaining({ file_type: 'pdf' }))
     })
   })
 

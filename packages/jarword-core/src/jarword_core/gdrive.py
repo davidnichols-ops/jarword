@@ -43,6 +43,7 @@ EXPORT_MIME_TYPES: dict[str, str] = {
     "text": "text/plain",
     "pdf": "application/pdf",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "csv": "text/csv",
 }
 
 
@@ -459,6 +460,8 @@ class GoogleDriveClient:
     def __init__(self, auth: GoogleDriveAuth, token_store: TokenStore) -> None:
         self.auth = auth
         self.token_store = token_store
+        self._client_id = auth.client_id
+        self._client_secret = auth.client_secret
 
     @staticmethod
     def is_gdrive_available() -> bool:
@@ -489,7 +492,7 @@ class GoogleDriveClient:
 
         from googleapiclient.discovery import build  # type: ignore[import-not-found]
 
-        credentials = _build_credentials(tokens)
+        credentials = _build_credentials(tokens, self._client_id, self._client_secret)
         return build("drive", "v3", credentials=credentials, cache_discovery=False)
 
     # ─── file listing ────────────────────────────────────────────────────
@@ -634,7 +637,7 @@ _FILE_TYPE_TO_MIME: dict[str, str] = {
 }
 
 
-def _build_credentials(tokens: dict[str, Any]):
+def _build_credentials(tokens: dict[str, Any], client_id: str = "", client_secret: str = ""):
     """Build a googleapiclient-compatible Credentials object from stored tokens."""
     from google.oauth2.credentials import Credentials  # type: ignore[import-not-found]
 
@@ -642,7 +645,7 @@ def _build_credentials(tokens: dict[str, Any]):
         token=tokens["access_token"],
         refresh_token=tokens.get("refresh_token"),
         token_uri=GOOGLE_TOKEN_URL,
-        client_id=None,
-        client_secret=None,
+        client_id=client_id or None,
+        client_secret=client_secret or None,
         scopes=tokens.get("scope", "").split() if tokens.get("scope") else DRIVE_SCOPES,
     )

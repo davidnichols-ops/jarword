@@ -1,6 +1,6 @@
 # Google Drive Setup Guide
 
-Google Drive integration requires the Jarword backend server running locally or on a server you control. The static site at jarword.pages.dev does not include a backend.
+Google Drive integration requires the Jarword backend server. The deployed app at `https://jarword.com` uses the backend at `https://jarword.fly.dev`.
 
 ## Prerequisites
 
@@ -20,17 +20,25 @@ Google Drive integration requires the Jarword backend server running locally or 
 1. Go to **APIs & Services > Credentials**
 2. Click **Create Credentials > OAuth client ID**
 3. Select **Web application**
-4. Add authorized redirect URI: `http://localhost:8000/auth/google/callback`
-5. Copy the **Client ID** and **Client Secret**
+4. Add authorized JavaScript origins:
+   - `https://jarword.com`
+   - `https://jarword.pages.dev`
+   - `http://localhost:5173`
+5. Add authorized redirect URIs:
+   - `https://jarword.fly.dev/auth/google/callback` (production)
+   - `http://localhost:8000/auth/google/callback` (local dev)
+6. Copy the **Client ID** and **Client Secret**
 
 ## Step 3: Set Environment Variables
 
 ```bash
 export GOOGLE_CLIENT_ID="your-client-id.apps.googleusercontent.com"
 export GOOGLE_CLIENT_SECRET="your-client-secret"
+# Public OAuth callback URL for this backend (production default):
+export GOOGLE_REDIRECT_URI="https://jarword.fly.dev/auth/google/callback"
 ```
 
-Add these to your `~/.zshrc` or `~/.bashrc` for persistence.
+Add these to your `~/.zshrc`, `~/.bashrc`, or Fly.io secrets for persistence.
 
 ## Step 4: Start the Backend Server
 
@@ -64,7 +72,9 @@ The backend server is not running. Start it with `uv run uvicorn jarword_server.
 Allow popups for the site in your browser settings.
 
 ### "Authentication failed" error
-Check that your redirect URI matches exactly: `http://localhost:8000/auth/google/callback`
+Check that your redirect URI matches exactly the backend callback:
+- Production: `https://jarword.fly.dev/auth/google/callback`
+- Local dev: `http://localhost:8000/auth/google/callback`
 
-### Using the deployed site (jarword.pages.dev)
-The deployed site is static-only — there's no backend. To use Google Drive, you must run the backend server locally and use the local frontend (`npm run dev`).
+### Using the deployed site (jarword.com)
+The production frontend proxies `/api` to `https://jarword.fly.dev`. Make sure the Fly.io backend has `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI` set as secrets.

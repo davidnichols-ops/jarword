@@ -5,7 +5,7 @@
  */
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { api, type DriveFile } from '../api/client'
+import { api, getClientId, type DriveFile } from '../api/client'
 import { FileText, File, Sheet, Presentation, Search, Loader2, FileImage } from 'lucide-react'
 import { ImportProgress, type ImportFileEntry } from './ImportProgress'
 
@@ -52,7 +52,7 @@ function formatSize(bytes?: string): string {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`
 }
 
-export function GoogleDrivePicker({ userId = 'local-user', projectId, onClose, onImported }: GoogleDrivePickerProps) {
+export function GoogleDrivePicker({ userId = getClientId(), projectId, onClose, onImported }: GoogleDrivePickerProps) {
   const [files, setFiles] = useState<DriveFile[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

@@ -83,10 +83,11 @@ The Google Picker lets users browse their Drive visually from inside Jarword.
    - **App name**: `Jarword`
    - **User support email**: your email
    - **App logo**: (optional) the Jarword logo
-   - **Application home page**: `https://jarword.pages.dev`
+   - **Application home page**: `https://jarword.com`
    - **Application privacy policy**: a link to your privacy policy (can be a
      placeholder for local use)
-   - **Authorized domains**: add both
+   - **Authorized domains**: add all three
+     - `jarword.com`
      - `jarword.pages.dev`
      - `localhost`
    - **Developer contact information**: your email
@@ -118,11 +119,12 @@ The Google Picker lets users browse their Drive visually from inside Jarword.
 3. Select **Web application** as the application type.
 4. Set the name to `Jarword Web Client`.
 5. Under **Authorized JavaScript origins**, add:
+   - `https://jarword.com`
    - `https://jarword.pages.dev`
    - `http://localhost:5173`
 6. Under **Authorized redirect URIs**, add:
-   - `https://jarword.pages.dev/oauth/callback`
-   - `http://localhost:5173/oauth/callback`
+   - `https://jarword.fly.dev/auth/google/callback`
+   - `http://localhost:5173/auth/google/callback`
 7. Click **CREATE**.
 8. A dialog appears with your **Client ID** and **Client Secret**. Copy both
    somewhere safe — you will not be shown the secret again (but you can
@@ -147,6 +149,11 @@ This is exposed to the frontend via the `/auth/google/config` endpoint as
 `picker_api_key`. If you skip this, the Picker will not render but direct
 OAuth import still works.
 
+> **Note:** Jarword uses a server-side OAuth flow. Google redirects to the
+> backend (`https://jarword.fly.dev/auth/google/callback` in production), which
+> exchanges the code and then redirects the popup back to the frontend at
+> `/callback`. Add the backend redirect URI exactly as shown above.
+
 ---
 
 ## Step 8 — Set environment variables
@@ -160,6 +167,10 @@ GOOGLE_CLIENT_ID="your-client-id.apps.googleusercontent.com"
 GOOGLE_CLIENT_SECRET="your-client-secret"
 GOOGLE_PICKER_API_KEY="your-picker-api-key"   # optional
 
+# Public OAuth callback URL for this backend (production default shown below).
+# Override this if you are proxying a local backend through a public tunnel.
+GOOGLE_REDIRECT_URI="https://jarword.fly.dev/auth/google/callback"
+
 # Server
 JARWORD_SERVER_PORT=8000
 ```
@@ -170,6 +181,7 @@ Or export them in your shell before starting the server:
 export GOOGLE_CLIENT_ID="your-client-id.apps.googleusercontent.com"
 export GOOGLE_CLIENT_SECRET="your-client-secret"
 export GOOGLE_PICKER_API_KEY="your-picker-api-key"   # optional
+export GOOGLE_REDIRECT_URI="https://jarword.fly.dev/auth/google/callback"
 ```
 
 > **Security:** Never commit `.env` to git. It is already in `.gitignore`.
@@ -273,12 +285,13 @@ access to its data directory and that the user ID is stable across requests.
 | App name                   | Jarword                                           |
 | OAuth scope                | `https://www.googleapis.com/auth/drive.readonly` |
 | JS origin (dev)            | `http://localhost:5173`                          |
-| JS origin (prod)           | `https://jarword.pages.dev`                       |
-| Redirect URI (dev)         | `http://localhost:5173/oauth/callback`           |
-| Redirect URI (prod)        | `https://jarword.pages.dev/oauth/callback`        |
-| Authorized domains         | `jarword.pages.dev`, `localhost`                  |
+| JS origin (prod)           | `https://jarword.com`                             |
+| Redirect URI (dev)         | `http://localhost:5173/auth/google/callback`     |
+| Redirect URI (prod)        | `https://jarword.fly.dev/auth/google/callback`    |
+| Authorized domains         | `jarword.com`, `jarword.pages.dev`, `localhost`   |
 | Env var: client ID         | `GOOGLE_CLIENT_ID`                               |
 | Env var: client secret     | `GOOGLE_CLIENT_SECRET`                           |
 | Env var: picker API key    | `GOOGLE_PICKER_API_KEY` (optional)               |
+| Env var: redirect URI      | `GOOGLE_REDIRECT_URI` (optional)                 |
 | Env var: server port       | `JARWORD_SERVER_PORT`                             |
 | Config endpoint            | `GET /auth/google/config`                        |
