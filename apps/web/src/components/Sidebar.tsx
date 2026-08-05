@@ -1,12 +1,14 @@
-/** Sidebar — project selector, document tree, and import actions.
+/** Sidebar — project selector and document tree.
  *
  * Replaces the old ProjectBar + IngestPanel + sidebar-nav combo with a
- * single cohesive sidebar component. Three sections:
+ * single cohesive sidebar component. Two sections:
  *
  *  1. Project selector (top) — dropdown with all projects + "New Project".
  *  2. Document list (middle, scrollable) — sorted by modified time, with
  *     search filter, kind badges, and active-document highlighting.
- *  3. Import section (bottom) — Google Drive import + local file picker.
+ *
+ * Ingestion now lives exclusively in the IngestPanel to keep one right way
+ * to import content.
  *
  * When `collapsed` is true the sidebar renders icon-only buttons so it
  * remains usable in a narrow pane.
@@ -19,8 +21,6 @@ import {
   FilePlus2,
   FolderPlus,
   Search,
-  Upload,
-  CloudUpload,
   RefreshCw,
 } from 'lucide-react'
 import { useStore } from '../store'
@@ -29,8 +29,6 @@ import type { Document } from '../types'
 export interface SidebarProps {
   /** When true, render icon-only mode for narrow/collapsed panes. */
   collapsed?: boolean
-  /** Called when the user clicks "Import from Google Drive". */
-  onImportGoogleDrive?: () => void
 }
 
 /** Format a document's created_at timestamp as a short relative-ish date. */
@@ -54,7 +52,7 @@ function kindLabel(format: string): string {
   return f || 'doc'
 }
 
-export function Sidebar({ collapsed = false, onImportGoogleDrive }: SidebarProps) {
+export function Sidebar({ collapsed = false }: SidebarProps) {
   const {
     projects,
     currentProject,
@@ -66,7 +64,6 @@ export function Sidebar({ collapsed = false, onImportGoogleDrive }: SidebarProps
     createDocument,
     loadDocuments,
     loadProjects,
-    uploadFile,
     loading,
   } = useStore()
 
@@ -74,7 +71,6 @@ export function Sidebar({ collapsed = false, onImportGoogleDrive }: SidebarProps
   const [showNewProject, setShowNewProject] = useState(false)
   const [newProjectName, setNewProjectName] = useState('')
   const [search, setSearch] = useState('')
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const docListRef = useRef<HTMLDivElement>(null)
 
@@ -179,15 +175,6 @@ export function Sidebar({ collapsed = false, onImportGoogleDrive }: SidebarProps
     }
   }
 
-  const handleFileImport = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files
-    if (files && files.length > 0) {
-      uploadFile(files[0])
-    }
-    // Reset so the same file can be selected again.
-    e.target.value = ''
-  }
-
   // ── Collapsed (icon-only) mode ──
   if (collapsed) {
     return (
@@ -209,32 +196,6 @@ export function Sidebar({ collapsed = false, onImportGoogleDrive }: SidebarProps
         >
           <FilePlus2 size={18} />
         </button>
-        <button
-          className="sidebar-btn sidebar-btn-icon"
-          onClick={() => fileInputRef.current?.click()}
-          aria-label="Import file"
-          title="Import file"
-          disabled={!currentProject}
-        >
-          <Upload size={18} />
-        </button>
-        <button
-          className="sidebar-btn sidebar-btn-icon"
-          onClick={onImportGoogleDrive}
-          aria-label="Import from Google Drive"
-          title="Import from Google Drive"
-          disabled={!currentProject}
-        >
-          <CloudUpload size={18} />
-        </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".txt,.text,.md,.markdown,.json"
-          onChange={handleFileImport}
-          style={{ display: 'none' }}
-          aria-label="File input"
-        />
       </div>
     )
   }
@@ -398,35 +359,6 @@ export function Sidebar({ collapsed = false, onImportGoogleDrive }: SidebarProps
         </div>
       </div>
 
-      {/* ── Import section ── */}
-      <div className="sidebar-footer">
-        <button
-          className="btn btn-sm sidebar-btn"
-          onClick={onImportGoogleDrive}
-          disabled={!currentProject}
-          aria-label="Import from Google Drive"
-        >
-          <CloudUpload size={14} />
-          <span>Google Drive</span>
-        </button>
-        <button
-          className="btn btn-sm sidebar-btn"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={!currentProject}
-          aria-label="Import file"
-        >
-          <Upload size={14} />
-          <span>Import File</span>
-        </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".txt,.text,.md,.markdown,.json"
-          onChange={handleFileImport}
-          style={{ display: 'none' }}
-          aria-label="File input"
-        />
-      </div>
     </div>
   )
 }

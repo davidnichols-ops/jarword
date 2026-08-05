@@ -1,8 +1,14 @@
-/** Ingest panel — paste text, upload a file, or extract a graph with an LLM. */
+/** Ingest panel — the single place to add content to a project.
+ *
+ * Supports:
+ * - Pasting text and saving it as a document.
+ * - Importing files (PDF, DOCX, TXT, MD, JSON) via the import dialog.
+ * - Importing from Google Drive.
+ * - Extracting a graph from text with an LLM.
+ */
 
 import { useState } from 'react'
 import { useStore } from '../store'
-import { FileUpload } from './FileUpload'
 import { LLMExtractorDialog } from './LLMExtractorDialog'
 import { ImportDialog } from './ImportDialog'
 
@@ -19,19 +25,16 @@ export function IngestPanel() {
     await ingestText(content, filename, format)
   }
 
+  const openGoogleDrive = () => {
+    window.dispatchEvent(new CustomEvent('jarword:open-google-drive'))
+  }
+
   if (!currentProject) return null
 
   return (
     <div className="ingest-panel" role="region" aria-label="Document ingestion">
       <div className="ingest-header">
         <h3>Ingest Document</h3>
-      </div>
-
-      {/* File upload section */}
-      <FileUpload />
-
-      <div className="ingest-divider" role="separator" aria-label="Or paste text below">
-        <span>or paste text</span>
       </div>
 
       {/* Text paste section */}
@@ -74,36 +77,43 @@ export function IngestPanel() {
         </button>
       </div>
 
-      <div className="ingest-divider" role="separator" aria-label="Or extract with AI below">
-        <span>or extract with AI</span>
+      <div className="ingest-divider" role="separator" aria-label="Other ingestion options">
+        <span>or import from other sources</span>
       </div>
 
-      <button
-        type="button"
-        className="btn btn-secondary"
-        onClick={() => setShowLLMExtractor(true)}
-        aria-label="Open LLM extractor"
-      >
-        Extract with LLM
-      </button>
+      <div className="ingest-actions">
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => setShowImportDialog(true)}
+          aria-label="Open file import dialog"
+        >
+          Import files
+        </button>
+
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={openGoogleDrive}
+          aria-label="Import from Google Drive"
+        >
+          Google Drive
+        </button>
+
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => setShowLLMExtractor(true)}
+          aria-label="Open LLM extractor"
+        >
+          Extract with LLM
+        </button>
+      </div>
 
       <LLMExtractorDialog
         open={showLLMExtractor}
         onClose={() => setShowLLMExtractor(false)}
       />
-
-      <div className="ingest-divider" role="separator" aria-label="Or import files">
-        <span>or import files</span>
-      </div>
-
-      <button
-        type="button"
-        className="btn btn-secondary"
-        onClick={() => setShowImportDialog(true)}
-        aria-label="Open file import dialog"
-      >
-        Import files
-      </button>
 
       <ImportDialog
         open={showImportDialog}
