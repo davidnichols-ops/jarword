@@ -44,11 +44,11 @@ export function ViewSwitcher() {
             role="tab"
             aria-selected={isActive}
             aria-label={`${label} view`}
+            title={label}
             className={`view-switcher-btn ${isActive ? 'active' : ''}`}
             onClick={() => setView(id)}
           >
-            <Icon size={14} aria-hidden="true" />
-            <span>{label}</span>
+            <Icon size={16} aria-hidden="true" />
           </button>
         )
       })}

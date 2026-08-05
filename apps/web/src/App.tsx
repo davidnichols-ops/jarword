@@ -7,7 +7,6 @@
  */
 
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Settings as SettingsIcon, Puzzle as PuzzleIcon } from 'lucide-react'
 import { useStore } from './store'
 import { ThemeProvider } from './hooks/useTheme'
 import { Sidebar } from './components/Sidebar'
@@ -21,7 +20,8 @@ import { ViewSwitcher } from './components/ViewSwitcher'
 import { UndoRedoBar } from './components/UndoRedoBar'
 import { VersionDiffViewer } from './components/VersionDiffViewer'
 import { UserLevel } from './components/UserLevel'
-import { ThemeToggle } from './components/ThemeToggle'
+import { TopBar } from './components/TopBar'
+import { Skeleton } from './components/Skeleton'
 import { SplitLayout } from './components/SplitLayout'
 import { SettingsModal } from './components/SettingsModal'
 import { ExportDialog } from './components/ExportDialog'
@@ -53,7 +53,7 @@ const KeyboardShortcuts = lazy(() =>
 )
 
 /** Shared Suspense fallback for lazy-loaded surfaces. */
-const LazyFallback = () => <div className="lazy-fallback" role="status" aria-label="Loading">Loading…</div>
+const LazyFallback = () => <Skeleton lines={4} label="Loading" />
 
 export default function App() {
   const {
@@ -150,26 +150,7 @@ export default function App() {
         <ViewSwitcher />
         <div className="app-toolbar-right">
           <UndoRedoBar onCompareVersions={() => setShowVersionDiff(true)} />
-          <ThemeToggle />
           <UserLevel onShowOnboarding={showOnboardingAgain} />
-          <button
-            type="button"
-            className="btn btn-sm settings-toolbar-btn"
-            onClick={() => setShowSettings(true)}
-            aria-label="Open settings"
-            title="Settings"
-          >
-            <SettingsIcon size={14} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className="btn btn-sm settings-toolbar-btn"
-            onClick={() => setShowPlugins(true)}
-            aria-label="Open plugin manager"
-            title="Plugins"
-          >
-            <PuzzleIcon size={14} aria-hidden="true" />
-          </button>
         </div>
       </div>
       {error && (
@@ -218,10 +199,20 @@ export default function App() {
   // ── Right pane: tabbed panel (Outline | Chat | Details) ──
   const right = <RightPanel />
 
+  const openKeyboardHelp = () => {
+    window.dispatchEvent(new CustomEvent('jarword:open-keyboard-help'))
+  }
+
   return (
     <ThemeProvider>
     <div className="app" role="main">
       <a href="#main-content" className="skip-link">Skip to main content</a>
+      <TopBar
+        onOpenSettings={() => setShowSettings(true)}
+        onOpenPlugins={() => setShowPlugins(true)}
+        onOpenKeyboardHelp={openKeyboardHelp}
+        onShowOnboarding={showOnboardingAgain}
+      />
       <SplitLayout sidebar={sidebar} main={main} right={right} />
       <Suspense fallback={null}>
         <KeyboardShortcuts />
