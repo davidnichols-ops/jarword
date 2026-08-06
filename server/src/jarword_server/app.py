@@ -109,21 +109,60 @@ from jarword_server.gdrive_api import configure_app as configure_gdrive
 from jarword_server.gdrive_api import get_cors_origins, set_project_resolver
 from jarword_server.jobs import JobStatus, job_manager
 
+
+def _is_production() -> bool:
+    """Detect whether the server is running in a production deployment."""
+    return os.environ.get("FLY_APP_NAME") == "jarword" or os.environ.get("ENVIRONMENT") == "production"
+
+
+# Disable auto-generated /docs and /openapi.json in production; keep them for local dev.
+_docs_url = None if _is_production() else "/docs"
+_redoc_url = None if _is_production() else "/redoc"
+_openapi_url = None if _is_production() else "/openapi.json"
+
 # ─── App setup ──────────────────────────────────────────────────────────
 
 app = FastAPI(
     title="Jarword",
     description="Local-first cognitive computing environment. Optimizes understanding.",
     version="0.1.0",
+    docs_url=_docs_url,
+    redoc_url=_redoc_url,
+    openapi_url=_openapi_url,
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"] + get_cors_origins(),
+    allow_origins=get_cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Enforce a per-client identifier for every API call in production.
+# The frontend stores a stable UUID in localStorage and sends it as
+# X-Client-Id. Google redirects to /auth/google/callback without this header,
+# so that path (plus health and static assets) is exempt.
+_EXEMPT_AUTH_PATHS = {"/health", "/openapi.json", "/docs", "/redoc", "/auth/google/callback"}
+
+
+@app.middleware("http")
+async def client_id_auth_middleware(request: Request, call_next):
+    """Reject requests without an X-Client-Id header in production."""
+    if request.method == "OPTIONS":
+        return await call_next(request)
+    path = request.url.path
+    if path in _EXEMPT_AUTH_PATHS or path.startswith("/ui/") or path.startswith("/assets/"):
+        return await call_next(request)
+    if _is_production():
+        client_id = _sanitize_client_id(request.headers.get("x-client-id"))
+        if not client_id:
+            return JSONResponse(
+                {"detail": "Missing or invalid X-Client-Id header"},
+                status_code=401,
+            )
+    return await call_next(request)
+
 
 # Include the Google Drive integration router.
 configure_gdrive(app)

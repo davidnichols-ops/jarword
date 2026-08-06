@@ -1040,7 +1040,6 @@ export const api = {
 // ─── Google Drive types ────────────────────────────────────────────────
 
 export interface GoogleConfig {
-  client_id: string
   configured: boolean
   picker_api_key: string | null
   redirect_uri?: string
