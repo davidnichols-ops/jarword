@@ -1,3 +1,5 @@
+> **Unmaintained as of 2026-10-16.** Not a current project. The tree is kept so the history stays public. Do not expect updates, installs, or maintenance. Current work is [trustcard](https://github.com/davidnichols-ops/trustcard) and [apple-quality-recognition-engine](https://github.com/davidnichols-ops/apple-quality-recognition-engine).
+
 # Jarword
 
 **A local-first cognitive computing environment. Optimizes understanding, not creation.**
@@ -161,4 +163,4 @@ MIT — see [LICENSE](LICENSE). Do whatever you want with it.
 
 ## Status
 
-Jarword is in active development. The core is stable (52 features, 2300+ tests passing), but the UI and UX are still evolving. Breaking changes may happen before v1.0.
+Jarword is unmaintained as of 2026-10-16. The notes below are historical.
